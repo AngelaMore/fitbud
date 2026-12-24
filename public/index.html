@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FitBud, with coach Josh</title>
+<meta name="description" content="A workout coach you can talk to. Ten minutes of abs a day, no equipment.">
+<meta name="theme-color" content="#d9361f">
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<section id="home" class="red">
+  <header><b class="brand">Josh</b><div class="langs" role="group" aria-label="Josh speaks"><button data-lang="hi">हिन्दी</button><button data-lang="en">English</button></div></header>
+  <div><h1 id="streak">0</h1><p class="big" id="streakText"></p></div>
+  <div id="week" aria-label="This week"></div>
+  <div class="sheet">
+    <div><h2 id="todayTitle"></h2><p id="todayText"></p></div>
+    <svg class="figure" id="homeFig" role="img" aria-label="Someone holding a plank"></svg>
+    <button class="main" id="goFull">Start 10 minutes</button>
+    <button class="line" id="goShort">Only have 3 minutes</button>
+    <label class="time">Josh calls you at <input type="time" id="callTime"></label>
+    <button class="text" id="callNow">Get a call from Josh now</button>
+    <p class="small">Josh uses your microphone only during calls and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
+  </div>
+</section>
+
+<section id="ring" class="pink" hidden>
+  <div class="mid"><h1>Josh</h1><p class="big" id="callState">is calling you</p></div>
+  <svg class="coach" viewBox="0 0 240 240" role="img" aria-label="Josh, your coach"><circle cx="120" cy="120" r="118" fill="#ffd84a"/><path d="M44 240Q48 168 120 168Q192 168 196 240Z" fill="#d9361f"/><rect x="102" y="136" width="36" height="44" rx="16" fill="#8f5236"/><circle cx="120" cy="102" r="50" fill="#b8704a"/><path d="M68 96Q66 40 120 40Q174 40 172 96Q150 84 120 84Q90 84 68 96Z" fill="#24102b"/><rect x="68" y="78" width="104" height="13" rx="6" fill="#fff"/><path d="M98 118Q120 142 142 118Z" fill="#fff"/><circle cx="102" cy="104" r="5" fill="#24102b"/><circle cx="138" cy="104" r="5" fill="#24102b"/><path d="M96 180L112 214H128L144 180" fill="none" stroke="#fff" stroke-width="6"/></svg>
+  <p class="caption" id="callCaption" aria-live="polite">Ten minutes. No equipment.</p>
+  <p class="ears" id="callEars"></p>
+  <div class="stack" id="ringing"><button class="main" id="answer">Answer</button><button class="line" id="later">Not now</button></div>
+  <div class="stack" id="talking" hidden><button class="main" id="yes">I'm in</button><button class="line" id="short">Only 3 minutes</button><button class="text" id="no">Not today</button></div>
+</section>
+
+<section id="work" class="yellow" hidden>
+  <div class="row"><b id="round"></b><b id="moveNo"></b></div>
+  <div><h1 id="move"></h1><div id="count" role="timer">0</div></div>
+  <svg class="figure" id="workFig" role="img" aria-label="How to do this move"></svg>
+  <p class="caption" id="caption" aria-live="polite"></p>
+  <p class="ears" id="ears"></p>
+  <div class="grid"><button class="main" id="pause">Pause</button><button class="line" id="easier">Easier</button><button class="line" id="next">Next</button><button class="text" id="quit">End workout</button></div>
+</section>
+
+<section id="done" class="red" hidden>
+  <div class="mid"><h1 class="word">You did it</h1><div class="huge" id="doneStreak">1</div><p class="big" id="doneText"></p></div>
+  <p class="caption" id="doneCaption" aria-live="polite"></p>
+  <button class="main yellowBtn" id="home2">See you tomorrow, Josh</button>
+</section>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

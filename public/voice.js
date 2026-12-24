@@ -1,0 +1,73 @@
+import { LINES } from './lines.js';
+const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+
+// Josh's mouth and ears. Everything still works by touch if either is missing.
+export class Voice {
+  constructor(lang, on) { this.lang = lang; this.on = on; this.clips = new Map(); this.saying = ''; this.until = 0; }
+  async open() { this.ctx ??= new AudioContext(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
+  load(id) {
+    if (!this.clips.has(id)) {
+      const p = fetch(`/api/say?line=${id}&lang=${this.lang}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
+      p.catch(() => this.clips.delete(id)); this.clips.set(id, p);
+    }
+    return this.clips.get(id);
+  }
+  async say(id) {
+    const text = LINES[id][this.lang]; this.on.caption(text);
+    const turn = this.turn = Symbol();
+    try { const clip = await this.load(id); if (this.turn === turn) await this.play(clip, text); }
+    catch { if (this.turn === turn) await new Promise(r => setTimeout(r, 1500)); } // no audio: leave time to read the caption
+  }
+  async sayAudio(text, b64) {
+    this.on.caption(text); const turn = this.turn = Symbol();
+    const clip = await this.ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
+    if (this.turn === turn) await this.play(clip, text);
+  }
+  play(clip, text) {
+    this.src?.stop();
+    const src = this.src = this.ctx.createBufferSource(); src.buffer = clip; src.connect(this.ctx.destination); src.start();
+    this.saying = plain(text); this.until = performance.now() + clip.duration * 1000 + 900;
+    return new Promise(r => { src.onended = r; });
+  }
+  beep(high) {
+    if (this.ctx?.state !== 'running') return;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
+    o.frequency.value = high ? 880 : 520; g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g).connect(this.ctx.destination); o.start(); o.stop(t + 0.2);
+  }
+  hush() { this.turn = null; this.src?.stop(); this.src = null; }
+  // The speaker can leak into the microphone, so Josh ignores his own words.
+  isEcho(text) { return performance.now() < this.until && this.saying.includes(plain(text)); }
+
+  async listen(mode) {
+    if (this.ws) { this.send({ t: 'mode', mode }); return; }
+    const mine = this.ear = Symbol();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (this.ear !== mine) return stream.getTracks().forEach(t => t.stop());
+      this.stream = stream;
+      await this.ctx.audioWorklet.addModule('/mic.js');
+      if (this.ear !== mine) return;
+      const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen`);
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        this.send({ t: 'hello', lang: this.lang, mode });
+        const src = this.ctx.createMediaStreamSource(stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
+        this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send(e.data); };
+        src.connect(this.node); this.on.ears(true);
+      };
+      ws.onmessage = e => {
+        const m = JSON.parse(e.data);
+        if (m.t === 'off') this.on.ears(false, m.why);
+        if (m.t === 'heard' && !this.isEcho(m.text)) this.on.heard(m.text, m.cmd);
+        if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {});
+      };
+      ws.onclose = () => { if (this.ws === ws) { this.deafen(); this.on.ears(false); } };
+    } catch (e) { this.deafen(); this.on.ears(false, e.name === 'NotAllowedError' ? 'Microphone is off. Use the buttons.' : "Josh can't hear you right now. Use the buttons."); }
+  }
+  send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
+  deafen() {
+    this.ear = null; const ws = this.ws; this.ws = null; ws?.close();
+    this.node?.disconnect(); this.node = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null;
+  }
+}
