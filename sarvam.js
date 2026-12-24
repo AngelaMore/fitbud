@@ -41,11 +41,11 @@ export async function speakCached(text, lang, dir) {
   return making.get(file);
 }
 
-export async function askCoach(question, lang, move) {
+export async function askCoach(question, lang, now) {
   const j = await post('/v1/chat/completions', {
-    model: 'sarvam-105b', max_tokens: 400, temperature: 0.3,
+    model: 'sarvam-105b', max_tokens: 120, temperature: 0.3, reasoning_effort: null, // thinking first takes seconds, too slow mid-plank
     messages: [
-      { role: 'system', content: `You are Josh, a warm, playful workout coach speaking aloud mid-exercise. The current move is "${move}". Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari' : 'simple English'}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
+      { role: 'system', content: `You are Josh, a warm, playful workout coach speaking aloud mid-exercise. Right now: ${now.move}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout. Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari' : 'simple English'}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
       { role: 'user', content: question }
     ]
   });

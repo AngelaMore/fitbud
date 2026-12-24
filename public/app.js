@@ -36,7 +36,7 @@ function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
     caption: t => { for (const id of ['caption', 'callCaption', 'doneCaption']) $(id).textContent = t; },
-    ears: (on, why) => ears(on ? (visible('ring') ? 'Listening. Just talk to Josh.' : 'Listening. Say "pause", "next" or "I\'m tired".') : why || ''),
+    ears: (on, why) => { if (on) tellServer(); ears(on ? (visible('ring') ? 'Listening. Just talk to Josh.' : 'Listening. Say "pause", "next" or "I\'m tired".') : why || ''); },
     heard: (text, cmd) => {
       ears(`Heard: "${text}"`);
       if (!cmd) return;
@@ -73,7 +73,7 @@ function tick() {
     $('round').textContent = s.round ? `Round ${s.round} of ${rounds}` : p.idx ? 'Stretch' : 'Warm-up';
     $('moveNo').textContent = s.n ? `Move ${s.n} of 5` : '';
     fig.set(isRest && next ? next.move : s.move);
-    voice.beep(true); voice.send({ t: 'move', move: s.move });
+    voice.beep(true); tellServer();
     voice.say(isRest && next?.round > s.round ? 'round2' : s.move);
   }
   if (p.left !== lastLeft && session.paused === null) {
@@ -81,6 +81,13 @@ function tick() {
     if (p.left <= 3) voice.beep(false);
     if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2)) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
   }
+}
+
+// So that "how many are left?" gets a true answer.
+function tellServer() {
+  if (!session) return;
+  const p = session.pos(), later = session.steps.slice(p.idx + 1);
+  voice.send({ t: 'move', move: session.steps[p.idx].move, movesLeft: later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
 }
 
 function act(action) {

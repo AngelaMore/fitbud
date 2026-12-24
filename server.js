@@ -43,7 +43,7 @@ const wss = new WebSocketServer({ server, path: '/listen', maxPayload: 32 * 1024
   try { return !origin || new URL(origin).host === req.headers.host; } catch { return false; }
 } });
 wss.on('connection', ws => {
-  let ear = null, lang = 'hi', mode = 'workout', move = 'rest', asks = 0, asking = false;
+  let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false;
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   if (!sarvam.enabled()) { tell({ t: 'off', why: 'Voice is not set up on the server.' }); return ws.close(); }
   if (wss.clients.size > MAX_LISTENERS) { tell({ t: 'off', why: 'Too many people are talking to Josh right now.' }); return ws.close(); }
@@ -56,7 +56,7 @@ wss.on('connection', ws => {
     if (cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
     try {
-      const reply = await sarvam.askCoach(cmd.text, lang, MOVE_NAMES[move]);
+      const reply = await sarvam.askCoach(cmd.text, lang, now);
       tell({ t: 'reply', text: reply, audio: (await sarvam.speak(reply, lang)).toString('base64') });
     } catch (e) { console.error(e.message); tell({ t: 'reply_failed' }); }
     asking = false;
@@ -66,7 +66,7 @@ wss.on('connection', ws => {
     if (binary) return ear?.audio(data);
     let m; try { m = JSON.parse(data); } catch { return; }
     if (m.t === 'mode') { mode = m.mode === 'call' ? 'call' : 'workout'; }
-    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move)) move = m.move;
+    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
     if (m.t === 'hello' && !ear) {
       lang = m.lang === 'en' ? 'en' : 'hi'; mode = m.mode === 'call' ? 'call' : 'workout';
       ear = sarvam.listen(lang, { onFinal: heard, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
