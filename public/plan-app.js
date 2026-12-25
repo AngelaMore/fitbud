@@ -106,7 +106,7 @@ async function begin() {
 // Pain before the first exercise still reaches the physio.
 async function hurtBefore() {
   if (run) return;
-  try { run = await starting(); act('hurt'); } catch { finish('pain'); }
+  try { run = await starting(); act('hurt'); } catch { linkText('Your physio has not been told. Please contact them yourself.'); finish('pain'); }
 }
 
 const sayOwn = (part, text, item) => voice.say(`/api/plan/say?session=${run.s.id}&item=${item}&part=${part}`, { text, headers: { 'x-key': key } });
@@ -177,6 +177,6 @@ $('quit').onclick = () => { run?.quit(); tick(); };
 $('forget').onclick = () => { if (confirm("Remove this plan from this phone? You will need your physio's link to open it again.")) { localStorage.removeItem('josh.plan'); location.replace('/'); } };
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { lang = b.dataset.lang; store.set('lang', lang); home(); };
 // Closing the page ends the session, so the physio is not left watching a frozen screen.
-addEventListener('pagehide', () => { if (run?.quit()) { const [id, ev] = outbox.at(-1); if (outbox.length === 1 || sending) api('POST', `/sessions/${id}/events`, ev, { keepalive: true }).catch(() => {}); stop(); show('plan'); } });
+addEventListener('pagehide', () => { if (run?.quit()) { const [id, ev] = outbox.at(-1); api('POST', `/sessions/${id}/events`, ev, { keepalive: true }).catch(() => {}); stop(); show('plan'); } });
 addEventListener('hashchange', () => location.reload());
 open();

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FitBud for physiotherapists</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffd3dc">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wide">
+<section id="welcome" class="pink" hidden>
+  <h1 class="word">Plans for the people you treat</h1>
+  <p class="big">Build a plan. Josh coaches it exactly as you wrote it, and you see each session as it happens.</p>
+  <p>This makes a private page with its own link. There is no password: anyone who has the link can see your people and their progress. This is a trial version, so please don't enter real patient names or medical details yet.</p>
+  <p class="error" id="welcomeError" role="alert"></p>
+  <button class="main" id="create">Create my private page</button>
+</section>
+
+<section id="people" class="pink" hidden>
+  <header><h1 class="word">Your people</h1><button class="mini" id="copyMine">Copy my private link</button></header>
+  <p>Save your private link. It is the only way back to this page from another browser. Send people their own link, never this one.</p>
+  <p id="peopleStatus" role="status"></p>
+  <ul id="list" class="cards"></ul>
+  <button class="main" id="add">Add a person and their plan</button>
+</section>
+
+<section id="edit" class="pink" hidden>
+  <header><h1 class="word" id="editTitle">New plan</h1><button class="mini" id="cancel">Go back</button></header>
+  <div class="fields">
+    <label class="field">Person's name or nickname<input id="name" maxlength="40" autocomplete="off"></label>
+    <label class="field">Plan name<input id="planTitle" maxlength="60" autocomplete="off"></label>
+  </div>
+  <label class="field">Note to this person (optional)<textarea id="planNote" maxlength="300"></textarea></label>
+  <div class="cols">
+    <div>
+      <h2>Exercise library</h2>
+      <div class="fields"><label class="field">Search<input id="search" type="search" autocomplete="off"></label><label class="field">Body area<select id="area"><option value="">All areas</option></select></label></div>
+      <label class="check"><input type="checkbox" id="gentle">Only gentle rehab and older-adult moves</label>
+      <p id="found" class="small" role="status"></p>
+      <ul id="library" class="cards pick"></ul>
+      <h2>Your own exercise</h2>
+      <label class="field">Exercise name<input id="ownName" maxlength="60" autocomplete="off"></label>
+      <label class="field">Instructions, read aloud by Josh<textarea id="ownHow" maxlength="300"></textarea></label>
+      <p class="error" id="ownError" role="alert"></p>
+      <button class="line" id="addOwn">Add my exercise</button>
+    </div>
+    <div>
+      <h2>This plan</h2>
+      <p id="time" role="status"></p>
+      <ol id="chosen" class="cards"></ol>
+      <p class="error" id="editError" role="alert"></p>
+      <button class="main" id="save">Save plan</button>
+    </div>
+  </div>
+</section>
+
+<section id="person" class="pink" hidden>
+  <header><h1 class="word" id="personName"></h1><button class="mini" id="toPeople">All people</button></header>
+  <div class="tools"><button class="mini" id="copyTheirs">Copy their link</button><button class="mini" id="change">Change plan</button><button class="mini" id="remove">Delete person</button></div>
+  <p id="copied" role="status"></p>
+  <div class="cols">
+    <div><h2>Now</h2><div id="live" class="live" role="status"></div><p class="small">Reps are what the person tapped or told Josh. No camera checks them.</p><h2 id="planName"></h2><ol id="planItems" class="cards"></ol></div>
+    <div><h2>Past sessions</h2><ul id="history" class="cards"></ul></div>
+  </div>
+</section>
+</main>
+<script type="module" src="/physio.js"></script>
+</body>
+</html>
