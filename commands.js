@@ -2,13 +2,17 @@
 const strip = s => s.toLowerCase().normalize('NFC').replace(/़/g, '').replace(/[.,!?।"'’\-–—:;]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (text, phrases) => phrases.some(p => (' ' + text + ' ').includes(' ' + strip(p) + ' '));
 
-const HURT = ['hurts', 'hurting', 'pain', 'injured', 'dizzy', 'दर्द', 'चोट', 'चक्कर', 'dard', 'chot', 'chakkar'];
-const NO_HURT = ['no pain', 'not hurting', "doesn't hurt", 'दर्द नहीं', 'dard nahi'];
+const HURT = ['hurts', 'hurting', 'pain', 'injured', 'dizzy', 'hurt', 'paining', 'दर्द', 'चोट', 'चक्कर', 'दुख रहा', 'दुख रही', 'तकलीफ', 'dard', 'chot', 'chakkar', 'dukh raha', 'dukh rahi', 'takleef'];
+const NO_HURT = ['no pain', 'not hurting', "doesn't hurt", "didn't hurt", 'does not hurt', 'दर्द नहीं', 'dard nahi'];
 const NEGATED = ["don't", 'dont', 'do not', 'not', 'मत', 'नहीं', 'mat', 'nahi', 'nahin'];
+const SKIP = ['skip', 'स्किप', 'छोड़ो', 'छोड़ दो', 'chhodo', 'chhod do', 'chodo', 'chod do'];
 const GROUPS = [
+  // Before 'next', so that asking what comes next never skips anything.
+  ['whatnext', ["what's next", 'whats next', 'what is next', 'what comes next', 'what next', 'आगे क्या', 'अगला क्या', 'अब क्या', 'इसके बाद क्या', 'नेक्स्ट क्या', 'क्या है आगे', 'aage kya', 'agla kya', 'ab kya', 'iske baad kya', 'next kya']],
+  ['done', ['done', 'finished', 'complete', 'completed', 'हो गया', 'हो गए', 'पूरा हुआ', 'पूरा हो गया', 'डन', 'ho gaya', 'ho gaye', 'pura hua']],
   ['easier', ['easier', 'easy', 'tired', 'too hard', "can't do", 'थक', 'थक गया', 'थक गई', 'आसान', 'मुश्किल', 'thak', 'thak gaya', 'thak gayi', 'aasan', 'mushkil', 'नहीं हो रहा', 'nahi ho raha']],
   ['pause', ['pause', 'stop', 'wait', 'hold on', 'पॉज', 'स्टॉप', 'रुको', 'रुक जाओ', 'रोको', 'रोक दो', 'ruko', 'ruk jao', 'roko', 'rok do']],
-  ['next', ['next', 'skip', 'नेक्स्ट', 'स्किप', 'अगला', 'आगे', 'agla', 'aage']],
+  ['next', ['next', 'नेक्स्ट', 'अगला', 'आगे', 'agla', 'aage', ...SKIP]],
   ['resume', ['resume', 'start', 'continue', 'go', 'स्टार्ट', 'शुरू', 'शुरू करो', 'चलो', 'चालू', 'shuru', 'chalo', 'chalu']]
 ];
 const COACH = /^(?:hey |hi |हे )?(?:coach|josh|कोच|जोश)\s+(.+)/;
@@ -36,7 +40,8 @@ export function parseCommand(raw) {
     for (const [action, phrases] of GROUPS) {
       if (!has(text, phrases)) continue;
       if (action !== 'easier' && has(text, NEGATED)) return null;
-      return { action };
+      // A physio's plan needs to know "skip this" from "next", which people also say after finishing.
+      return action === 'next' && has(text, SKIP) ? { action, skip: true } : { action };
     }
   }
   return coach ? { action: 'ask', text: text.slice(0, 200) } : null;

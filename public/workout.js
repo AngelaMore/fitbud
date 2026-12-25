@@ -1,14 +1,15 @@
-const MOVES = ['deadbug', 'crunches', 'heeltaps', 'plank', 'climbers'];
+// The original ten minutes of abs. Other days live in routines.js.
+export const ABS = { warm: ['march', 'sidebends'], moves: ['deadbug', 'crunches', 'heeltaps', 'plank', 'climbers'], rounds: 2, work: 35, rest: 10, cool: ['cobra', 'kneestochest', 'childspose'] };
 
-// kind: 'full' (10:00), 'short' (3:00) or 'demo' (about a minute, for showing the app)
-export function buildSteps(kind = 'full') {
+// kind: 'full' (the whole day), 'short' (3:00) or 'demo' (about a minute, for showing the app)
+export function buildSteps(kind = 'full', day = ABS) {
   const steps = [];
   const add = (move, secs, round, n) => steps.push({ move, secs, round, n });
-  const t = { full: { rounds: 2, work: 35, rest: 10 }, short: { rounds: 1, work: 25, rest: 5 }, demo: { rounds: 1, work: 8, rest: 4 } }[kind];
-  if (kind === 'full') { add('march', 30); add('sidebends', 30); } else add('march', kind === 'short' ? 20 : 6);
+  const t = { full: day, short: { rounds: 1, work: 25, rest: 5 }, demo: { rounds: 1, work: 8, rest: 4 } }[kind];
+  if (kind === 'full') for (const m of day.warm) add(m, 30); else add(day.warm[0], kind === 'short' ? 20 : 6);
   for (let round = 1; round <= t.rounds; round++)
-    MOVES.forEach((move, i) => { add(move, t.work, round, i + 1); add('rest', t.rest, round, i + 1); });
-  if (kind === 'full') { add('cobra', 30); add('kneestochest', 30); add('childspose', 30); } else add('childspose', kind === 'short' ? 10 : 5);
+    (kind === 'full' ? day.moves : day.moves.slice(0, 5)).forEach((move, i) => { add(move, t.work, round, i + 1); add('rest', t.rest, round, i + 1); });
+  if (kind === 'full') for (const m of day.cool) add(m, 30); else add(day.cool.at(-1), kind === 'short' ? 10 : 5);
   return steps;
 }
 
@@ -38,11 +39,13 @@ export class Session {
 }
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-// Counts back from today. A day that is still open does not break the streak.
-export function streakOf(days, today = new Date()) {
+// Counts back from today. A day that is still open does not break the streak, and neither does a planned rest day.
+export function streakOf(days, today = new Date(), isRest = () => false) {
   const set = new Set(days), d = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
   let n = 0;
   if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1);
-  while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  for (let rests = 0; ; d.setDate(d.getDate() - 1)) {
+    if (set.has(dayKey(d))) { n++; rests = 0; } else if (!isRest(d) || ++rests > 7) break; // a whole week of rest does end it
+  }
   return n;
 }

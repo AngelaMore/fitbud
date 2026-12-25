@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FitBud, with coach Josh</title>
-<meta name="description" content="A workout coach you can talk to. Ten minutes of abs a day, no equipment.">
+<meta name="description" content="A workout coach you can talk to. A different workout each day, 20 minutes at most, no equipment.">
 <meta name="theme-color" content="#d9361f">
 <link rel="icon" href="/icon.svg">
 <link rel="manifest" href="/app.webmanifest">
@@ -19,12 +19,16 @@
   <div><h1 id="streak">0</h1><p class="big" id="streakText"></p></div>
   <div id="week" aria-label="This week"></div>
   <div class="sheet">
+    <a class="button line" id="planLink" href="/plan.html" hidden>Open your physio's plan</a>
     <div><h2 id="todayTitle"></h2><p id="todayText"></p></div>
     <svg class="figure" id="homeFig" role="img" aria-label="Someone holding a plank"></svg>
-    <button class="main" id="goFull">Start 10 minutes</button>
+    <button class="main" id="goFull">Start</button>
     <button class="line" id="goShort">Only have 3 minutes</button>
+    <button class="line" id="talk">Start by voice</button>
+    <details id="myWeek"><summary>Change my week</summary><div id="weekDays"></div></details>
     <label class="time">Josh calls you at <input type="time" id="callTime"></label>
     <button class="text" id="callNow">Get a call from Josh now</button>
+    <p class="small"><a href="/physio.html">I'm a physiotherapist</a></p>
     <p class="small">Josh uses your microphone only during calls and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
   </div>
 </section>
