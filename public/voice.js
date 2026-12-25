@@ -5,6 +5,7 @@ const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(
 
 // Josh's mouth and ears. Everything still works by touch if either is missing.
 export class Voice {
+  static times = { roll: 270000, tail: 6000, most: 30 * 60000 }; // Vercel cuts a line after 5 minutes, so a new one starts before that
   // extra goes along when the microphone opens, so that the server knows which physio session this is.
   constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.replying = 0; this.turns = false; }
   async open() { this.ctx ??= new AudioContext(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
@@ -31,7 +32,7 @@ export class Voice {
   }
   // An answer waits for the cue Josh is in the middle of, and is dropped if the microphone has closed since.
   async sayAudio(text, b64) {
-    if (!this.turns) { for (let i = 0; i < 60 && this.talking(); i++) await new Promise(r => setTimeout(r, 100)); if (!this.ws) return; }
+    if (!this.turns) { for (let i = 0; i < 60 && this.talking(); i++) await new Promise(r => setTimeout(r, 100)); if (!this.ear) return; }
     this.on.caption(text); const turn = this.turn = Symbol();
     const clip = await this.ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
     if (this.turn === turn) { this.replying = performance.now() + clip.duration * 1000; await this.play(clip, text); }
@@ -58,7 +59,8 @@ export class Voice {
   isLeak(text) { return performance.now() < this.until + 600 && soundsLike(text, this.saying); }
 
   async listen(mode) {
-    if (this.ws) { this.send({ t: 'mode', mode, ...this.extra() }); if (this.ws.readyState === 1) this.on.ears(true); return; }
+    if (this.ear && this.mode !== mode) this.pending = '';
+    if (this.ws || this.node) { this.mode = mode; this.send({ t: 'mode', mode, ...this.extra() }); if (this.ws?.readyState === 1) this.on.ears(true); return; }
     const mine = this.ear = Symbol();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -66,30 +68,66 @@ export class Voice {
       this.stream = stream;
       await this.ctx.audioWorklet.addModule('/mic.js');
       if (this.ear !== mine) return;
-      const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen`);
-      ws.binaryType = 'arraybuffer';
-      ws.onopen = () => {
-        this.send({ t: 'hello', lang: this.lang, mode, ...this.extra() });
-        const src = this.ctx.createMediaStreamSource(stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
-        this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send((this.turns || translated(this.lang)) && this.talking() ? new ArrayBuffer(e.data.byteLength) : e.data); };
-        src.connect(this.node); this.on.ears(true);
-      };
-      ws.onmessage = e => {
-        const m = JSON.parse(e.data);
-        if (m.t === 'off') this.on.ears(false, m.why);
-        if (m.t === 'heard' && !this.isEcho(m.text)) this.on.heard(m.text, m.cmd);
-        if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
-        if (m.t === 'reply_failed') this.on.failed?.(m.offer);
-        if (m.t === 'crisis') this.on.crisis?.();
-        if (m.t === 'hearing') this.on.hearing?.();
-        if (m.t === 'talked_out') this.on.talkedOut?.();
-      };
-      ws.onclose = () => { if (this.ws === ws) { this.deafen(); this.on.ears(false); } };
+      this.mode = mode; this.said = []; this.pending = ''; this.offered = false; this.since = performance.now(); this.drops = 0; this.old = null;
+      this.connect();
     } catch (e) { this.deafen(); this.on.ears(false, e.name === 'NotAllowedError' ? 'Microphone is off. Use the buttons.' : "Josh can't hear you right now. Use the buttons."); }
   }
+  // Opens a line to the server. After a few minutes a new one takes over, before the old one can be cut off.
+  connect() {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen`), before = this.ws;
+    let refused = false;
+    ws.binaryType = 'arraybuffer'; if (!before) this.ws = ws; this.next = ws;
+    ws.onopen = () => {
+      if (this.next !== ws) return ws.close();
+      this.ws = ws;
+      const known = this.said.length ? { before: { history: this.said, offered: this.offered } } : {};
+      this.send({ t: 'hello', lang: this.lang, mode: this.mode, ...known, ...this.extra() });
+      if (!this.node) {
+        const src = this.ctx.createMediaStreamSource(this.stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
+        this.node.port.onmessage = e => {
+          const quiet = new ArrayBuffer(e.data.byteLength);
+          if (this.old?.readyState === 1) this.old.send(quiet); // silence lets it finish the last sentence
+          if (this.ws?.readyState === 1) this.ws.send((this.turns || translated(this.lang)) && this.talking() ? quiet : e.data);
+        };
+        src.connect(this.node);
+      }
+      if (before) { this.old = before; setTimeout(() => { before.close(); if (this.old === before) this.old = null; }, Voice.times.tail); }
+      this.on.ears(true);
+      clearTimeout(this.roll); this.roll = setTimeout(() => {
+        if (this.ws !== ws) return;
+        if (performance.now() - this.since < Voice.times.most) return this.connect();
+        this.deafen(); this.on.ears(false, 'Josh has stopped listening. Use the buttons.');
+      }, Voice.times.roll);
+    };
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (this.ws !== ws && this.old !== ws) return;
+      if (m.t === 'off') { if (this.ws !== ws) return; refused = true; this.on.ears(false, m.why); }
+      if (m.t === 'heard' && !this.isEcho(m.text)) { this.drops = 0; if (m.cmd) this.pending = m.cmd.action === 'ask' ? m.cmd.text : ''; else if (this.mode !== 'workout') this.keep(m.text); this.on.heard(m.text, m.cmd); }
+      if (m.t === 'reply' && 'offer' in m) { // a conversation, kept only while the microphone is on
+        if (this.pending) this.said = [...this.said, { role: 'user', content: this.pending }, { role: 'assistant', content: m.text }].slice(-12);
+        this.pending = ''; this.offered ||= m.offer;
+      }
+      if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
+      if (m.t === 'reply_failed') this.on.failed?.(m.offer);
+      if (m.t === 'crisis') this.on.crisis?.();
+      if (m.t === 'hearing') this.on.hearing?.();
+      if (m.t === 'talked_out') this.on.talkedOut?.();
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) { if (this.next === ws && this.ws) this.next = null; return; } // a spare line failed: the drop below tries again
+      if (!refused && this.node && this.drops < 3 && performance.now() - this.since < Voice.times.most) {
+        this.ws = null; const mine = this.ear; this.drops++;
+        setTimeout(() => { if (this.ear === mine && !this.ws) this.connect(); }, 300 * this.drops); return;
+      }
+      this.deafen(); this.on.ears(false);
+    };
+  }
+  keep(text) { this.pending = `${this.pending} ${text}`.trim().slice(-1500); }
+  chat(text) { this.keep(text); this.send({ t: 'chat', text }); }
   send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   deafen() {
-    this.ear = null; const ws = this.ws; this.ws = null; ws?.close();
+    this.ear = null; clearTimeout(this.roll); const lines = [this.ws, this.old, this.next]; this.ws = this.old = this.next = null; this.said = []; for (const l of lines) l?.close();
     this.node?.disconnect(); this.node = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null;
   }
 }

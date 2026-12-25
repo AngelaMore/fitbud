@@ -5,7 +5,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { applyEvent, checkPlan, isOpen, newSession, personName } from './public/plan.js';
 
 const MAX_PHYSIOS = 500, MAX_PEOPLE = 50, MAX_SESSIONS = 100;
-const oops = (status, message) => Object.assign(new Error(message), { status });
+export const oops = (status, message) => Object.assign(new Error(message), { status });
 const newKey = () => randomBytes(24).toString('base64url'); // 192 random bits: cannot be guessed
 
 export class Plans {
@@ -14,19 +14,22 @@ export class Plans {
   async load() {
     let raw; try { raw = await readFile(this.file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return this; throw e; }
     let list; try { list = JSON.parse(raw); } catch { throw new Error(`${this.file} is damaged. Move it aside to start with no plans.`); }
+    this.fill(list); return this;
+  }
+  fill(list) {
     for (const ph of list) {
       this.physios.set(ph.key, { key: ph.key, people: new Map(ph.people.map(p => [p.id, p])) });
       for (const p of ph.people) this.people.set(p.key, { physio: ph.key, person: p });
     }
-    return this;
   }
+  dump() { return [...this.physios.values()].map(p => ({ key: p.key, people: [...p.people.values()] })); }
   // Writes are bunched together, and swapped in whole so that a crash cannot leave half a file.
   save() {
     if (!this.file || this.dirty) return;
     this.dirty = true;
     this.saving = this.saving.then(() => new Promise(r => setTimeout(r, 200))).then(async () => {
       this.dirty = false;
-      const body = JSON.stringify([...this.physios.values()].map(p => ({ key: p.key, people: [...p.people.values()] })));
+      const body = JSON.stringify(this.dump());
       await mkdir(path.dirname(this.file), { recursive: true });
       await writeFile(this.file + '.tmp', body, { mode: 0o600 }); await rename(this.file + '.tmp', this.file);
     }).catch(e => console.error('Could not save plans:', e.message));

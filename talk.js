@@ -13,6 +13,12 @@ export class Talk {
   // In a workout people have less breath and less time, so Josh answers sooner.
   arm() { clearTimeout(this.timer); this.timer = setTimeout(() => this.answer(), this.mode === 'workout' ? this.wait / 2 : this.wait); this.timer.unref?.(); }
   drop() { clearTimeout(this.timer); this.timer = null; this.pending = ''; this.moved++; }
+  // The phone opens a new line every few minutes, and passes on what was said so that Josh doesn't lose the thread.
+  recall({ history, offered }) {
+    if (!Array.isArray(history) || history.length > 12 || history.length % 2) return;
+    if (!history.every((h, i) => h?.role === (i % 2 ? 'assistant' : 'user') && typeof h.content === 'string' && h.content.trim())) return;
+    this.history = history.map(h => ({ role: h.role, content: h.content.slice(0, 1500) })); this.offered = offered === true;
+  }
   stop() { this.over = true; this.drop(); }
 
   // Someone is in the middle of a sentence.

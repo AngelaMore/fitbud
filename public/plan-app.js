@@ -1,3 +1,4 @@
+import './door.js';
 import { PlanRun, count, isOpen, planMinutes } from './plan.js';
 import { LIBRARY } from './library.js';
 import { dayKey } from './workout.js';

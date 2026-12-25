@@ -1,3 +1,4 @@
+import './door.js';
 import { AREAS, LIBRARY, searchLibrary } from './library.js';
 import { LIMITS, checkPlan, count, isOpen, personName, planMinutes } from './plan.js';
 

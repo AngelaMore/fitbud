@@ -1,3 +1,4 @@
+import './door.js';
 import { Session, streakOf, dayKey } from './workout.js';
 import { DAYS, WEEKDAYS, cleanWeek, dayFor, minutes, pastDates, routine } from './routines.js';
 import { MOVE_NAMES } from './lines.js';
@@ -136,7 +137,7 @@ async function cue(line) {
 let lastAsked = -Infinity, rests = 0;
 function chat(text) {
   if (!session || voice.isLeak(text) || !worthAnswering(text, performance.now() - lastAsked < 15000)) return;
-  lastTalk = performance.now(); ears('Josh heard you.'); voice.send({ t: 'chat', text });
+  lastTalk = performance.now(); ears('Josh heard you.'); voice.chat(text);
 }
 // The bars show this round, the warm-up or the stretch, one segment for each move.
 function progress(steps, p) {

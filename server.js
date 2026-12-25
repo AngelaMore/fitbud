@@ -8,13 +8,14 @@ import { cleanLang } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
-import { Plans } from './plans.js';
+import { openPlans } from './store.js';
+import { allowed, gate } from './gate.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
-const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
+const DATA = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/fitbud' : path.join(ROOT, 'data')); // Vercel can only write to /tmp
 const CACHE = path.join(DATA, 'voice'), WORDS = path.join(DATA, 'words');
-const plans = await new Plans(path.join(DATA, 'plans.json')).load();
+const plans = await openPlans(path.join(DATA, 'plans.json')).load();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()' };
 
@@ -43,25 +44,27 @@ async function planApi(req, url, send, res) {
   const key = String(req.headers['x-key'] || ''), route = `${req.method} ${url.pathname}`;
   const json = (body, code = 200) => send(code, 'application/json', JSON.stringify(body), { 'cache-control': 'no-store' });
   let m;
-  if (route === 'POST /api/physio') { await readJson(req); return json({ key: plans.createPhysio() }, 201); }
-  if (route === 'GET /api/physio') return json({ people: plans.list(key) });
-  if (route === 'POST /api/physio/people') return json(plans.addPerson(key, await readJson(req)), 201);
+  if (route === 'POST /api/physio') { await readJson(req); return json({ key: await plans.createPhysio() }, 201); }
+  if (route === 'GET /api/physio') return json({ people: await plans.list(key) });
+  if (route === 'POST /api/physio/people') return json(await plans.addPerson(key, await readJson(req)), 201);
   if (route === 'GET /api/physio/live') {
-    const stop = plans.watch(key, news => res.write(JSON.stringify(news) + '\n'));
+    const stop = await plans.watch(key, news => res.write(JSON.stringify(news) + '\n'));
+    if (res.destroyed) return stop();
     res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no', ...HEADERS }); res.write('{}\n');
     const beat = setInterval(() => res.write('{}\n'), 15000);
-    return res.on('close', () => { clearInterval(beat); stop(); });
+    const end = setTimeout(() => res.end(), 280000); // Vercel cuts every answer at 5 minutes. The page opens a new one.
+    return res.on('close', () => { clearTimeout(end); clearInterval(beat); stop(); });
   }
   if ((m = url.pathname.match(/^\/api\/physio\/people\/([0-9a-f]{16})$/))) {
-    if (req.method === 'PUT') return json(plans.changePerson(key, m[1], await readJson(req)));
-    if (req.method === 'DELETE') { plans.removePerson(key, m[1]); return json({}); }
+    if (req.method === 'PUT') return json(await plans.changePerson(key, m[1], await readJson(req)));
+    if (req.method === 'DELETE') { await plans.removePerson(key, m[1]); return json({}); }
   }
-  if (route === 'GET /api/plan') return json(plans.planFor(key));
-  if (route === 'POST /api/plan/sessions') { await readJson(req); return json(plans.start(key), 201); }
-  if (req.method === 'POST' && (m = url.pathname.match(/^\/api\/plan\/sessions\/([0-9a-f]{16})\/events$/))) { const s = plans.event(key, m[1], await readJson(req)); return json({ n: s.n, status: s.status }); }
+  if (route === 'GET /api/plan') return json(await plans.planFor(key));
+  if (route === 'POST /api/plan/sessions') { await readJson(req); return json(await plans.start(key), 201); }
+  if (req.method === 'POST' && (m = url.pathname.match(/^\/api\/plan\/sessions\/([0-9a-f]{16})\/events$/))) { const s = await plans.event(key, m[1], await readJson(req)); return json({ n: s.n, status: s.status }); }
   // Josh reads out the physio's own words. Only text that is in this person's session can be spoken.
   if (route === 'GET /api/plan/say') {
-    const it = plans.session(key, url.searchParams.get('session')).items[Number(url.searchParams.get('item'))];
+    const it = (await plans.session(key, url.searchParams.get('session'))).items[Number(url.searchParams.get('item'))];
     const text = !it ? '' : { how: it.ex ? '' : `${it.name}. ${it.how}`, note: it.note, name: it.name }[url.searchParams.get('part')];
     if (!text) return send(404, 'text/plain', 'No such line');
     if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
@@ -74,15 +77,16 @@ async function planApi(req, url, send, res) {
 const server = http.createServer(async (req, res) => {
   const send = (code, type, body, extra = {}) => { res.writeHead(code, { 'content-type': type, ...HEADERS, ...extra }); res.end(body); };
   try {
+    if (await gate(req, res)) return;
     const url = new URL(req.url, 'http://x');
     if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res);
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
-    if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled() }), { 'cache-control': 'no-store' });
+    if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled(), locked: !allowed(req) }), { 'cache-control': 'no-store' });
     if (url.pathname === '/api/say' || url.pathname === '/api/line') {
       const id = url.searchParams.get('line'), lang = cleanLang(url.searchParams.get('lang'));
       if (!Object.hasOwn(LINES, id ?? '')) return send(404, 'text/plain', 'No such line');
       if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
-      const text = await sarvam.lineIn(LINES[id], lang, WORDS), keep = { 'cache-control': 'public, max-age=3600' };
+      const text = await sarvam.lineIn(LINES[id], lang, WORDS), keep = { 'cache-control': 'public, max-age=3600, s-maxage=2592000' };
       if (url.pathname === '/api/line') return send(200, 'text/plain; charset=utf-8', text, keep);
       return send(200, 'audio/mpeg', await sarvam.speakCached(text, lang, CACHE), keep);
     }
@@ -97,14 +101,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const wss = new WebSocketServer({ server, path: '/listen', maxPayload: 32 * 1024, verifyClient: ({ origin, req }) => {
+const wss = new WebSocketServer({ server, maxPayload: 32 * 1024, verifyClient: ({ origin, req }) => {
+  if (!['/listen', '/api/server'].includes(req.url.split('?')[0]) || !allowed(req)) return false; // Vercel may give the second name
   try { return !origin || new URL(origin).host === req.headers.host; } catch { return false; }
 } });
 wss.on('connection', ws => {
   let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
   const modeOf = m => ['call', 'vent', 'walk'].includes(m) ? m : 'workout', talking = () => mode === 'vent' || mode === 'walk';
+  let planned = false; // a physio session was named, even if it is still being looked up
   // In a workout Josh chats too, but never during a physio's plan: there he only repeats the plan.
-  const chatty = () => mode === 'workout' && !physio, setTalk = () => talking() || chatty() ? talk.setMode(mode) : talk.drop();
+  const chatty = () => mode === 'workout' && !planned, setTalk = () => talking() || chatty() ? talk.setMode(mode) : talk.drop();
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   // What people tell Josh is held in memory for this connection only, and never logged.
   const talk = new Talk({ tell, think: o => sarvam.chat({ ...o, now }, lang), voice: text => sarvam.speak(text, lang) });
@@ -122,7 +128,7 @@ wss.on('connection', ws => {
     if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
     try {
-      const reply = await sarvam.askPhysio(cmd.text, lang, plans.session(physio.key, physio.session));
+      const reply = await sarvam.askPhysio(cmd.text, lang, await plans.session(physio.key, physio.session));
       tell({ t: 'reply', text: reply, audio: (await sarvam.speak(reply, lang)).toString('base64') });
     } catch (e) { console.error(e.message); tell({ t: 'reply_failed' }); }
     asking = false;
@@ -132,14 +138,14 @@ wss.on('connection', ws => {
     if (binary) return ear?.audio(data);
     let m; try { m = JSON.parse(data); } catch { return; }
     // A physio session is looked up here, so Josh's facts come from the saved plan and not from the phone.
-    if (typeof m.key === 'string' && typeof m.session === 'string') { try { plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; } catch {} }
+    if (typeof m.key === 'string' && typeof m.session === 'string') { planned = true; (async () => { await plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; })().catch(() => {}); }
     if (m.t === 'mode') { mode = modeOf(m.mode); setTalk(); }
     // The phone knows what Josh is saying right now, so it leaves out his own echo before passing chat on.
     if (m.t === 'chat' && chatty() && typeof m.text === 'string') talk.heard(m.text.slice(0, 500));
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
     if (m.t === 'hello' && !ear) {
-      lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk();
+      lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
       ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) talk.nudge(); }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
     }
   });
@@ -148,4 +154,5 @@ wss.on('connection', ws => {
 });
 
 const port = Number(process.env.PORT || 3000);
-server.listen(port, () => console.log(`FitBud on http://localhost:${port}, voice ${sarvam.enabled() ? 'on' : 'off (set SARVAM_API_KEY)'}`));
+if (!process.env.VERCEL) server.listen(port, () => console.log(`FitBud on http://localhost:${port}, voice ${sarvam.enabled() ? 'on' : 'off (set SARVAM_API_KEY)'}`));
+export default server; // Vercel opens the port itself, see api/server.js

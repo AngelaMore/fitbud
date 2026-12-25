@@ -51,6 +51,12 @@ Needs Node 22 or later and a [Sarvam](https://indus.sarvam.ai/key-management) AP
 
 Open http://localhost:3000. Add `?demo` for a one-minute workout. Without a key the app still runs with buttons and captions, but no voice. On a phone the microphone needs an https address.
 
+## Put it online
+
+Works on [Vercel](https://vercel.com) as it is, with `vercel.json`. Set `SARVAM_API_KEY`, and `DEMO_CODE`, a code you make up (8 or more letters, numbers or dashes). Share the app as `https://your-address/api/enter?code=THE-CODE`. Without the code nobody can use Josh's voice or the plans, so strangers can't spend your credits. Change `DEMO_CODE` to shut old links.
+
+Physio plans need a database there, because Vercel keeps no files. Add Upstash Redis from Vercel's Storage page and the app finds it by itself.
+
 ## Sarvam products used
 
 | Product | What it does here |
