@@ -68,6 +68,8 @@ Physio plans need a database there, because Vercel keeps no files. Add Upstash R
 
 ## Interface
 
+The app fits any screen. Phones get one column. Upright tablets get the same column with larger pictures. On laptops, and on phones or tablets held sideways, Josh or the clock fills one half and the words and buttons fill the other. `test/fit.browser.js` checks every screen at 15 sizes, from 320 to 2560 pixels wide; run it with `SHOTS=folder` to keep pictures.
+
 The week picker, progress ring, pop-up messages, fold-out, listening badges, loading placeholders and opening text are modelled on free web components from [Uilora](https://www.uilora.com), rebuilt in plain HTML, CSS and JavaScript.
 
 ## Privacy

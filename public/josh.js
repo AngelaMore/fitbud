@@ -19,7 +19,8 @@ const MOODS = {
 };
 export function drawJosh(svg, mood) {
   if (svg.dataset.drawn === mood) return;
-  svg.dataset.drawn = mood; svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', MOODS[mood][0]); svg.innerHTML = MOODS[mood][1];
+  svg.dataset.drawn = mood; svg.setAttribute('role', 'img'); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); // he always stands on the bottom edge
+  svg.setAttribute('aria-label', MOODS[mood][0]); svg.innerHTML = MOODS[mood][1];
 }
 for (const svg of document.querySelectorAll('svg[data-josh]')) drawJosh(svg, svg.dataset.josh);
 
