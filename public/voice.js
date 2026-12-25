@@ -1,14 +1,37 @@
 import { LINES } from './lines.js';
 import { translated } from './langs.js';
 import { soundsLike } from './smalltalk.js';
+import { CHAT, chatLine } from './chat-lines.js';
+import { isCrisis, parseCommand } from './commands.js';
+import { WebEars, canHear, hushMouth, wakeMouth, webLang, webSay } from './webvoice.js';
 const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 // Josh's mouth and ears. Everything still works by touch if either is missing.
 export class Voice {
   static times = { roll: 270000, tail: 6000, most: 30 * 60000 }; // Vercel cuts a line after 5 minutes, so a new one starts before that
   // extra goes along when the microphone opens, so that the server knows which physio session this is.
-  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.replying = 0; this.turns = false; }
-  async open() { this.ctx ??= new AudioContext(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
+  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.replying = 0; this.turns = false; this.webEars = null; }
+  // on.backup: 'spare' uses the browser's own ears and mouth when Sarvam can't be reached, 'only' never asks Sarvam. Without it there is no backup.
+  get hears() { return Boolean(this.ws || this.webEars?.live); }
+  async open() {
+    if (!this.ctx) {
+      this.ctx = new AudioContext(); if (this.on.backup) wakeMouth();
+      this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 512; this.meter.connect(this.ctx.destination); this.wave = new Uint8Array(512);
+      // Chimes now, and any music later, play through here.
+      this.back = this.ctx.createGain(); this.back.connect(this.ctx.destination);
+      const awake = new ConstantSourceNode(this.ctx, { offset: 0 }); awake.connect(this.back); awake.start(); // silence, because browsers put a volume knob with no sound to sleep 
+    }
+    if (this.ctx.state !== 'running') await this.ctx.resume();
+  }
+  // Turns the background down while someone talks.
+  duck(on) { this.ducked = on; if (this.back) this.back.gain.setTargetAtTime(on ? 0.2 : 1, this.ctx.currentTime, on ? 0.05 : 0.25); }
+  // How loud Josh is right now, from 0 to 1, for his mouth. A browser's voice can't be measured, so there it follows the words.
+  level() {
+    if (this.webTalk) return Math.max(0.15, Math.abs(Math.sin(performance.now() / 85)) * (1 - Math.min(0.6, (performance.now() - this.webTalk) / 900)));
+    if (!this.src) return 0;
+    this.meter.getByteTimeDomainData(this.wave); let sum = 0; for (const v of this.wave) sum += ((v - 128) / 128) ** 2;
+    return Math.min(1, Math.sqrt(sum / this.wave.length) * 5);
+  }
   // Josh's line in the user's language. If the translation can't be had, English is better than nothing.
   words(id) {
     if (!this.lines.has(id)) this.lines.set(id, fetch(`/api/line?line=${id}&lang=${this.lang}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(() => { this.lines.delete(id); return LINES[id].en; }));
@@ -23,42 +46,96 @@ export class Voice {
     return this.clips.get(id);
   }
   // own is for a physio's words, which are not in LINES: { text, headers }, with id as the address of the audio.
+  // Resolves true if he got to the end without something else being said.
   async say(id, own) {
-    const turn = this.turn = Symbol(), text = own?.text ?? LINES[id][this.lang] ?? await this.words(id);
-    if (this.turn !== turn) return;
+    const turn = this.start(), text = own?.text ?? LINES[id][this.lang] ?? await this.words(id);
+    if (this.turn !== turn) return false;
     this.on.caption(text);
-    try { const clip = await this.load(id, own?.headers); if (this.turn === turn) await this.play(clip, text); }
-    catch { if (this.turn === turn) await new Promise(r => setTimeout(r, 1500)); } // no audio: leave time to read the caption
+    try { if (this.on.backup === 'only') throw new Error('browser voice'); const clip = await this.load(id, own?.headers); if (this.turn === turn) await this.play(clip, text); }
+    catch { if (this.turn === turn) await this.spare(text, LINES[id], turn); }
+    return this.turn === turn;
   }
+  start() { if (this.webTalk) { this.webTalk = 0; hushMouth(); this.on.speaking?.(false); } this.replying = 0; return this.turn = Symbol(); }
+  // No audio from Sarvam: the browser's voice if it may, or else just time to read the caption.
+  async spare(text, line, turn) {
+    const said = this.on.backup && await webSay(text, line ? webLang(text, line, this.lang) : this.lang, {
+      started: secs => { if (this.turn !== turn) return; this.src?.stop(); this.src = null; this.webTalk = performance.now(); this.saying = plain(text); this.until = performance.now() + secs * 1500 + 900; this.on.speaking?.(true, secs); },
+      word: () => { if (this.turn === turn) this.webTalk = performance.now(); }
+    });
+    if (this.turn !== turn) return;
+    if (this.webTalk) { this.webTalk = 0; this.until = performance.now() + 700; this.on.speaking?.(false); }
+    if (!said) await new Promise(r => setTimeout(r, 1500));
+  }
+  // A line from chat-lines.js. The words show straight away, because the audio for a new name or number takes a moment.
+  // answer: the next cue waits for it, as it does for his other answers.
+  async tell(id, vals = {}, answer = false) {
+    const turn = this.start(), line = CHAT[id]; if (answer) this.replying = performance.now() + 6000;
+    if (line[this.lang]) this.on.caption(chatLine(id, this.lang, vals));
+    const early = this.early; this.early = null;
+    const got = await (early?.id === id && early.name === vals.name ? early.made : this.make(id, vals));
+    if (this.turn !== turn) return false;
+    const text = got?.text ?? chatLine(id, this.lang, vals); this.on.caption(text);
+    if (got) { if (answer) this.replying = performance.now() + got.clip.duration * 1000; await this.play(got.clip, text); }
+    else { await this.spare(text, { en: chatLine(id, 'en', vals) }, turn); }
+    if (this.turn !== turn) return false;
+    if (answer) this.replying = 0; return true;
+  }
+  // null when Sarvam can't make it.
+  async make(id, vals) {
+    if (this.on.backup === 'only') return null;
+    try {
+      const r = await fetch('/api/chat-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line: id, lang: this.lang, ...vals }), signal: AbortSignal.timeout(7000) });
+      if (!r.ok) throw new Error(r.status); const m = await r.json(); return { text: m.text, clip: await this.decode(m.audio) };
+    } catch { return null; }
+  }
+  // Has the next rest's line made while they are still working, so that he speaks as soon as the rest starts.
+  prepare(id, vals) { this.early = { id, name: vals.name, made: this.make(id, vals) }; }
+  decode(b64) { return this.ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); }
   // An answer waits for the cue Josh is in the middle of, and is dropped if the microphone has closed since.
   async sayAudio(text, b64) {
     if (!this.turns) { for (let i = 0; i < 60 && this.talking(); i++) await new Promise(r => setTimeout(r, 100)); if (!this.ear) return; }
-    this.on.caption(text); const turn = this.turn = Symbol();
-    const clip = await this.ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
+    this.on.caption(text); const turn = this.start();
+    const clip = await this.decode(b64);
     if (this.turn === turn) { this.replying = performance.now() + clip.duration * 1000; await this.play(clip, text); }
   }
   play(clip, text) {
     this.src?.stop();
-    const src = this.src = this.ctx.createBufferSource(); src.buffer = clip; src.connect(this.ctx.destination); src.start();
+    const src = this.src = this.ctx.createBufferSource(); src.buffer = clip; src.connect(this.meter); src.start();
+    this.on.speaking?.(true, clip.duration);
     this.saying = plain(text); this.until = performance.now() + clip.duration * 1000 + 900;
-    return new Promise(r => { src.onended = r; });
+    return new Promise(r => { src.onended = () => { if (this.src === src) { this.src = null; this.on.speaking?.(false); } r(); }; });
   }
   beep(high) {
     if (this.ctx?.state !== 'running') return;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
     o.frequency.value = high ? 880 : 520; g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    o.connect(g).connect(this.ctx.destination); o.start(); o.stop(t + 0.2);
+    o.connect(g).connect(this.back); o.start(); o.stop(t + 0.2);
   }
   // While Josh is speaking in a conversation, or in a language that is heard as English, he sends silence, or he would answer his own voice.
   talking() { return performance.now() < this.until - 600; }
-  hush() { this.turn = null; this.until = this.replying = 0; this.src?.stop(); this.src = null; }
+  hush() { this.turn = null; this.until = this.replying = 0; this.src?.stop(); this.src = null; if (this.webTalk) { this.webTalk = 0; hushMouth(); } this.on.speaking?.(false); }
   // The speaker can leak into the microphone, so Josh ignores his own words.
   isEcho(text) { return performance.now() < this.until && this.saying.includes(plain(text)); }
 
   // For chat, where a slightly misheard echo would make him answer himself.
   isLeak(text) { return performance.now() < this.until + 600 && soundsLike(text, this.saying); }
 
+  // The browser listens by itself. Only in workouts: talks and walks need Sarvam to answer.
+  listenHere() {
+    if (!this.on.backup || this.mode !== 'workout' || !canHear()) return false;
+    this.deafen(); this.ear = Symbol();
+    this.webEars = new WebEars(this.lang, {
+      open: () => this.on.ears(true), hearing: () => { if (!this.talking()) this.on.hearing?.(); }, lost: why => { this.deafen(); this.on.ears(false, why); },
+      text: text => {
+        const cmd = parseCommand(text); if (this.isEcho(text) || (this.talking() && (!cmd || this.isLeak(text)))) return; // orders may interrupt him
+        if (isCrisis(text)) return this.on.crisis?.(); this.on.heard(text, cmd);
+      }
+    });
+    return true;
+  }
   async listen(mode) {
+    if (this.webEars) return;
+    if (this.on.backup === 'only' && mode === 'workout') { this.mode = mode; if (!this.listenHere()) this.on.ears(false, "This browser can't listen. Tap a phrase instead."); return; }
     if (this.ear && this.mode !== mode) this.pending = '';
     if (this.ws || this.node) { this.mode = mode; this.send({ t: 'mode', mode, ...this.extra() }); if (this.ws?.readyState === 1) this.on.ears(true); return; }
     const mine = this.ear = Symbol();
@@ -102,7 +179,7 @@ export class Voice {
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if (this.ws !== ws && this.old !== ws) return;
-      if (m.t === 'off') { if (this.ws !== ws) return; refused = true; this.on.ears(false, m.why); }
+      if (m.t === 'off') { if (this.ws !== ws) return; refused = true; if (this.listenHere()) return; this.on.ears(false, m.why); }
       if (m.t === 'heard' && !this.isEcho(m.text)) { this.drops = 0; if (m.cmd) this.pending = m.cmd.action === 'ask' ? m.cmd.text : ''; else if (this.mode !== 'workout') this.keep(m.text); this.on.heard(m.text, m.cmd); }
       if (m.t === 'reply' && 'offer' in m) { // a conversation, kept only while the microphone is on
         if (this.pending) this.said = [...this.said, { role: 'user', content: this.pending }, { role: 'assistant', content: m.text }].slice(-12);
@@ -111,7 +188,7 @@ export class Voice {
       if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
       if (m.t === 'reply_failed') this.on.failed?.(m.offer);
       if (m.t === 'crisis') this.on.crisis?.();
-      if (m.t === 'hearing') this.on.hearing?.();
+      if (m.t === 'hearing' && !(this.mode === 'workout' && performance.now() < this.until)) this.on.hearing?.(); // not when it may be his own voice
       if (m.t === 'talked_out') this.on.talkedOut?.();
     };
     ws.onclose = () => {
@@ -120,6 +197,7 @@ export class Voice {
         this.ws = null; const mine = this.ear; this.drops++;
         setTimeout(() => { if (this.ear === mine && !this.ws) this.connect(); }, 300 * this.drops); return;
       }
+      if (!refused && this.listenHere()) return;
       this.deafen(); this.on.ears(false);
     };
   }
@@ -127,7 +205,7 @@ export class Voice {
   chat(text) { this.keep(text); this.send({ t: 'chat', text }); }
   send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   deafen() {
-    this.ear = null; clearTimeout(this.roll); const lines = [this.ws, this.old, this.next]; this.ws = this.old = this.next = null; this.said = []; for (const l of lines) l?.close();
+    this.ear = null; this.webEars?.stop(); this.webEars = null; clearTimeout(this.roll); const lines = [this.ws, this.old, this.next]; this.ws = this.old = this.next = null; this.said = []; for (const l of lines) l?.close();
     this.node?.disconnect(); this.node = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null;
   }
 }

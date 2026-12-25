@@ -74,9 +74,27 @@ Object.assign(POSES, {
     { h: [166, 86], s: [164, 120], p: [164, 168], ka: [128, 166], fa: [136, 200], kb: [196, 196], fb: [232, 198], ea: [146, 142], ha: [160, 162], eb: [182, 142], hb: [168, 162] }]
 });
 POSES.widepushups = POSES.pushups;
+// Easier versions, named easy_ and then the move. Knees go down, jumps become steps, and most others move half as far.
+const part = (A, B, k) => Object.fromEntries(Object.keys(A).map(j => [j, [0, 1].map(i => A[j][i] + (B[j][i] - A[j][i]) * k)]));
+const kneel = { ka: [232, 194], fa: [268, 176], kb: [228, 195], fb: [264, 180] };
+for (const m of ['armcircles', 'sidebends', 'crunches', 'heeltaps', 'cobra', 'squats', 'reverselunges', 'bridge', 'calfraises', 'floorangels', 'catcow', 'hipflexor', 'childspose', 'march']) POSES['easy_' + m] = [POSES[m][0], part(...POSES[m], 0.5)];
+const only = (m, joints) => { const [A, B] = POSES[m]; return [A, { ...A, ...Object.fromEntries(joints.map(j => [j, B[j]])) }]; };
+Object.assign(POSES, {
+  easy_highknees: POSES.march,
+  easy_jumpingjacks: [{ ...stand, ea: [142, 98], ha: [136, 124], eb: [178, 98], hb: [184, 124] }, { ...stand, kb: [180, 160], fb: [198, 198], ea: [138, 78], ha: [112, 72], eb: [182, 78], hb: [208, 72] }],
+  easy_plank: POSES.plank.map(p => ({ ...p, p: [176, 168], ...kneel })),
+  easy_pushups: [{ ...high, p: [178, 158], ...kneel }, { ...high, h: [64, 150], s: [94, 160], p: [178, 176], ea: [126, 164], eb: [128, 168], ...kneel }],
+  easy_widepushups: [{ ...high, p: [178, 158], ...kneel }, { ...high, h: [64, 126], s: [94, 142], p: [178, 168], ea: [116, 162], eb: [118, 166], ...kneel }],
+  easy_shouldertaps: POSES.shouldertaps.map(p => ({ ...p, p: [178, 158], ...kneel })),
+  easy_climbers: [{ ...high }, { ...high, ka: [146, 164], fa: [180, 184] }],
+  easy_squathold: POSES.squathold.map(p => part(POSES.squats[0], p, 0.6)),
+  easy_deadbug: only('deadbug', ['ka', 'fa', 'kb', 'fb']), easy_birddog: only('birddog', ['ka', 'fa']), easy_superman: only('superman', ['h', 's', 'ea', 'ha', 'eb', 'hb']),
+  easy_kneestochest: [{ ...lying, ka: [176, 144], fa: [216, 156], kb: [212, 172], fb: [254, 182], ea: [122, 166], ha: [168, 146], eb: [120, 168], hb: [164, 148] }, { ...lying, ka: [146, 148], fa: [188, 146], kb: [212, 172], fb: [254, 182], ea: [106, 160], ha: [142, 146], eb: [104, 162], hb: [138, 148] }]
+});
 POSES.rest = [{ ...POSES.childspose[0] }, { ...POSES.childspose[1] }];
 
 const PARTS = [['s', 'eb', 'hb', 'skin2', 13], ['p', 'kb', 'fb', 'leg2', 19], ['s', 'p', null, 'top', 30], ['p', 'ka', 'fa', 'leg', 19], ['s', 'ea', 'ha', 'skin', 13]];
+export const hasFigure = m => Object.hasOwn(POSES, m);
 export function mountFigure(svg) {
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, cls, to = svg) => { const e = document.createElementNS(NS, tag); e.setAttribute('class', cls); to.append(e); return e; };
@@ -90,7 +108,7 @@ export function mountFigure(svg) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let move = 'march', frozen = false;
   (function draw(now) {
-    const [A, B] = POSES[move], slow = ['plank', 'childspose', 'rest', 'cobra', 'kneestochest', 'squathold', 'hipflexor'].includes(move) ? 5000 : ['jumpingjacks', 'highknees'].includes(move) ? 1100 : 2600;
+    const [A, B] = POSES[move], slow = ['plank', 'childspose', 'rest', 'cobra', 'kneestochest', 'squathold', 'hipflexor'].includes(move.replace('easy_', '')) ? 5000 : ['jumpingjacks', 'highknees'].includes(move) ? 1100 : 2600;
     if (!frozen) {
       const raw = (1 - Math.cos((now % slow) / slow * 2 * Math.PI)) / 2;
       const k = still.matches ? Math.round(raw) : raw;

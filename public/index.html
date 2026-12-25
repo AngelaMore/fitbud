@@ -11,10 +11,38 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/talk.css">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><b><span>Fit</span></b><b><span>Bud</span></b></div>
 <main>
+<section id="meet" class="red" hidden>
+  <div class="stage">
+    <div class="name"><h1>Hi, I'm Josh</h1><p class="big">Your coach, right there in the living room with you</p></div>
+    <svg class="josh" data-josh="wave" viewBox="-30 0 360 300"></svg>
+  </div>
+  <form class="panel" id="meetForm">
+    <p class="caption">Ready to move with Josh?</p>
+    <div class="asks"><label class="ask">What should I call you?<input id="meetName" autocomplete="given-name" maxlength="24" placeholder="First name"></label>
+    <label class="ask">I'll speak<select id="meetLang"></select></label></div>
+    <button class="main" id="meetGo">Let's go, Josh</button>
+    <p class="small">Your name is optional. It stays in this browser, and goes to Sarvam AI only so that Josh can say it.</p>
+  </form>
+</section>
+
+<section id="cam" class="pink" hidden>
+  <div class="stage">
+    <div class="name"><h1>Camera check</h1><p class="big" id="camHint">Prop your phone up and step back</p></div>
+    <svg class="josh" data-josh="smile" viewBox="-40 0 380 300"></svg>
+    <video id="camView" class="mirror" playsinline muted autoplay hidden aria-label="You, as in a mirror"></video>
+  </div>
+  <div class="panel">
+    <p class="caption" id="camCaption" aria-live="polite"></p>
+    <div class="stack"><button class="main" id="camGo">Turn on the camera</button><button class="line" id="camSkip">Start without the camera</button></div>
+    <p class="small">The camera is a mirror, so that you can check your own form. The picture never leaves this device, and Josh can't see it: he can hear you.</p>
+  </div>
+</section>
+
 <section id="home" class="red">
   <div class="hero">
     <header><b class="brand">FitBud</b><select id="lang" aria-label="Josh speaks"></select></header>
@@ -23,7 +51,7 @@
   </div>
   <div class="sheet">
     <div id="week" role="group" aria-label="This week"></div>
-    <div class="today"><div><h2 id="todayTitle"></h2><p id="todayText"></p></div><div class="ringed" id="weekRing" role="img"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36"/><circle class="fill" cx="42" cy="42" r="36" pathLength="1"/></svg><b></b><span>this week</span></div></div>
+    <div class="today"><div><p class="ready" id="ready"></p><h2 id="todayTitle"></h2><p id="todayText"></p></div><div class="ringed" id="weekRing" role="img"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36"/><circle class="fill" cx="42" cy="42" r="36" pathLength="1"/></svg><b></b><span>this week</span></div></div>
     <div class="stack">
       <button class="main" id="goFull">Start</button>
       <button class="line" id="goShort">Only have 3 minutes</button>
@@ -32,10 +60,11 @@
     <div class="pair tall"><button class="card" id="badDay"><b>Bad day?</b> Tell Josh</button><button class="card" id="goWalk"><b>Walk</b> with Josh, 15 min</button></div>
     <div class="white">
       <label class="time">Josh calls you at <input type="time" id="callTime"></label>
-      <div class="links"><button class="text" id="callNow">Get a call from Josh now</button><button class="text" id="talk">Start by voice</button></div>
+      <label class="time">Josh calls me <input id="myName" autocomplete="given-name" maxlength="24" placeholder="Your name"></label>
+      <div class="links"><button class="text" id="camCheck">Camera check</button><button class="text" id="callNow">Get a call from Josh now</button><button class="text" id="talk">Start by voice</button></div>
     </div>
     <details class="white" id="myWeek"><summary>Change my week</summary><div class="pills" id="dayPills" role="radiogroup" aria-label="Which day"></div><div class="plans" id="dayPlans" role="radiogroup" aria-label="Workout for that day"></div></details>
-    <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
+    <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If Sarvam can't be reached during a workout, your browser listens and speaks instead, and it may send your voice to its maker, such as Google or Apple. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
     <p class="small"><a href="/physio.html">I'm a physiotherapist</a></p>
   </div>
 </section>
@@ -96,15 +125,19 @@
 
 <section id="work" class="yellow" hidden>
   <div class="move">
-    <div class="row"><span><b id="round"></b><b id="moveNo"></b></span><button class="end" id="quit">End workout</button></div>
+    <div class="row"><span><b id="round"></b><b id="moveNo"></b></span><span class="ends"><button class="mic" id="mic" aria-pressed="true" aria-label="Talk to Josh" title="Talk to Josh"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor" stroke="none"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/><path class="slash" d="M4 3l16 18"/></svg></button><button class="end" id="quit">End workout</button></span></div>
     <div class="track" id="bars" aria-hidden="true"></div>
     <div class="num" id="count" role="timer">0</div>
     <h1 id="move"></h1>
     <svg class="figure" id="workFig" role="img" aria-label="How to do this move"></svg>
+    <video id="mirror" class="mirror" playsinline muted autoplay hidden aria-label="You, as in a mirror"></video>
   </div>
   <div class="panel">
-    <p class="caption" id="caption" aria-live="polite"></p>
-    <p class="ears"><span id="ears"></span></p>
+    <div class="with">
+      <div class="face" id="face" data-state="idle"><svg viewBox="62 2 176 204"></svg></div>
+      <div class="said"><p class="caption" id="caption" aria-live="polite"></p><p class="caption" id="sub" aria-hidden="true" hidden></p><p class="ears"><span id="ears"></span></p></div>
+    </div>
+    <div class="quick" id="quick" role="group" aria-label="Quick things to say to Josh"></div>
     <div class="stack"><button class="main" id="pause">Pause</button><div class="pair"><button class="line" id="easier">Easier</button><button class="line" id="next">Next</button></div></div>
   </div>
 </section>

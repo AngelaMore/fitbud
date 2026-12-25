@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
-import { cleanLang } from './public/langs.js';
+import { CHAT, chatLine, cleanName, cleanSecs } from './public/chat-lines.js';
+import { cleanLang, translated } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
@@ -17,7 +18,7 @@ const DATA = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/fitbud' : path.
 const CACHE = path.join(DATA, 'voice'), WORDS = path.join(DATA, 'words');
 const plans = await openPlans(path.join(DATA, 'plans.json')).load();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()' };
+const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(self), geolocation=()' };
 
 // Limits so that a stranger with the link can't burn through the Sarvam credits.
 const MAX_LISTENERS = Number(process.env.MAX_LISTENERS || 20);
@@ -37,6 +38,22 @@ function mayCustomSay(text) {
   const day = new Date().toDateString(); if (day !== customDay) { customDay = day; customSaid = new Set(); }
   if (!customSaid.has(text) && customSaid.size >= MAX_CUSTOM) return false;
   customSaid.add(text); return true;
+}
+
+// A line with someone's name in it is made fresh and never kept, so names don't pile up on the server. The body keeps them out of logs too.
+// After MAX_NAMED of them in a day Josh leaves the name out, and those lines are kept and cost nothing to repeat.
+const MAX_NAMED = Number(process.env.MAX_NAMED_LINES || 500);
+let namedDay = '', named = 0;
+async function chatSay(req, send) {
+  const m = await readJson(req), id = m?.line, lang = cleanLang(m?.lang), secs = cleanSecs(m?.secs);
+  if (!Object.hasOwn(CHAT, id ?? '')) return send(404, 'text/plain', 'No such line');
+  if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
+  const day = new Date().toDateString(); if (day !== namedDay) { namedDay = day; named = 0; }
+  let name = translated(lang) || !CHAT[id].en.includes('{name}') ? '' : cleanName(m.name); // a translator would change the name
+  if (name && ++named > MAX_NAMED) name = '';
+  const say = l => chatLine(id, l, { name, secs }), text = await sarvam.lineIn({ en: say('en'), hi: say('hi') }, lang, WORDS);
+  const audio = name ? await sarvam.speak(text, lang) : await sarvam.speakCached(text, lang, CACHE);
+  send(200, 'application/json', JSON.stringify({ text, audio: audio.toString('base64') }), { 'cache-control': 'no-store' });
 }
 
 // Keys travel in a header, never in an address, so they stay out of logs.
@@ -80,6 +97,7 @@ const server = http.createServer(async (req, res) => {
     if (await gate(req, res)) return;
     const url = new URL(req.url, 'http://x');
     if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res);
+    if (url.pathname === '/api/chat-line' && req.method === 'POST') return await chatSay(req, send);
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled(), locked: !allowed(req) }), { 'cache-control': 'no-store' });
     if (url.pathname === '/api/say' || url.pathname === '/api/line') {
@@ -122,7 +140,8 @@ wss.on('connection', ws => {
     if (!text.trim()) return;
     if (talking()) return talk.heard(text);
     if (!physio && isCrisis(text)) return talk.crisis();
-    const cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
+    let cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
+    if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
     tell({ t: 'heard', text, cmd });
     if (chatty()) return cmd?.action === 'ask' ? talk.ask(cmd.text) : cmd && talk.drop();
     if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
@@ -143,10 +162,10 @@ wss.on('connection', ws => {
     // The phone knows what Josh is saying right now, so it leaves out his own echo before passing chat on.
     if (m.t === 'chat' && chatty() && typeof m.text === 'string') talk.heard(m.text.slice(0, 500));
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
-    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
+    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', name: cleanName(m.name) };
     if (m.t === 'hello' && !ear) {
       lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
-      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) talk.nudge(); }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
+      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
     }
   });
   ws.on('close', () => { clearTimeout(limit); talk.stop(); ear?.end(); });

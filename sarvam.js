@@ -58,7 +58,7 @@ export async function lineIn(line, lang, dir) {
 }
 const replyIn = lang => lang === 'en' ? 'simple English' : `simple spoken ${LANGS[lang][0]} in ${lang === 'hi' ? 'Devanagari' : 'its own script'}, with wording that fits any gender`;
 
-const FACTS = now => `Right now: ${now.move}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout.`;
+const FACTS = now => `Right now: ${now.move}${now.easier ? ' (the easier version)' : ''}${now.paused ? ', and the clock is paused' : ''}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout.`;
 // With a physio's plan Josh may only repeat what is in it.
 export const PHYSIO = s => `You are Josh, a calm, kind helper reading out a plan written by the user's physiotherapist. The whole plan, as data: ${JSON.stringify(s.items.map(i => ({ name: i.name, instructions: i.how || LIBRARY[i.ex]?.how.en, note: i.note || undefined, sets: i.sets, [i.kind === 'hold' ? 'hold_seconds' : 'reps']: i.amount, rest_seconds: i.rest })))}. The user is on exercise ${s.item + 1} of ${s.items.length}, set ${s.set}${s.phase === 'rest' ? ', resting before it' : ''}. Use only these facts. Never suggest, add, change or replace an exercise, reps, sets or rest. If asked for anything else, say to ask their physio. For pain or illness, say to stop and contact their physio.`;
 
@@ -79,13 +79,13 @@ export async function askPhysio(question, lang, session) {
 const TALK = {
   vent: o => `You are Josh, a warm workout coach on a voice call. The user had an ordinary bad day and is telling you about it. Show that you listened: say back what was hard, in plain words. ${o.offer ? 'Do not ask a question and do not mention a walk: you suggest one right after this.' : 'You may ask one small question. Do not push a walk or exercise.'}`,
   walk: o => `You are Josh, a warm, playful workout coach keeping the user company by voice while they walk. About ${o.minutesLeft} minutes are left. Chat about whatever they bring up, and answer their questions. If you are not sure of a fact, say so. If they feel pain, dizzy or breathless, tell them to stop and sit down, and to see a doctor if it doesn't pass.`,
-  workout: o => `You are Josh, a warm, playful workout coach chatting with the user by voice while they exercise. ${FACTS(o.now)} Answer what they said first, like a friend beside them. Now and then ask one small, easy question. If they feel pain, dizzy or breathless, tell them to stop, and to see a doctor if it doesn't pass.`
+  workout: o => `You are Josh, a workout coach chatting with the user by voice while they exercise. You sound energetic, warm and grounded, like a supportive friend spotting them in the living room: never robotic, never shouting. ${o.now.name ? `The user's name is ${o.now.name}. Use it now and then, not every time. ` : ''}${FACTS(o.now)} Answer what they said first, like a friend beside them. Now and then ask one small, easy question. If they feel pain, dizzy or breathless, tell them to stop, and to see a doctor if it doesn't pass.`
 };
 export async function chat({ mode, history, offer, minutesLeft, now }, lang) {
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 160, temperature: 0.5, reasoning_effort: null,
     messages: [
-      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft, now })} Reply in ${replyIn(lang)}, ${mode === 'workout' ? 'one short sentence, at most 16 words, because they are out of breath' : 'one or two short sentences, at most 30 words'}. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
+      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft, now })} Reply in ${replyIn(lang)}, ${mode === 'workout' && (now.resting || now.paused) ? 'one or two short sentences, at most 24 words. They are resting, so be a little warmer and more curious' : mode === 'workout' ? 'one short sentence, at most 16 words, because they are out of breath' : 'one or two short sentences, at most 30 words'}. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
       ...history
     ]
   });

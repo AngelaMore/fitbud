@@ -2,9 +2,31 @@
 
 Meet Josh, a workout coach you can talk to. A different workout each day, 20 minutes at most, no equipment. *Josh* (जोश) means energy.
 
-You can also just chat: he answers while you exercise, and asks how you are on some rests.
+You can also just chat: he answers while you exercise, and asks how you are on some rests. See [Talk with Josh](#talk-with-josh).
 
 Mid-plank your hands are busy and your phone is on the floor, so you talk: say "pause", "next", "I'm tired" or "Josh, how many are left?" in Hindi or English. Skip a day and Josh calls you inside the app. Say you're tired and he offers three minutes instead.
+
+## Talk with Josh
+
+The first time, Josh asks for a name (optional) and a language. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
+
+In a workout the microphone is on until you tap the mic button. What you can say:
+
+| Say | What Josh does |
+| --- | --- |
+| "Too hard", "modify this", "I'm tired" | Swaps the move for a gentler one (`public/easier.js`) for the rest of the workout. On a rest, he eases the next move |
+| "Need a break", "pause" | Stops the clock and checks in. "Ready" or Resume starts it again |
+| "How much time left?" | Tells you the seconds left in this move |
+| "Skip this", "next" | Goes to the next move |
+| Anything else | Chats, in one or two short sentences |
+
+- The phrases above the Pause button do the same by tap, with no microphone.
+- **Talking never moves the clock.** Only pausing, skipping, pain or a crisis does. `test/josh.browser.js` runs two workouts side by side, one silent and one full of talk, and compares them.
+- His face shows whether he is waiting, listening (blue) or speaking (his mouth follows the sound). The words he is saying run beside it, one line at a time.
+- Chimes get quieter while anyone talks. There's no music yet; connect it to `voice.back` and it will do the same.
+- Edit what he says in `public/chat-lines.js`.
+
+**Backup voice.** If Sarvam can't be reached in a workout, the browser listens and speaks through the Web Speech API. Orders work as usual, but chat gets simple set replies. Not every browser can listen; the phrases always work. Add `?voice=browser` to try it.
 
 ## Daily routines
 
@@ -74,7 +96,7 @@ The week picker, progress ring, pop-up messages, fold-out, listening badges, loa
 
 ## Privacy
 
-The microphone is on only during calls, talks, walks and workouts. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
+The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
 
 ## Tests
 

@@ -5,8 +5,8 @@ import { launch } from './harness.js';
 
 const SIZES = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 700], [1024, 768], [1024, 1366], [1280, 720], [1366, 650], [1440, 900], [1920, 1080], [2560, 1440]];
 const port = 4900, url = `http://localhost:${port}`, t = await launch(port, { voice: false }), problems = [], errors = []; let step = '', checks = 0;
-const open = async () => {
-  const c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); if (!process.env.FONTS) await c.route(/fonts\.g/, r => r.abort());
+const open = async (o = {}) => {
+  const c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', permissions: ['camera'], ...o }); if (!process.env.FONTS) await c.route(/fonts\.g/, r => r.abort());
   await c.addInitScript(() => { localStorage['josh.lang'] ??= '"en"'; localStorage['josh.week'] = JSON.stringify(Array(7).fill('abs')); });
   const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p;
 };
@@ -21,7 +21,7 @@ async function fits(page, name, reach) {
       const main = document.querySelector('main').getBoundingClientRect(); if (main.width < W - 1) out.push(`fills only ${Math.round(main.width)}px of the width`);
       for (const e of document.querySelectorAll('main :is(button,a.button,select,input,summary,h1,h2,p,b)')) {
         if (!seen(e)) continue; const r = e.getBoundingClientRect(), who = e.id || e.textContent.trim().slice(0, 25);
-        if (r.width && (r.left < -7 || r.right > W + 1)) out.push(`"${who}" is cut off`);
+        if (!e.closest('.quick') && r.width && (r.left < -7 || r.right > W + 1)) out.push(`"${who}" is cut off`);
         if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth && !/INPUT|SELECT/.test(e.tagName)) out.push(`text spills out of "${who}"`);
         if (e.matches('button,a.button,select,summary') && r.height < 43.5) out.push(`"${who}" is only ${Math.round(r.height)}px tall`);
       }
@@ -42,6 +42,9 @@ async function fits(page, name, reach) {
 
 try {
   const page = await open(), sees = (id, re) => t.until(page, id, re);
+  step = 'first time'; const fresh = await open({ first: true }); await fresh.goto(url); await fresh.waitForSelector('#meet:not([hidden])'); await fits(fresh, 'meet', 'meetGo');
+  await fresh.fill('#meetName', 'Venkatanarasimharajuvari'); await fresh.click('#meetGo'); await fits(fresh, 'home-name'); await fresh.click('#goFull'); await fits(fresh, 'cam', 'camGo'); await fresh.click('#camGo'); await fresh.waitForSelector('#camView:not([hidden])'); await fits(fresh, 'cam-on', 'camGo');
+  await fresh.click('#camGo'); await t.until(fresh, 'move', 'March'); await fits(fresh, 'work-camera', 'pause'); await fresh.context().close();
   step = 'home'; await page.goto(url); await fits(page, 'home');
   await page.click('#myWeek summary'); await fits(page, 'home-week'); await page.click('#myWeek summary');
   step = 'call'; await page.click('#callNow'); await fits(page, 'ring', 'answer');

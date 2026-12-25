@@ -2,8 +2,12 @@ import './door.js';
 import { Session, streakOf, dayKey } from './workout.js';
 import { DAYS, WEEKDAYS, cleanWeek, dayFor, minutes, pastDates, routine } from './routines.js';
 import { MOVE_NAMES } from './lines.js';
+import { CHAT, cleanName } from './chat-lines.js';
+import { easyName } from './easier.js';
+import { parseCommand } from './commands.js';
+import { mountAvatar } from './avatar.js';
 import { LANGS, cleanLang } from './langs.js';
-import { mountFigure } from './figure.js';
+import { hasFigure, mountFigure } from './figure.js';
 import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
 import { cards, pill, ring as fillRing, toast, untoast } from './ui.js';
 import { Voice } from './voice.js';
@@ -12,12 +16,15 @@ import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo'); // ?demo: a one-minute workout for showing the app
+const backup = new URLSearchParams(location.search).get('voice') === 'browser' ? 'only' : 'spare'; // ?voice=browser: never use Sarvam in workouts, to try the backup
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('josh.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('josh.' + k, JSON.stringify(v)); } catch {} }
 };
 let lang = cleanLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
 const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
+const avatar = mountAvatar($('face'), $('caption'), $('sub'), () => voice?.level() ?? 0);
+const me = () => ({ name: store.get('name', '') }), comma = () => me().name ? ', ' + me().name : '';
 
 // The week, and past dates that were rest days when they went by.
 let week = cleanWeek(store.get('week')), rested = store.get('rested', []);
@@ -34,6 +41,7 @@ function home() {
   const n = streak(), today = days.includes(dayKey()), id = todayId(), steps = routine(id, demo ? 'demo' : 'full'), resting = dayFor(week) === 'rest';
   setBig($('streak'), n);
   $('streakText').textContent = n === 1 ? 'day in a row' : n ? 'days in a row' : 'Start your streak today';
+  $('ready').textContent = today ? `Nice work${comma()}!` : resting ? `Easy day${comma()}. Josh is around.` : `Ready to move with Josh${comma()}?`;
   $('todayTitle').textContent = today ? 'Done for today' : 'Today: ' + DAYS[dayFor(week)].name.toLowerCase();
   $('todayText').textContent = today ? 'Josh is proud. Go again if you like.' : resting ? 'Your streak is safe. Stretch if you feel like it.' : DAYS[id].moves.map(m => MOVE_NAMES[m]).join(', ') + '. No equipment.';
   $('goFull').textContent = `Start ${resting ? 'a stretch' : DAYS[id].name.toLowerCase()}, ${minutes(steps)} min`;
@@ -47,10 +55,10 @@ function home() {
     box.append(i, name); d.setDate(d.getDate() + 1); return box;
   }));
   fillRing($('weekRing'), doneThisWeek, week.filter(d => d !== 'rest').length);
-  $('lang').value = lang;
+  $('lang').value = lang; $('myName').value = me().name;
 }
 
-$('lang').append(...Object.entries(LANGS).map(([id, [, name]]) => { const o = new Option(name, id); o.lang = id === 'od' ? 'or' : id; return o; }));
+for (const box of [$('lang'), $('meetLang')]) box.append(...Object.entries(LANGS).map(([id, [, name]]) => { const o = new Option(name, id); o.lang = id === 'od' ? 'or' : id; return o; }));
 let editing = (new Date().getDay() + 6) % 7;
 const setPlan = cards($('dayPlans'), 'plan', Object.entries(DAYS).map(([id, d]) => [id, d.name, id === 'rest' ? 'Keeps your streak' : minutes(routine(id)) + ' min']), id => {
   if (week[editing] === 'rest') { rested = [...new Set([...rested, ...pastDates(editing)])]; store.set('rested', rested); }
@@ -62,11 +70,12 @@ setDay(editing); setPlan(week[editing]);
 function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
+    backup, speaking,
     caption: t => setCaption(['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption'].map($), t),
-    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); on ? listening() : ears(why || ''); },
-    hearing: () => { lastTalk = performance.now(); },
+    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); if (visible('work')) { micLook(on); if (!on) settle(); } on ? listening() : ears(why || (visible('work') ? DEAF : '')); },
+    hearing: () => { if (visible('work')) hearing(); else lastTalk = performance.now(); },
     offer: () => { if (visible('vent')) voice.say('vent_offer'); },
-    failed: async offer => { heardOut(); if (!visible('vent') && !visible('walk')) return; await voice?.say('vent_heard'); if (offer && visible('vent')) voice.say('vent_offer'); },
+    failed: async offer => { heardOut(); if (visible('work')) return voice?.tell('small1', me(), true); if (!visible('vent') && !visible('walk')) return; await voice?.say('vent_heard'); if (offer && visible('vent')) voice.say('vent_offer'); },
     talkedOut: () => { if (visible('walk')) quiet(true); else if (visible('vent')) voice.say('vent_offer'); },
     replied: () => { heardOut(); lastTalk = lastAsked = performance.now(); },
     crisis: help,
@@ -76,30 +85,29 @@ function makeVoice() {
         if (cmd) visible('vent') ? ventAnswer(cmd.action) : walkAct(cmd.action);
         return;
       }
-      if (!cmd && visible('work')) return chat(text);
+      if (visible('work')) return hear(text, cmd);
       ears(`Heard: "${text}"`);
       if (!cmd) return;
       if (visible('ring') && !$('talking').hidden) return answerWith(cmd.action, cmd.hurt);
-      if (visible('work')) act(cmd.action);
     }
   });
 }
-const listening = () => ears(visible('work') ? 'Listening. Chat with Josh any time.' : 'Listening. Just talk to Josh.');
+const listening = () => ears(visible('work') ? 'Mic is on. Chat with Josh any time.' : 'Listening. Just talk to Josh.');
 // "Josh heard you" shows while he thinks. Once he has answered, it is their turn again.
-function heardOut() { if (voice?.ws && /^Josh heard/.test($('ears').textContent)) listening(); }
+function heardOut() { settle(); if (voice?.hears && /^Josh heard/.test($('ears').textContent)) listening(); }
 const ears = t => setEars(['ears', 'callEars', 'ventEars', 'walkEars'].map($), t);
 function stopAll() {
-  clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk();
+  clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk(); cameraOff();
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
 }
 
 async function begin(kind) {
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
-  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = 0; lastTalk = lastAsked = -Infinity;
-  session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false);
+  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = skips = 0; eased = new Set(); restLine = null; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
+  session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false); if (store.get('cam') === 'on') cameraOn($('mirror'));
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : todayId() === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
-  for (const id of new Set([...session.steps.map(s => s.move), 'paused', 'resumed', 'push1', 'push2', 'push3', 'rest_talk1', 'rest_talk2', 'rest_talk3', 'done'])) v.load(id).catch(() => {});
+  for (const id of new Set([...session.steps.map(s => s.move), 'push1', 'push2', 'push3', 'done'])) v.load(id).catch(() => {});
   navigator.wakeLock?.request('screen').then(w => { if (session) wake = w; else w.release(); }).catch(() => {});
 }
 
@@ -108,41 +116,137 @@ function tick() {
   if (p.done) return finish();
   const held = session.paused !== null; $('work').dataset.look = held ? 'paused' : isRest ? 'rest' : '';
   setBars($('bars'), progress(steps, p)); setBig($('count'), p.countIn || p.left);
-  if (p.countIn) { $('move').textContent = held ? 'Paused' : 'Get ready'; $('round').textContent = MOVE_NAMES[s.move]; $('moveNo').textContent = ''; return; }
-  const after = steps[p.idx + 1], name = isRest && after ? `Rest, then ${MOVE_NAMES[after.move].toLowerCase()}` : MOVE_NAMES[s.move];
+  if (p.countIn) { $('move').textContent = held ? 'Paused' : 'Get ready'; $('round').textContent = nameOf(s.move); $('moveNo').textContent = ''; return; }
+  const after = steps[p.idx + 1], name = isRest && after ? `Rest, then ${nameOf(after.move).toLowerCase()}` : nameOf(s.move);
   $('move').textContent = held ? `Paused: ${name.toLowerCase()}` : name;
   if (p.idx !== lastIdx) {
     lastIdx = p.idx; lastLeft = null;
     const next = steps[p.idx + 1], rounds = Math.max(...steps.map(x => x.round || 0)), moves = Math.max(...steps.map(x => x.n || 0));
     $('round').textContent = s.round ? `Round ${s.round} of ${rounds}` : p.idx ? 'Stretch' : 'Warm-up';
     $('moveNo').textContent = s.n ? `, move ${s.n} of ${moves}` : '';
-    fig.set(isRest && next ? next.move : s.move);
+    fig.set(figOf(isRest && next ? next.move : s.move));
     voice.beep(true); tellServer();
-    // On every other rest Josh asks something, if he can hear the answer and they are not already talking.
-    const ask = isRest && voice.ws && performance.now() - lastTalk > 8000 && rests++ % 2 === 0 ? 'rest_talk' + ((rests >> 1) % 3 + 1) : s.move;
-    cue(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : todayId() === 'quick' ? 'round2' : 'round_last') : ask);
+    // Rests are for a word between friends, unless they are already talking.
+    const line = isRest ? performance.now() - lastTalk > 8000 ? restLine ?? restTalk(s) : 'rest' : eased.has(s.move) ? 'easy_' + s.move : s.move, lead = skipped; skipped = null; restLine = null;
+    cue(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : todayId() === 'quick' ? 'round2' : 'round_last') : line, lead);
   }
   if (p.left !== lastLeft && session.paused === null) {
     lastLeft = p.left;
     if (p.left <= 3) voice.beep(false);
+    if (after?.move === 'rest' && !(steps[p.idx + 2]?.round > s.round) && p.left === Math.min(6, s.secs - 1)) { restLine = restTalk(after); voice.prepare(restLine, me()); }
     if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2) && !voice.talking() && performance.now() - lastTalk > 6000) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
   }
 }
 
 // Josh waits for the end of his own answer before the next cue, unless the move has changed again by then.
-async function cue(line) {
+// lead is a quick word before it, such as after a skip.
+async function cue(line, lead) {
   const v = voice, at = lastIdx;
   for (let i = 0; i < 60 && v.replying > performance.now(); i++) await new Promise(r => setTimeout(r, 100));
   if (!session || v !== voice || at !== lastIdx) return;
-  if (line.startsWith('rest_talk')) lastAsked = performance.now() + 3000;
-  v.say(line);
+  if (lead && !(await v.tell(lead)) || !session || v !== voice || at !== lastIdx) return;
+  if (line.startsWith('ask')) lastAsked = performance.now() + 3000;
+  CHAT[line] ? v.tell(line, me()) : v.say(line);
 }
 // Anything in a workout that isn't a command but sounds like talk goes to Josh. Their words stay off the screen.
-let lastAsked = -Infinity, rests = 0;
+let lastAsked = -Infinity, rests = 0, restLine = null, small = 0;
+// He asks on every other rest, if he can hear the answer. In a very short rest only the shortest lines fit.
+function restTalk(rest) {
+  const n = rests++, ask = voice.hears && n % 2 === 0;
+  return ask ? 'ask' + (rest.secs < 10 ? 2 : (n >> 1) % 4 + 1) : 'praise' + (rest.secs < 10 ? 1 : (n >> 1) % 3 + 1);
+}
 function chat(text) {
   if (!session || voice.isLeak(text) || !worthAnswering(text, performance.now() - lastAsked < 15000)) return;
-  lastTalk = performance.now(); ears('Josh heard you.'); voice.chat(text);
+  lastTalk = performance.now(); ears('Josh heard you.'); face('thinking');
+  if (!voice.webEars) return voice.chat(text);
+  // Without Sarvam nobody works out an answer, so he only shows that he listened.
+  voice.tell('small' + (small++ % 3 + 1), me(), true).then(() => { heardOut(); lastTalk = lastAsked = performance.now(); });
 }
+
+// Everything said in a workout comes through here, by voice or by a tap on a phrase. Only pausing, skipping or being hurt touches the clock.
+function hear(text, cmd) {
+  if (!session) return;
+  clearTimeout(quietly); settle();
+  if (!cmd) { if (voice.hears) listening(); return chat(text); }
+  if (cmd.action !== 'ask') { lastTalk = performance.now(); ears(`Heard: "${text}"`); return act(cmd.action); }
+  lastTalk = performance.now(); ears('Josh heard you.'); face('thinking');
+}
+
+// Josh's face: idle, listening, thinking or speaking. The chimes go down while anyone is talking.
+let quietly, talkingNow = false, looks = 'idle';
+function face(state) { looks = state; avatar.state(state); voice?.duck(state === 'listening' || state === 'speaking'); }
+const settle = () => face(talkingNow ? 'speaking' : 'idle');
+function hearing() {
+  face('listening'); ears('Listening...');
+  clearTimeout(quietly); quietly = setTimeout(() => { if (looks !== 'listening') return; settle(); voice?.hears ? listening() : ears(DEAF); }, 1800);
+}
+function speaking(on, secs) {
+  talkingNow = on; if (!visible('work')) return voice?.duck(on);
+  if (on) { face('speaking'); avatar.speak(secs); } else { avatar.stop(); if (looks === 'speaking') face('idle'); }
+}
+
+const DEAF = 'Mic is off. Tap a phrase instead.';
+function micLook(on) { $('mic').setAttribute('aria-pressed', on); $('mic').title = on ? 'Mute your mic' : 'Talk to Josh'; }
+$('mic').onclick = () => {
+  if (!session) return;
+  if ($('mic').getAttribute('aria-pressed') === 'true') { clearTimeout(quietly); voice.deafen(); micLook(false); settle(); ears(DEAF); }
+  else { micLook(true); ears(''); voice.listen('workout'); }
+};
+// Phrases to tap, for trying Josh without a microphone. They go the same way as spoken words.
+const QUICK = ['Too hard', 'How much time left?', 'Pause', "I'm tired", 'Skip this'];
+$('quick').append(...QUICK.map(text => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (text === 'Pause') b.id = 'quickPause';
+  b.onclick = () => { const s = session, said = b.textContent; hearing(); setTimeout(() => { if (session === s) hear(said, parseCommand(said)); }, 450); };
+  return b;
+}));
+
+// "Too hard" swaps the move for a gentler one, for the rest of this workout. The time slot stays the same.
+let eased = new Set(), skips = 0, skipped = null;
+const nameOf = m => eased.has(m) ? easyName(m) : MOVE_NAMES[m], figOf = m => eased.has(m) && hasFigure('easy_' + m) ? 'easy_' + m : m;
+function ease() {
+  const p = session.pos(), here = session.steps[p.idx].move, move = here === 'rest' ? session.steps[p.idx + 1]?.move : here;
+  if (!move) return voice.say('easy_rest');
+  if (eased.has(move)) return voice.tell('easiest', {}, true);
+  eased.add(move); fig.set(figOf(move)); tick(); tellServer();
+  here === 'rest' ? voice.tell('easier_next', {}, true) : voice.say('easy_' + move);
+}
+
+// A mirror, and nothing more: the picture goes from the camera to the screen and nowhere else.
+let camera = null, camTry = 0;
+async function cameraOn(view) {
+  const mine = ++camTry;
+  try {
+    const stream = camera ?? await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } } });
+    if (mine !== camTry) { if (stream !== camera) stream.getTracks().forEach(t => t.stop()); return false; }
+    camera = stream; view.srcObject = stream; view.hidden = false; $('work').classList.toggle('mirrored', view === $('mirror')); return true;
+  } catch { return false; }
+}
+function cameraOff() {
+  camTry++; camera?.getTracks().forEach(t => t.stop()); camera = null; $('work').classList.remove('mirrored');
+  for (const v of [$('camView'), $('mirror')]) { v.srcObject = null; v.hidden = true; }
+}
+let camKind = 'full';
+function camCheck(kind) {
+  camKind = kind; show('cam'); $('camGo').textContent = 'Turn on the camera'; $('camGo').disabled = false;
+  $('camHint').textContent = 'Prop your phone up and step back'; $('camCaption').textContent = `Ready to move with Josh${comma()}?`;
+}
+$('camGo').onclick = async () => {
+  if (camera) { store.set('cam', 'on'); $('camView').hidden = true; return begin(camKind); }
+  $('camGo').disabled = true; const ok = await cameraOn($('camView')); if (!visible('cam')) return ok && !session && cameraOff();
+  $('camGo').disabled = false; $('camGo').textContent = ok ? 'Start with Josh' : 'Try the camera again';
+  $('camHint').textContent = ok ? 'Can you see your head and feet?' : 'Prop your phone up and step back';
+  $('camCaption').textContent = ok ? `Looking good${comma()}. Josh is ready when you are.` : "I can't reach the camera. Allow it in your browser, or start without it.";
+};
+$('camSkip').onclick = () => { store.set('cam', 'off'); cameraOff(); begin(camKind); };
+$('camCheck').onclick = () => camCheck('full');
+// The check comes once, before the first workout started by hand. Answering Josh's call goes straight in.
+const go = kind => store.get('cam') ? begin(kind) : camCheck(kind);
+
+// The first time, Josh says hello and asks for a name.
+function meet() { show('meet'); $('meetLang').value = lang; }
+$('meetForm').onsubmit = e => { e.preventDefault(); store.set('name', cleanName($('meetName').value)); lang = $('meetLang').value; store.set('lang', lang); store.set('met', true); home(); };
+$('myName').onchange = () => { store.set('name', cleanName($('myName').value)); home(); if (me().name) toast(`Josh will call you ${me().name}.`); };
+
 // The bars show this round, the warm-up or the stretch, one segment for each move.
 function progress(steps, p) {
   const first = steps.findIndex(s => s.round), part = i => steps[i].round ?? (i < first ? 'warm-up' : 'stretch');
@@ -154,23 +258,24 @@ function tellServer() {
   if (walk) return voice.send({ t: 'walk', minutesLeft: Math.ceil(walk.pos().left / 60) });
   if (!session) return;
   const p = session.pos(), later = session.steps.slice(p.idx + 1);
-  voice.send({ t: 'move', move: session.steps[p.idx].move, movesLeft: later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
+  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, ...me(), movesLeft: later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
 }
 
 function act(action) {
   if (!session) return;
-  const move = session.steps[session.pos().idx].move;
-  if (action === 'pause' && session.pause()) { tick(); voice.say('paused'); paused(true); }
-  if (action === 'resume' && session.resume()) { voice.say('resumed'); paused(false); }
-  if (action === 'next' && session.next()) tick();
+  const p = session.pos(), move = session.steps[p.idx].move;
+  if (action === 'pause' && session.pause()) { tick(); voice.tell('break', me(), true); paused(true); tellServer(); }
+  if (action === 'resume' && session.resume()) { voice.tell('back', me(), true); paused(false); tellServer(); }
+  if (action === 'next' && session.paused === null && !p.countIn) { if (session.next()) { skipped = 'skip' + (skips++ % 2 + 1); tick(); } else voice.say('last_move'); }
+  if (action === 'time') voice.tell(session.paused !== null ? 'time_paused' : move === 'rest' ? 'time_rest' : 'time', { ...me(), secs: p.left }, true);
   if (action === 'whatnext') { const n = session.steps.slice(session.pos().idx + 1).find(s => s.move !== 'rest'); voice.say(n ? 'upnext_' + n.move : 'last_move'); }
-  if (action === 'easier') voice.say('easy_' + move);
+  if (action === 'easier') ease();
   if (action === 'hurt') { session.pause(); tick(); voice.say('hurt'); paused(true); }
 }
-function paused(on) { $('pause').textContent = on ? 'Start again' : 'Pause'; $('next').disabled = on; fig.freeze(on); }
+function paused(on) { $('pause').textContent = on ? 'Resume' : 'Pause'; $('quickPause').textContent = on ? "I'm ready" : 'Pause'; $('next').disabled = on; fig.freeze(on); }
 
 function finish() {
-  clearInterval(timer); timer = null; session = null; paused(false); voice.deafen();
+  clearInterval(timer); timer = null; session = null; paused(false); voice.deafen(); cameraOff();
   celebrate('done');
 }
 // Workouts and walks end here alike. A day counts once, however much is done in it.
@@ -278,7 +383,7 @@ async function answerWith(action, hurt) {
   if (mine === call) action === 'short' ? begin('short') : home();
 }
 
-$('goFull').onclick = () => begin('full'); $('goShort').onclick = () => begin('short');
+$('goFull').onclick = () => go('full'); $('goShort').onclick = () => go('short');
 $('badDay').onclick = vent; $('goWalk').onclick = () => { askMotion(); startWalk(); };
 $('ventWalk').onclick = () => { askMotion(); startWalk(); }; $('ventShort').onclick = () => begin('short'); $('ventBye').onclick = $('helpHome').onclick = $('walkQuit').onclick = home;
 $('walkPause').onclick = () => walkAct(walk?.paused ? 'resume' : 'pause'); $('walkQuiet').onclick = () => quiet(!isQuiet()); $('amWalking').onclick = () => { if (walk) { walk.byHand = true; walk.untrack(); } };
@@ -295,4 +400,4 @@ setInterval(() => {
   const now = new Date(), hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   if (hm === store.get('time', '19:00') && store.get('rang') !== dayKey() && !days.includes(dayKey()) && dayFor(week) !== 'rest' && visible('home')) { store.set('rang', dayKey()); ring(); }
 }, 5000);
-home();
+store.get('met') || days.length ? home() : meet();
