@@ -3,6 +3,7 @@ import { DAYS, WEEKDAYS, cleanWeek, dayFor, minutes, pastDates, routine } from '
 import { MOVE_NAMES } from './lines.js';
 import { LANGS, cleanLang } from './langs.js';
 import { mountFigure } from './figure.js';
+import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
 import { Voice } from './voice.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
@@ -13,7 +14,6 @@ const store = {
   set(k, v) { try { localStorage.setItem('josh.' + k, JSON.stringify(v)); } catch {} }
 };
 let lang = cleanLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
-const homeFig = mountFigure($('homeFig')); homeFig.set('plank');
 const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 
 // The week, and past dates that were rest days when they went by.
@@ -28,16 +28,17 @@ const visible = id => !$(id).hidden;
 function home() {
   stopAll(); show('home');
   const n = streak(), today = days.includes(dayKey()), id = todayId(), steps = routine(id, demo ? 'demo' : 'full'), resting = dayFor(week) === 'rest';
-  $('streak').textContent = n;
+  setBig($('streak'), n);
   $('streakText').textContent = n === 1 ? 'day in a row' : n ? 'days in a row' : 'Start your streak today';
   $('todayTitle').textContent = today ? 'Done for today' : 'Today: ' + DAYS[dayFor(week)].name.toLowerCase();
   $('todayText').textContent = today ? 'Josh is proud. Go again if you like.' : resting ? 'Your streak is safe. Stretch if you feel like it.' : DAYS[id].moves.map(m => MOVE_NAMES[m]).join(', ') + '. No equipment.';
-  $('goFull').textContent = `Start ${resting ? 'a stretch' : DAYS[id].name.toLowerCase()}, ${minutes(steps)} min`; homeFig.set(DAYS[id].moves[0]);
+  $('goFull').textContent = `Start ${resting ? 'a stretch' : DAYS[id].name.toLowerCase()}, ${minutes(steps)} min`;
   $('planLink').hidden = !store.get('plan');
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   $('week').replaceChildren(...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(name => {
     const box = document.createElement('div'), i = document.createElement('i'), k = dayKey(d);
     i.className = (days.includes(k) ? 'on ' : dayFor(week, d) === 'rest' ? 'off ' : '') + (k === dayKey() ? 'today' : '');
+    if (k === dayKey()) box.className = 'now';
     box.append(i, name); d.setDate(d.getDate() + 1); return box;
   }));
   $('lang').value = lang;
@@ -58,7 +59,7 @@ $('weekDays').append(...WEEKDAYS.map((name, i) => {
 function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
-    caption: t => { for (const id of ['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption']) $(id).textContent = t; },
+    caption: t => setCaption(['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption'].map($), t),
     ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); ears(on ? (visible('ring') || visible('vent') || visible('walk') ? 'Listening. Just talk to Josh.' : 'Listening. Say "pause", "next" or "I\'m tired".') : why || ''); },
     hearing: () => { lastTalk = performance.now(); },
     offer: () => { if (visible('vent')) voice.say('vent_offer'); },
@@ -78,7 +79,7 @@ function makeVoice() {
     }
   });
 }
-const ears = t => { for (const id of ['ears', 'callEars', 'ventEars', 'walkEars']) $(id).textContent = t; };
+const ears = t => setEars(['ears', 'callEars', 'ventEars', 'walkEars'].map($), t);
 function stopAll() {
   clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk();
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
@@ -87,7 +88,7 @@ function stopAll() {
 async function begin(kind) {
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
   show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = 0;
-  session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); fig.freeze(false);
+  session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false);
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : todayId() === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
   for (const id of new Set([...session.steps.map(s => s.move), 'paused', 'resumed', 'push1', 'push2', 'push3', 'done'])) v.load(id).catch(() => {});
@@ -97,14 +98,16 @@ async function begin(kind) {
 function tick() {
   const p = session.pos(), steps = session.steps, s = steps[p.idx], isRest = s.move === 'rest';
   if (p.done) return finish();
-  if (p.countIn) { $('move').textContent = 'Get ready'; $('count').textContent = p.countIn; $('round').textContent = MOVE_NAMES[s.move]; $('moveNo').textContent = ''; return; }
-  $('count').textContent = p.left;
+  const held = session.paused !== null; $('work').dataset.look = held ? 'paused' : isRest ? 'rest' : '';
+  setBars($('bars'), progress(steps, p)); setBig($('count'), p.countIn || p.left);
+  if (p.countIn) { $('move').textContent = held ? 'Paused' : 'Get ready'; $('round').textContent = MOVE_NAMES[s.move]; $('moveNo').textContent = ''; return; }
+  const after = steps[p.idx + 1], name = isRest && after ? `Rest, then ${MOVE_NAMES[after.move].toLowerCase()}` : MOVE_NAMES[s.move];
+  $('move').textContent = held ? `Paused: ${name.toLowerCase()}` : name;
   if (p.idx !== lastIdx) {
     lastIdx = p.idx; lastLeft = null;
     const next = steps[p.idx + 1], rounds = Math.max(...steps.map(x => x.round || 0)), moves = Math.max(...steps.map(x => x.n || 0));
-    $('move').textContent = isRest && next ? `Rest, then ${MOVE_NAMES[next.move].toLowerCase()}` : MOVE_NAMES[s.move];
     $('round').textContent = s.round ? `Round ${s.round} of ${rounds}` : p.idx ? 'Stretch' : 'Warm-up';
-    $('moveNo').textContent = s.n ? `Move ${s.n} of ${moves}` : '';
+    $('moveNo').textContent = s.n ? `, move ${s.n} of ${moves}` : '';
     fig.set(isRest && next ? next.move : s.move);
     voice.beep(true); tellServer();
     voice.say(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : todayId() === 'quick' ? 'round2' : 'round_last') : s.move);
@@ -114,6 +117,12 @@ function tick() {
     if (p.left <= 3) voice.beep(false);
     if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2)) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
   }
+}
+
+// The bars show this round, the warm-up or the stretch, one segment for each move.
+function progress(steps, p) {
+  const first = steps.findIndex(s => s.round), part = i => steps[i].round ?? (i < first ? 'warm-up' : 'stretch');
+  return steps.map((s, i) => i).filter(i => steps[i].move !== 'rest' && part(i) === part(p.idx)).map(i => i < p.idx ? 1 : i > p.idx || p.countIn ? 0 : 1 - p.left / steps[i].secs);
 }
 
 // So that "how many are left?" gets a true answer.
@@ -134,7 +143,7 @@ function act(action) {
   if (action === 'easier') voice.say('easy_' + move);
   if (action === 'hurt') { session.pause(); tick(); voice.say('hurt'); paused(true); }
 }
-function paused(on) { $('pause').textContent = on ? 'Start again' : 'Pause'; fig.freeze(on); }
+function paused(on) { $('pause').textContent = on ? 'Start again' : 'Pause'; $('next').disabled = on; fig.freeze(on); }
 
 function finish() {
   clearInterval(timer); timer = null; session = null; paused(false); voice.deafen();
@@ -143,7 +152,7 @@ function finish() {
 // Workouts and walks end here alike. A day counts once, however much is done in it.
 function celebrate(line) {
   if (!days.includes(dayKey())) { days.push(dayKey()); store.set('days', days); }
-  const n = streak(); $('doneStreak').textContent = n; $('doneText').textContent = n === 1 ? 'day. The streak starts here.' : 'days in a row';
+  const n = streak(); setBig($('doneStreak'), n); $('doneText').textContent = n === 1 ? 'day. The streak starts here.' : 'days in a row';
   show('done'); voice.say(line);
 }
 
@@ -188,7 +197,8 @@ async function startWalk() {
 function stopWalk() { removeEventListener('devicemotion', motion); motion = null; walk = null; }
 function walkTick() {
   const p = walk.pos(); if (p.done) { stopWalk(); clearInterval(timer); timer = null; wake?.release().catch(() => {}); wake = null; voice.deafen(); return celebrate('walk_done'); }
-  $('walkLeft').textContent = clockText(p.left);
+  $('walkLeft').textContent = clockText(p.left); setBars($('walkBar'), [p.part]);
+  $('walk').dataset.look = { walking: '', paused: 'paused' }[p.state] ?? 'rest';
   $('walkSteps').textContent = walk.tracking ? `About ${walk.steps} steps` : 'Not counting steps';
   $('walkState').textContent = { waiting: 'Start walking to begin', walking: 'Walking', stopped: 'Waiting for your steps', paused: 'Paused' }[p.state];
   $('amWalking').hidden = p.state !== 'waiting' && p.state !== 'stopped'; walkFig.freeze(p.state !== 'walking');
@@ -218,15 +228,20 @@ function walkAct(action) {
 function stayAwake() { navigator.wakeLock?.request('screen').then(w => { if (walk) wake = w; else w.release(); }).catch(() => {}); }
 document.addEventListener('visibilitychange', () => { if (walk && !document.hidden) stayAwake(); });
 
+// The call has three pictures: ringing, talking, and the three-minute offer.
+function callLook(look) {
+  $('ring').dataset.look = look; drawJosh($('callJosh'), { calling: 'wave', line: 'talk', short: 'gentle' }[look]);
+  $('ringing').hidden = look !== 'calling'; $('talking').hidden = look !== 'line'; $('offer').hidden = look !== 'short';
+}
 function ring() {
   if (!visible('home')) return;
-  show('ring'); $('ringing').hidden = false; $('talking').hidden = true; $('callState').textContent = 'is calling you'; ears(''); $('callCaption').textContent = `${DAYS[todayId()].name}, ${minutes(routine(todayId()))} minutes. No equipment.`;
+  show('ring'); callLook('calling'); $('callState').textContent = 'is calling you'; ears(''); setCaption([$('callCaption')], `${DAYS[todayId()].name}, ${minutes(routine(todayId()))} minutes. No equipment.`);
   const v = makeVoice(); let rings = 0; v.open().catch(() => {});
   const buzz = () => { if (++rings > 10) return home(); v.beep(true); setTimeout(() => v.beep(false), 220); navigator.vibrate?.([300, 200, 300]); };
   buzz(); ringer = setInterval(buzz, 2500);
 }
 async function answer() {
-  clearInterval(ringer); navigator.vibrate?.(0); $('ringing').hidden = true; $('talking').hidden = false; $('callState').textContent = 'is on the line';
+  clearInterval(ringer); navigator.vibrate?.(0); callLook('line'); $('callState').textContent = 'is on the line';
   const v = makeVoice(); await v.open(); v.listen('call'); v.say(todayId() === 'quick' ? 'call' : 'call_routine');
 }
 async function answerWith(action, hurt) {
@@ -234,6 +249,7 @@ async function answerWith(action, hurt) {
   if (action === 'accept') return begin('full');
   if (action === 'vent') return vent();
   if (action === 'walk') return startWalk();
+  if (action === 'short') callLook('short');
   await v.say(action === 'short' ? 'offer_short' : hurt ? 'decline_hurt' : 'decline');
   if (mine === call) action === 'short' ? begin('short') : home();
 }
@@ -242,8 +258,9 @@ $('goFull').onclick = () => begin('full'); $('goShort').onclick = () => begin('s
 $('badDay').onclick = vent; $('goWalk').onclick = () => { askMotion(); startWalk(); };
 $('ventWalk').onclick = () => { askMotion(); startWalk(); }; $('ventShort').onclick = () => begin('short'); $('ventBye').onclick = $('helpHome').onclick = $('walkQuit').onclick = home;
 $('walkPause').onclick = () => walkAct(walk?.paused ? 'resume' : 'pause'); $('walkQuiet').onclick = () => quiet(!isQuiet()); $('amWalking').onclick = () => { if (walk) { walk.byHand = true; walk.untrack(); } };
-$('callNow').onclick = ring; $('talk').onclick = () => { show('ring'); ears(''); answer(); }; $('answer').onclick = answer; $('later').onclick = home;
+$('callNow').onclick = ring; $('talk').onclick = () => { show('ring'); ears(''); setCaption([$('callCaption')], ''); answer(); }; $('answer').onclick = answer; $('later').onclick = home;
 $('yes').onclick = () => answerWith('accept'); $('short').onclick = () => answerWith('short'); $('no').onclick = () => answerWith('decline');
+$('startShort').onclick = () => { call++; begin('short'); }; $('notToday').onclick = home;
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');
 $('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = home;
 $('lang').onchange = () => { lang = $('lang').value; store.set('lang', lang); home(); };

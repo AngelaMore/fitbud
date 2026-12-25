@@ -52,7 +52,7 @@ export class Voice {
   isEcho(text) { return performance.now() < this.until && this.saying.includes(plain(text)); }
 
   async listen(mode) {
-    if (this.ws) { this.send({ t: 'mode', mode, ...this.extra() }); return; }
+    if (this.ws) { this.send({ t: 'mode', mode, ...this.extra() }); if (this.ws.readyState === 1) this.on.ears(true); return; }
     const mine = this.ear = Symbol();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });

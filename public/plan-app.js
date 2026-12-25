@@ -2,6 +2,7 @@ import { PlanRun, count, isOpen, planMinutes } from './plan.js';
 import { LIBRARY } from './library.js';
 import { dayKey } from './workout.js';
 import { mountFigure } from './figure.js';
+import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
 import { Voice } from './voice.js';
 
 const $ = id => document.getElementById(id);
@@ -69,7 +70,7 @@ async function open() {
 
 function makeVoice() {
   return voice ??= new Voice(lang, {
-    caption: t => { $('planCaption').hidden = false; for (const id of ['caption', 'planCaption', 'endCaption']) $(id).textContent = t; },
+    caption: t => { $('planCaption').hidden = false; setCaption(['caption', 'planCaption', 'endCaption'].map($), t); },
     ears: (on, why) => ears(on ? (run ? 'Listening. Say "done", "pause", "what\'s next" or "it hurts".' : 'Listening. Say "start", or "not today".') : why || ''),
     heard: (text, cmd) => {
       ears(`Heard: "${text}"`); if (!cmd) return;
@@ -81,7 +82,7 @@ function makeVoice() {
     }
   }, () => run ? { key, session: run.s.id } : {});
 }
-const ears = t => { $('ears').textContent = $('planEars').textContent = t; };
+const ears = t => setEars([$('ears'), $('planEars')], t);
 function stop() {
   turn++; clearInterval(timer); timer = null; run = null;
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
@@ -129,11 +130,13 @@ function tick() {
     if (rest) voice.say('plan_rest'); else if (newMove) sayItem(s.item);
   }
   $('where').textContent = `Exercise ${s.item + 1} of ${s.items.length}`;
-  $('setNo').textContent = `Set ${s.set} of ${it.sets}`;
-  $('move').textContent = rest ? `Rest, then ${it.name}` : it.name;
+  $('setNo').textContent = `, set ${s.set} of ${it.sets}`;
+  const held = s.status === 'paused'; $('work').dataset.look = held ? 'paused' : rest ? 'rest' : '';
+  setBars($('bars'), s.items.map((x, i) => i < s.item ? 1 : i > s.item ? 0 : Math.min(1, s.results[i].sets.length / x.sets)));
+  $('move').textContent = (held ? 'Paused: ' : '') + (rest ? `Rest, then ${it.name}` : it.name);
   $('target').textContent = wait ? 'Get ready' : rest ? 'Breathe' : it.kind === 'hold' ? 'Hold' : `of ${it.amount} reps`;
   const left = run.left();
-  $('count').textContent = wait || (left ?? s.reps);
+  setBig($('count'), wait || (left ?? s.reps));
   if (left !== null && left <= 3 && left > 0 && left !== lastLeft && !wait && s.status === 'active') voice.beep(false);
   lastLeft = left;
   $('itemNote').textContent = it.note ? `From your physio: ${it.note}` : ''; $('itemNote').hidden = !it.note;
@@ -166,6 +169,7 @@ function finish(status) {
   clearInterval(timer); timer = null; run = null; v.deafen(); wake?.release().catch(() => {}); wake = null;
   if (status === 'quit') return home();
   if (status === 'done') { const days = store.get('days', []); if (!days.includes(dayKey())) store.set('days', [...days, dayKey()]); }
+  drawJosh($('endJosh'), status === 'pain' ? 'gentle' : 'cheer');
   $('endTitle').textContent = status === 'pain' ? 'Stop here' : 'You did it';
   $('endText').textContent = status === 'pain' ? 'Please contact your physio before you exercise again. If it is severe, get medical help now.' : skipped ? `Plan finished, ${skipped} skipped.` : 'You finished the whole plan.';
   show('end'); v.say(status === 'pain' ? 'plan_hurt' : 'plan_done');
