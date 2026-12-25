@@ -8,6 +8,8 @@ export const AREAS = { neck: 'Neck', shoulder: 'Shoulders', arm: 'Elbows and han
 
 export const LIBRARY = {
   march: x('whole', 'hold', 30, 'March on the spot', 'कदमताल', 'March on the spot. Swing your arms.', 'अपनी जगह पर कदमताल करो। हाथ भी हिलाओ।', { gentle: true }),
+  jumpingjacks: x('whole', 'reps', 15, 'Jumping jacks', 'जंपिंग जैक', 'Jump your feet apart and swing your arms up. Then back.', 'कूदकर पैर खोलो और हाथ ऊपर ले जाओ। फिर वापस।'),
+  highknees: x('whole', 'hold', 20, 'High knees', 'हाई नीज़', 'Run on the spot. Bring your knees up high.', 'अपनी जगह पर दौड़ो। घुटने ऊपर तक लाओ।'),
   armcircles: x('shoulder', 'reps', 10, 'Arm circles', 'आर्म सर्कल', 'Arms out to the sides. Draw slow circles.', 'हाथ बगल में फैलाओ। धीरे-धीरे गोल घुमाओ।', { gentle: true }),
   sidebends: x('back', 'reps', 10, 'Standing side bends', 'साइड बेंड', 'Bend slowly to one side, then the other.', 'धीरे से एक तरफ झुको, फिर दूसरी तरफ।', { gentle: true }),
   deadbug: x('core', 'reps', 10, 'Dead bug', 'डेड बग', 'On your back. Lower the opposite arm and leg, then switch.', 'पीठ के बल लेटो। उल्टा हाथ और सीधा पैर नीचे लाओ, फिर बदलो।'),

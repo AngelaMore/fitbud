@@ -2,11 +2,13 @@
 
 Meet Josh, a workout coach you can talk to. A different workout each day, 20 minutes at most, no equipment. *Josh* (जोश) means energy.
 
+You can also just chat: he answers while you exercise, and asks how you are on some rests.
+
 Mid-plank your hands are busy and your phone is on the floor, so you talk: say "pause", "next", "I'm tired" or "Josh, how many are left?" in Hindi or English. Skip a day and Josh calls you inside the app. Say you're tired and he offers three minutes instead.
 
 ## Daily routines
 
-Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.
+Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. You can also pick a cardio day. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.
 
 ## Bad days and walks
 

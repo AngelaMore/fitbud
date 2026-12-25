@@ -9,6 +9,7 @@ export const DAYS = {
   abs: { name: 'Abs day', warm: ['march', 'sidebends'], moves: ['deadbug', 'crunches', 'heeltaps', 'plank', 'climbers'], rounds: 3, work: 40, rest: 15, cool: ['cobra', 'kneestochest', 'childspose'] },
   back: { name: 'Back day', warm, moves: ['superman', 'birddog', 'bridge', 'floorangels', 'plank'], rounds: 3, work: 40, rest: 15, cool: ['catcow', 'kneestochest', 'childspose'] },
   full: { name: 'Full body day', warm, moves: ['squats', 'pushups', 'bridge', 'climbers', 'superman'], rounds: 3, work: 40, rest: 15, cool: ['hipflexor', 'cobra', 'childspose'] },
+  cardio: { name: 'Cardio day', warm, moves: ['jumpingjacks', 'squats', 'highknees', 'climbers', 'reverselunges'], rounds: 3, work: 40, rest: 15, cool: ['hipflexor', 'kneestochest', 'childspose'] },
   stretch: { name: 'Stretch day', warm, moves: ['catcow', 'hipflexor', 'cobra', 'kneestochest', 'sidebends'], rounds: 3, work: 45, rest: 10, cool: ['childspose'] },
   quick: { name: 'Quick abs day', ...ABS },
   rest: { name: 'Rest day' }

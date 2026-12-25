@@ -1,4 +1,4 @@
-// Open conversation, for bad days and walks. People pause while they talk, so Josh waits for a real silence before he answers.
+// Open conversation, for bad days, walks and workouts. People pause while they talk, so Josh waits for a real silence before he answers.
 import { isCrisis, parseVent, parseWalk } from './commands.js';
 
 const MAX_TALKS = 40; // answers per connection, so an open microphone can't use up the credits
@@ -10,19 +10,25 @@ export class Talk {
     this.busy = false; this.count = 0; this.moved = 0; this.retried = false; this.began = null; this.timer = null;
   }
   setMode(mode) { if (mode !== this.mode) { this.mode = mode; this.drop(); } }
+  // In a workout people have less breath and less time, so Josh answers sooner.
+  arm() { clearTimeout(this.timer); this.timer = setTimeout(() => this.answer(), this.mode === 'workout' ? this.wait / 2 : this.wait); this.timer.unref?.(); }
   drop() { clearTimeout(this.timer); this.timer = null; this.pending = ''; this.moved++; }
   stop() { this.over = true; this.drop(); }
-  arm() { clearTimeout(this.timer); this.timer = setTimeout(() => this.answer(), this.wait); this.timer.unref?.(); }
 
   // Someone is in the middle of a sentence.
   hearing() { if (this.over) return; this.moved++; this.tell({ t: 'hearing' }); if (this.pending) this.arm(); }
+  // Someone said "Josh" and then a question: no need to wait for more.
+  ask(text) { if (this.over) return; this.moved++; this.pending = `${this.pending} ${text}`.trim().slice(-1500); clearTimeout(this.timer); return this.answer(); }
+  nudge() { if (this.pending && !this.over) this.arm(); }
   heard(text) {
     if (this.over || !text.trim()) return;
     this.began ??= this.clock();
     if (isCrisis(text)) return this.crisis();
-    const cmd = this.mode === 'walk' ? parseWalk(text) : parseVent(text, this.offered);
-    this.tell({ t: 'heard', text, cmd });
-    if (cmd) return this.drop();
+    if (this.mode !== 'workout') { // workout commands were already taken out before this
+      const cmd = this.mode === 'walk' ? parseWalk(text) : parseVent(text, this.offered);
+      this.tell({ t: 'heard', text, cmd });
+      if (cmd) return this.drop();
+    }
     this.moved++; this.pending = `${this.pending} ${text}`.trim().slice(-1500); this.arm();
   }
   crisis() { this.stop(); this.history = []; this.tell({ t: 'crisis' }); }

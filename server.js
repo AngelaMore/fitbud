@@ -103,9 +103,11 @@ const wss = new WebSocketServer({ server, path: '/listen', maxPayload: 32 * 1024
 wss.on('connection', ws => {
   let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
   const modeOf = m => ['call', 'vent', 'walk'].includes(m) ? m : 'workout', talking = () => mode === 'vent' || mode === 'walk';
+  // In a workout Josh chats too, but never during a physio's plan: there he only repeats the plan.
+  const chatty = () => mode === 'workout' && !physio, setTalk = () => talking() || chatty() ? talk.setMode(mode) : talk.drop();
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   // What people tell Josh is held in memory for this connection only, and never logged.
-  const talk = new Talk({ tell, think: o => sarvam.chat(o, lang), voice: text => sarvam.speak(text, lang) });
+  const talk = new Talk({ tell, think: o => sarvam.chat({ ...o, now }, lang), voice: text => sarvam.speak(text, lang) });
   if (!sarvam.enabled()) { tell({ t: 'off', why: 'Voice is not set up on the server.' }); return ws.close(); }
   if (wss.clients.size > MAX_LISTENERS) { tell({ t: 'off', why: 'Too many people are talking to Josh right now.' }); return ws.close(); }
   const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
@@ -116,10 +118,11 @@ wss.on('connection', ws => {
     if (!physio && isCrisis(text)) return talk.crisis();
     const cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
     tell({ t: 'heard', text, cmd });
-    if (cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
+    if (chatty()) return cmd?.action === 'ask' ? talk.ask(cmd.text) : cmd && talk.drop();
+    if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
     try {
-      const reply = await sarvam.askCoach(cmd.text, lang, now, physio && plans.session(physio.key, physio.session));
+      const reply = await sarvam.askPhysio(cmd.text, lang, plans.session(physio.key, physio.session));
       tell({ t: 'reply', text: reply, audio: (await sarvam.speak(reply, lang)).toString('base64') });
     } catch (e) { console.error(e.message); tell({ t: 'reply_failed' }); }
     asking = false;
@@ -130,12 +133,14 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(data); } catch { return; }
     // A physio session is looked up here, so Josh's facts come from the saved plan and not from the phone.
     if (typeof m.key === 'string' && typeof m.session === 'string') { try { plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; } catch {} }
-    if (m.t === 'mode') { mode = modeOf(m.mode); if (talking()) talk.setMode(mode); else talk.drop(); }
+    if (m.t === 'mode') { mode = modeOf(m.mode); setTalk(); }
+    // The phone knows what Josh is saying right now, so it leaves out his own echo before passing chat on.
+    if (m.t === 'chat' && chatty() && typeof m.text === 'string') talk.heard(m.text.slice(0, 500));
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
     if (m.t === 'hello' && !ear) {
-      lang = cleanLang(m.lang); mode = modeOf(m.mode); if (talking()) talk.setMode(mode);
-      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
+      lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk();
+      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) talk.nudge(); }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
     }
   });
   ws.on('close', () => { clearTimeout(limit); talk.stop(); ear?.end(); });

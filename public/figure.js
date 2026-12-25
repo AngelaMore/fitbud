@@ -42,6 +42,12 @@ Object.assign(POSES, {
   armcircles: [
     { ...stand, ea: [130, 78], ha: [104, 76], eb: [190, 78], hb: [216, 76] },
     { ...stand, ea: [138, 54], ha: [118, 32], eb: [182, 54], hb: [202, 32] }],
+  jumpingjacks: [
+    { ...stand, ka: [156, 162], fa: [155, 200], kb: [164, 162], fb: [165, 200], ea: [142, 98], ha: [136, 124], eb: [178, 98], hb: [184, 124] },
+    { ...stand, ka: [140, 160], fa: [122, 198], kb: [180, 160], fb: [198, 198], ea: [130, 52], ha: [122, 22], eb: [190, 52], hb: [198, 22] }],
+  highknees: [
+    { ...stand, ka: [194, 108], fa: [190, 148], kb: [158, 162], fb: [156, 200], ea: [140, 98], ha: [160, 108], eb: [182, 94], hb: [188, 68] },
+    { ...stand, ka: [158, 162], fa: [156, 200], kb: [194, 108], fb: [190, 148], ea: [182, 94], ha: [188, 68], eb: [140, 98], hb: [160, 108] }],
   squats: [{ ...stand, ka: [158, 162], fa: [160, 200], kb: [164, 162], fb: [168, 200], ea: [134, 90], ha: [106, 90], eb: [136, 94], hb: [108, 96] }, low],
   squathold: [low, { ...low, h: [150, 84], s: [158, 117], p: [178, 161], ea: [130, 119], ha: [102, 115], eb: [132, 123], hb: [104, 121] }],
   reverselunges: [
@@ -84,7 +90,7 @@ export function mountFigure(svg) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let move = 'march', frozen = false;
   (function draw(now) {
-    const [A, B] = POSES[move], slow = ['plank', 'childspose', 'rest', 'cobra', 'kneestochest', 'squathold', 'hipflexor'].includes(move) ? 5000 : 2600;
+    const [A, B] = POSES[move], slow = ['plank', 'childspose', 'rest', 'cobra', 'kneestochest', 'squathold', 'hipflexor'].includes(move) ? 5000 : ['jumpingjacks', 'highknees'].includes(move) ? 1100 : 2600;
     if (!frozen) {
       const raw = (1 - Math.cos((now % slow) / slow * 2 * Math.PI)) / 2;
       const k = still.matches ? Math.round(raw) : raw;

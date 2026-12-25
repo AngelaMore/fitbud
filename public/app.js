@@ -5,6 +5,7 @@ import { LANGS, cleanLang } from './langs.js';
 import { mountFigure } from './figure.js';
 import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
 import { Voice } from './voice.js';
+import { worthAnswering } from './smalltalk.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
 const $ = id => document.getElementById(id);
@@ -60,11 +61,12 @@ function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
     caption: t => setCaption(['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption'].map($), t),
-    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); ears(on ? (visible('ring') || visible('vent') || visible('walk') ? 'Listening. Just talk to Josh.' : 'Listening. Say "pause", "next" or "I\'m tired".') : why || ''); },
+    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); ears(on ? (visible('ring') || visible('vent') || visible('walk') ? 'Listening. Just talk to Josh.' : 'Listening. Chat with Josh, or say "pause" or "next".') : why || ''); },
     hearing: () => { lastTalk = performance.now(); },
     offer: () => { if (visible('vent')) voice.say('vent_offer'); },
     failed: async offer => { if (!visible('vent') && !visible('walk')) return; await voice?.say('vent_heard'); if (offer && visible('vent')) voice.say('vent_offer'); },
     talkedOut: () => { if (visible('walk')) quiet(true); else if (visible('vent')) voice.say('vent_offer'); },
+    replied: () => { lastTalk = lastAsked = performance.now(); },
     crisis: help,
     heard: (text, cmd) => {
       if (visible('vent') || visible('walk')) {
@@ -72,6 +74,7 @@ function makeVoice() {
         if (cmd) visible('vent') ? ventAnswer(cmd.action) : walkAct(cmd.action);
         return;
       }
+      if (!cmd && visible('work')) return chat(text);
       ears(`Heard: "${text}"`);
       if (!cmd) return;
       if (visible('ring') && !$('talking').hidden) return answerWith(cmd.action, cmd.hurt);
@@ -87,11 +90,11 @@ function stopAll() {
 
 async function begin(kind) {
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
-  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = 0;
+  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = 0; lastTalk = lastAsked = -Infinity;
   session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false);
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : todayId() === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
-  for (const id of new Set([...session.steps.map(s => s.move), 'paused', 'resumed', 'push1', 'push2', 'push3', 'done'])) v.load(id).catch(() => {});
+  for (const id of new Set([...session.steps.map(s => s.move), 'paused', 'resumed', 'push1', 'push2', 'push3', 'rest_talk1', 'rest_talk2', 'rest_talk3', 'done'])) v.load(id).catch(() => {});
   navigator.wakeLock?.request('screen').then(w => { if (session) wake = w; else w.release(); }).catch(() => {});
 }
 
@@ -110,15 +113,31 @@ function tick() {
     $('moveNo').textContent = s.n ? `, move ${s.n} of ${moves}` : '';
     fig.set(isRest && next ? next.move : s.move);
     voice.beep(true); tellServer();
-    voice.say(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : todayId() === 'quick' ? 'round2' : 'round_last') : s.move);
+    // On every other rest Josh asks something, if he can hear the answer and they are not already talking.
+    const ask = isRest && voice.ws && performance.now() - lastTalk > 8000 && rests++ % 2 === 0 ? 'rest_talk' + ((rests >> 1) % 3 + 1) : s.move;
+    cue(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : todayId() === 'quick' ? 'round2' : 'round_last') : ask);
   }
   if (p.left !== lastLeft && session.paused === null) {
     lastLeft = p.left;
     if (p.left <= 3) voice.beep(false);
-    if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2)) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
+    if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2) && !voice.talking() && performance.now() - lastTalk > 6000) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
   }
 }
 
+// Josh waits for the end of his own answer before the next cue, unless the move has changed again by then.
+async function cue(line) {
+  const v = voice, at = lastIdx;
+  for (let i = 0; i < 60 && v.replying > performance.now(); i++) await new Promise(r => setTimeout(r, 100));
+  if (!session || v !== voice || at !== lastIdx) return;
+  if (line.startsWith('rest_talk')) lastAsked = performance.now() + 3000;
+  v.say(line);
+}
+// Anything in a workout that isn't a command but sounds like talk goes to Josh. Their words stay off the screen.
+let lastAsked = -Infinity, rests = 0;
+function chat(text) {
+  if (!session || voice.isLeak(text) || !worthAnswering(text, performance.now() - lastAsked < 15000)) return;
+  lastTalk = performance.now(); ears('Josh heard you.'); voice.send({ t: 'chat', text });
+}
 // The bars show this round, the warm-up or the stretch, one segment for each move.
 function progress(steps, p) {
   const first = steps.findIndex(s => s.round), part = i => steps[i].round ?? (i < first ? 'warm-up' : 'stretch');
