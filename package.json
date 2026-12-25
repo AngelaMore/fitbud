@@ -6,7 +6,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/unit.test.js",
+    "test": "node --test test/*.test.js",
     "test:browser": "node test/app.browser.js",
     "test:voice": "node tools/voice-check.js"
   },
