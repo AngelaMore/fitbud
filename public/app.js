@@ -5,6 +5,7 @@ import { MOVE_NAMES } from './lines.js';
 import { LANGS, cleanLang } from './langs.js';
 import { mountFigure } from './figure.js';
 import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
+import { cards, pill, ring as fillRing, toast, untoast } from './ui.js';
 import { Voice } from './voice.js';
 import { worthAnswering } from './smalltalk.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
@@ -24,7 +25,8 @@ const streak = () => streakOf(days, new Date(), d => rested.includes(dayKey(d)) 
 // On a rest day the big button offers a stretch instead.
 const todayId = () => { const id = dayFor(week); return id === 'rest' ? 'stretch' : id; };
 
-function show(id) { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; scrollTo(0, 0); }
+let shown = '';
+function show(id) { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; if (id !== shown) { scrollTo(0, 0); untoast(); } shown = id; }
 const visible = id => !$(id).hidden;
 
 function home() {
@@ -37,37 +39,36 @@ function home() {
   $('goFull').textContent = `Start ${resting ? 'a stretch' : DAYS[id].name.toLowerCase()}, ${minutes(steps)} min`;
   $('planLink').hidden = !store.get('plan');
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-  $('week').replaceChildren(...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(name => {
+  let doneThisWeek = 0;
+  $('week').replaceChildren(...WEEKDAYS.map(w => w.slice(0, 3)).map(name => {
     const box = document.createElement('div'), i = document.createElement('i'), k = dayKey(d);
     i.className = (days.includes(k) ? 'on ' : dayFor(week, d) === 'rest' ? 'off ' : '') + (k === dayKey() ? 'today' : '');
-    if (k === dayKey()) box.className = 'now';
+    if (k === dayKey()) box.className = 'now'; if (days.includes(k)) doneThisWeek++;
     box.append(i, name); d.setDate(d.getDate() + 1); return box;
   }));
+  fillRing($('weekRing'), doneThisWeek, week.filter(d => d !== 'rest').length);
   $('lang').value = lang;
 }
 
 $('lang').append(...Object.entries(LANGS).map(([id, [, name]]) => { const o = new Option(name, id); o.lang = id === 'od' ? 'or' : id; return o; }));
-$('weekDays').append(...WEEKDAYS.map((name, i) => {
-  const label = document.createElement('label'), select = document.createElement('select');
-  label.className = 'time'; label.append(name, select);
-  select.append(...Object.entries(DAYS).map(([id, d]) => new Option(d.name + (id === 'rest' ? '' : `, ${minutes(routine(id))} min`), id, false, week[i] === id)));
-  select.onchange = () => {
-    if (week[i] === 'rest') { rested = [...new Set([...rested, ...pastDates(i)])]; store.set('rested', rested); }
-    week[i] = select.value; store.set('week', week); home();
-  };
-  return label;
-}));
+let editing = (new Date().getDay() + 6) % 7;
+const setPlan = cards($('dayPlans'), 'plan', Object.entries(DAYS).map(([id, d]) => [id, d.name, id === 'rest' ? 'Keeps your streak' : minutes(routine(id)) + ' min']), id => {
+  if (week[editing] === 'rest') { rested = [...new Set([...rested, ...pastDates(editing)])]; store.set('rested', rested); }
+  week[editing] = id; store.set('week', week); home(); toast(`${WEEKDAYS[editing]} is now ${DAYS[id].name.toLowerCase()}.`);
+});
+const setDay = pill($('dayPills'), 'day', WEEKDAYS.map((name, i) => [i, name.slice(0, 3)]), i => { editing = Number(i); setPlan(week[editing]); });
+setDay(editing); setPlan(week[editing]);
 
 function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
     caption: t => setCaption(['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption'].map($), t),
-    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); ears(on ? (visible('ring') || visible('vent') || visible('walk') ? 'Listening. Just talk to Josh.' : 'Listening. Chat with Josh, or say "pause" or "next".') : why || ''); },
+    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); on ? listening() : ears(why || ''); },
     hearing: () => { lastTalk = performance.now(); },
     offer: () => { if (visible('vent')) voice.say('vent_offer'); },
-    failed: async offer => { if (!visible('vent') && !visible('walk')) return; await voice?.say('vent_heard'); if (offer && visible('vent')) voice.say('vent_offer'); },
+    failed: async offer => { heardOut(); if (!visible('vent') && !visible('walk')) return; await voice?.say('vent_heard'); if (offer && visible('vent')) voice.say('vent_offer'); },
     talkedOut: () => { if (visible('walk')) quiet(true); else if (visible('vent')) voice.say('vent_offer'); },
-    replied: () => { lastTalk = lastAsked = performance.now(); },
+    replied: () => { heardOut(); lastTalk = lastAsked = performance.now(); },
     crisis: help,
     heard: (text, cmd) => {
       if (visible('vent') || visible('walk')) {
@@ -83,6 +84,9 @@ function makeVoice() {
     }
   });
 }
+const listening = () => ears(visible('work') ? 'Listening. Chat with Josh any time.' : 'Listening. Just talk to Josh.');
+// "Josh heard you" shows while he thinks. Once he has answered, it is their turn again.
+function heardOut() { if (voice?.ws && /^Josh heard/.test($('ears').textContent)) listening(); }
 const ears = t => setEars(['ears', 'callEars', 'ventEars', 'walkEars'].map($), t);
 function stopAll() {
   clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk();
@@ -284,7 +288,7 @@ $('startShort').onclick = () => { call++; begin('short'); }; $('notToday').oncli
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');
 $('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = home;
 $('lang').onchange = () => { lang = $('lang').value; store.set('lang', lang); home(); };
-$('callTime').value = store.get('time', '19:00'); $('callTime').onchange = e => { if (e.target.value) store.set('time', e.target.value); };
+$('callTime').value = store.get('time', '19:00'); $('callTime').onchange = e => { if (e.target.value) { store.set('time', e.target.value); toast(`Josh will call at ${e.target.value} if FitBud is open.`); } };
 
 // Josh rings at the chosen time while the app is open, once a day, unless today is already done.
 setInterval(() => {

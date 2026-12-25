@@ -1,7 +1,7 @@
 // A long conversation in Chrome while the line to the server is replaced and cut, as it is on Vercel. No credits are used.
 import assert from 'node:assert/strict';
 import { launch } from './harness.js';
-const port = 4860, t = await launch(port), { wait } = t; let step = '';
+const port = 4890, t = await launch(port), { wait } = t; let step = '';
 try {
   const errors = [], c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'] }); await c.route(/fonts\.g/, r => r.abort());
   await c.addInitScript(() => {

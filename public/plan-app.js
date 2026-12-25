@@ -65,8 +65,10 @@ function home() {
 
 async function open() {
   if (!key) { $('hello').textContent = 'Open the private link your physio sent you.'; return; }
+  $('loading').hidden = false;
   try { plan = await api('GET', ''); home(); }
   catch (e) { $('hello').textContent = e.status ? e.message : "Josh can't reach FitBud. Check your internet, then reload this page."; }
+  $('loading').hidden = true;
 }
 
 function makeVoice() {

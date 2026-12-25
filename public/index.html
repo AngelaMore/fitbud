@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><b><span>Fit</span></b><b><span>Bud</span></b></div>
 <main>
 <section id="home" class="red">
   <div class="hero">
@@ -22,7 +23,7 @@
   </div>
   <div class="sheet">
     <div id="week" role="group" aria-label="This week"></div>
-    <div><h2 id="todayTitle"></h2><p id="todayText"></p></div>
+    <div class="today"><div><h2 id="todayTitle"></h2><p id="todayText"></p></div><div class="ringed" id="weekRing" role="img"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36"/><circle class="fill" cx="42" cy="42" r="36" pathLength="1"/></svg><b></b><span>this week</span></div></div>
     <div class="stack">
       <button class="main" id="goFull">Start</button>
       <button class="line" id="goShort">Only have 3 minutes</button>
@@ -33,7 +34,7 @@
       <label class="time">Josh calls you at <input type="time" id="callTime"></label>
       <div class="links"><button class="text" id="callNow">Get a call from Josh now</button><button class="text" id="talk">Start by voice</button></div>
     </div>
-    <details class="white" id="myWeek"><summary>Change my week</summary><div id="weekDays"></div></details>
+    <details class="white" id="myWeek"><summary>Change my week</summary><div class="pills" id="dayPills" role="radiogroup" aria-label="Which day"></div><div class="plans" id="dayPlans" role="radiogroup" aria-label="Workout for that day"></div></details>
     <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
     <p class="small"><a href="/physio.html">I'm a physiotherapist</a></p>
   </div>

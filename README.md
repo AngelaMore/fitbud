@@ -66,6 +66,10 @@ Physio plans need a database there, because Vercel keeps no files. Add Upstash R
 | Sarvam Translate v1 | Puts Josh's lines and the workout instructions into nine more languages |
 | Sarvam 105B | Answers questions that start with "Josh", and talks with you on bad days and walks |
 
+## Interface
+
+The week picker, progress ring, pop-up messages, fold-out, listening badges, loading placeholders and opening text are modelled on free web components from [Uilora](https://www.uilora.com), rebuilt in plain HTML, CSS and JavaScript.
+
 ## Privacy
 
 The microphone is on only during calls, talks, walks and workouts. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.

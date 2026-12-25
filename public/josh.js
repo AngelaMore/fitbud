@@ -25,7 +25,7 @@ for (const svg of document.querySelectorAll('svg[data-josh]')) drawJosh(svg, svg
 
 // The row under Josh's words. The bars move only while he can really hear you.
 export function setEars(spans, text) {
-  for (const s of spans) { s.textContent = text; s.parentElement.classList.toggle('on', /^(Listening|Heard|Josh heard)/.test(text)); }
+  for (const s of spans) { s.textContent = text; s.parentElement.classList.toggle('on', /^(Listening|Heard|Josh heard)/.test(text)); s.parentElement.classList.toggle('thinking', /^Josh heard/.test(text)); }
 }
 for (const s of document.querySelectorAll('.ears span')) s.insertAdjacentHTML('beforebegin', '<i class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b></i>');
 // Long lines, and languages with long words, get smaller type so that the buttons stay on the screen.
