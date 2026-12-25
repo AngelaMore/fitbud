@@ -46,6 +46,7 @@ export const personName = v => { const t = text(v, 40); if (!t || t.length > 40)
 // An estimate: 4 seconds a rep. There is no rest after the very last set.
 export const planSecs = items => items.reduce((a, i) => a + i.sets * ((i.kind === 'hold' ? i.amount : i.amount * SECS_PER_REP) + i.rest), 0) - (items.at(-1)?.rest || 0);
 export const planMinutes = items => Math.ceil(planSecs(items) / 60);
+export const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // ---- Progress ----
 export const newSession = (id, plan, now) => ({ id, title: plan.title, items: plan.items, status: 'active', phase: 'work', item: 0, set: 1, reps: 0, results: plan.items.map(() => ({ sets: [], skipped: false })), n: 0, startedAt: now, updatedAt: now, endedAt: null });

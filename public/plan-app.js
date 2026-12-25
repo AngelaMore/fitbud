@@ -1,4 +1,4 @@
-import { PlanRun, isOpen, planMinutes } from './plan.js';
+import { PlanRun, count, isOpen, planMinutes } from './plan.js';
 import { LIBRARY } from './library.js';
 import { dayKey } from './workout.js';
 import { mountFigure } from './figure.js';
@@ -23,7 +23,7 @@ async function api(method, path, body, more = {}) {
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status });
   return j;
 }
-const amount = it => it.kind === 'hold' ? `${it.amount} second hold` : `${it.amount} ${it.amount === 1 ? 'rep' : 'reps'}`;
+const amount = it => it.kind === 'hold' ? `${it.amount} second hold` : count(it.amount, 'rep');
 
 // ---- Sending progress to the physio, in order, trying again when the connection drops ----
 let outbox = [], sending = false;
@@ -47,11 +47,11 @@ function home() {
   $('planCaption').hidden = true; $('planEars').textContent = ''; $('start').disabled = false;
   if (!plan) return;
   $('title').textContent = plan.plan.title;
-  $('hello').textContent = `Hello ${plan.name}. About ${planMinutes(plan.plan.items)} minutes.`;
+  $('hello').textContent = `Hello ${plan.name}. About ${count(planMinutes(plan.plan.items), 'minute')}.`;
   $('note').textContent = plan.plan.note; $('note').hidden = !plan.plan.note;
   $('items').replaceChildren(...plan.plan.items.map(it => {
     const li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('p'), how = document.createElement('p');
-    b.textContent = it.name; p.textContent = `${it.sets} ${it.sets === 1 ? 'set' : 'sets'} of ${amount(it)}` + (it.rest && it.sets > 1 ? `, rest ${it.rest} seconds` : '');
+    b.textContent = it.name; p.textContent = `${count(it.sets, 'set')} of ${amount(it)}` + (it.rest && it.sets > 1 ? `, rest ${it.rest} seconds` : '');
     how.textContent = it.ex ? LIBRARY[it.ex].how[lang] : it.how; how.className = 'small'; li.append(b, p, how);
     if (it.note) { const n = document.createElement('p'); n.className = 'small'; n.textContent = `From your physio: ${it.note}`; li.append(n); }
     return li;

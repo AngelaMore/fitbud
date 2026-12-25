@@ -1,5 +1,5 @@
 import { AREAS, LIBRARY, searchLibrary } from './library.js';
-import { LIMITS, checkPlan, isOpen, personName, planMinutes } from './plan.js';
+import { LIMITS, checkPlan, count, isOpen, personName, planMinutes } from './plan.js';
 
 const $ = id => document.getElementById(id);
 // Text always goes in as text, never as HTML, so nothing typed into a plan can run as code.
@@ -15,7 +15,7 @@ async function api(method, path = '', body) {
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status });
   return j;
 }
-const amount = i => i.kind === 'hold' ? `${i.amount} s hold` : `${i.amount} reps`;
+const amount = i => i.kind === 'hold' ? `${i.amount} s hold` : count(i.amount, 'rep');
 const when = t => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const STATUS = { active: 'Exercising now', paused: 'Paused', done: 'Finished', pain: 'Stopped: pain', quit: 'Ended early' };
 const latest = p => p.sessions.at(-1);
@@ -25,7 +25,7 @@ async function copy(text, where) { try { await navigator.clipboard.writeText(tex
 // ---- People ----
 function tag(s) { return s ? el('span', { className: 'tag' + (s.status === 'pain' ? ' pain' : ''), textContent: quiet(s) ? 'No updates for a while' : STATUS[s.status] }) : el('span', { textContent: 'No sessions yet' }); }
 function drawPeople() {
-  $('list').replaceChildren(...people.map(p => el('li', {}, el('b', { textContent: p.name }), el('p', { textContent: `${p.plan.title}, about ${planMinutes(p.plan.items)} minutes` }), tag(latest(p)),
+  $('list').replaceChildren(...people.map(p => el('li', {}, el('b', { textContent: p.name }), el('p', { textContent: `${p.plan.title}, about ${count(planMinutes(p.plan.items), 'minute')}` }), tag(latest(p)),
     el('div', { className: 'tools' }, el('button', { className: 'mini', textContent: `Open ${p.name}`, onclick: () => openPerson(p.id) })))));
   $('peopleStatus').textContent = people.length ? '' : 'Nobody here yet. Add a person to build their first plan.';
 }
@@ -101,14 +101,15 @@ function edit(p) {
 }
 function drawLibrary() {
   const ids = searchLibrary($('search').value, $('area').value, $('gentle').checked);
-  $('found').textContent = ids.length ? `${ids.length} exercises` : 'No match. Try another word, or add your own exercise below.';
+  $('found').textContent = ids.length ? count(ids.length, 'exercise') : 'No match. Try another word, or add your own exercise below.';
   $('library').replaceChildren(...ids.map(id => { const e = LIBRARY[id]; return el('li', {}, el('div', {}, el('b', { textContent: e.name.en }), el('p', { className: 'small', textContent: `${AREAS[e.area]}${e.gentle ? ', gentle' : ''}. ${e.how.en}` })),
     el('button', { className: 'mini', textContent: 'Add', ariaLabel: `Add ${e.name.en}`, onclick: () => put({ ex: id, name: e.name.en, how: '', kind: e.kind, amount: e.amount }) })); }));
 }
 function put(it) { if (items.length >= LIMITS.items) { $('editError').textContent = `A plan can have ${LIMITS.items} exercises at most.`; return; } items.push({ sets: 2, rest: 30, note: '', ...it }); drawChosen(); }
 function drawTime() {
+  $('editError').textContent = '';
   const ok = items.length && items.every(i => [i.amount, i.sets, i.rest].every(Number.isFinite));
-  $('time').textContent = !items.length ? 'Add exercises from the library, or write your own.' : ok ? `${items.length} exercises, about ${planMinutes(items)} minutes with rests.` : 'Fill in every number to see the time.';
+  $('time').textContent = !items.length ? 'Add exercises from the library, or write your own.' : ok ? `${count(items.length, 'exercise')}, about ${count(planMinutes(items), 'minute')} with rests.` : 'Fill in every number to see the time.';
 }
 function drawChosen() {
   drawTime();
