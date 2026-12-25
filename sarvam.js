@@ -11,6 +11,8 @@ const KEY = process.env.SARVAM_API_KEY || '';
 // SARVAM_BASE is only for tests, which point it at a stand-in on this machine.
 const BASE = process.env.SARVAM_BASE || 'https://api.sarvam.ai';
 export const enabled = () => Boolean(KEY);
+// Rupees, from docs.sarvam.ai/api/getting-started/pricing in December 2026, with 18% GST. A letter costs the same to speak and to translate.
+export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02 };
 export const CODES = Object.fromEntries(Object.keys(LANGS).map(l => [l, l + '-IN']));
 // One voice for every language, so Josh stays one person. It was made for Hindi and English, so listen to the others before relying on them.
 const VOICE = process.env.SARVAM_VOICE || 'bulbul:v4-flash';
@@ -43,14 +45,17 @@ async function once(dir, key, ending, make) {
   })().finally(() => making.delete(file)));
   return making.get(file);
 }
-export const speakCached = (text, lang, dir) => once(dir, `${VOICE}|${SPEAKER}|${lang}|${text}`, '.mp3', () => speak(text, lang));
+// pay(rupees) is told what each new piece costs, before it is made, and may refuse by throwing.
+const free = () => {};
+export const speakCached = (text, lang, dir, pay = free) => once(dir, `${VOICE}|${SPEAKER}|${lang}|${text}`, '.mp3', () => { pay(PRICE.letter * text.length); return speak(text, lang); });
 
 // Josh's own lines in the user's language. tr is an English version that is safer to translate.
 const TRANSLATE = 'sarvam-translate:v1';
-export async function lineIn(line, lang, dir) {
+export async function lineIn(line, lang, dir, pay = free) {
   if (!translated(lang)) return line[lang];
   const text = line.tr ?? line.en;
   return (await once(dir, `${TRANSLATE}|${lang}|${text}`, '.txt', async () => {
+    pay(PRICE.letter * text.length);
     const j = await post('/translate', { input: text, source_language_code: 'en-IN', target_language_code: CODES[lang], model: TRANSLATE, speaker_gender: 'Male' });
     const said = j.translated_text?.trim(); if (!said) throw new Error('No translation came back');
     return Buffer.from(said);

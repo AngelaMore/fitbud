@@ -34,9 +34,7 @@ test('the link with the code opens the app and the microphone', async () => {
   assert.equal((await get('/', { cookie })).status, 200); assert.equal((await get('/api/plan', { cookie })).status, 404);
   assert.equal(await listen({ cookie }), 'open');
 });
-test('it will not start online without a good code', () => {
-  for (const more of [{ VERCEL: '1', DEMO_CODE: '' }, { DEMO_CODE: 'short' }]) {
-    const r = spawnSync(process.execPath, ['server.js'], { env: env({ PORT: 4821, ...more }), timeout: 5000, encoding: 'utf8' });
-    assert.equal(r.status, 1); assert.match(r.stderr, /DEMO_CODE/);
-  }
+test('it will not start with a code that is too easy', () => {
+  const r = spawnSync(process.execPath, ['server.js'], { env: env({ PORT: 4821, DEMO_CODE: 'short' }), timeout: 5000, encoding: 'utf8' });
+  assert.equal(r.status, 1); assert.match(r.stderr, /DEMO_CODE/);
 });

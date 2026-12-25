@@ -1,10 +1,9 @@
-// Keeps strangers out of the online demo, because every spoken word costs Sarvam credits.
+// Keeps strangers out of the online demo, if you want that. Without DEMO_CODE anyone can use it, up to the daily limit in budget.js.
 // Set DEMO_CODE to turn it on. The link /api/enter?code=THE-CODE opens the app straight away, and the phone is remembered for 30 days.
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const CODE = process.env.DEMO_CODE || '';
 if (CODE && !/^[\w-]{8,}$/.test(CODE)) throw new Error('DEMO_CODE needs at least 8 letters, numbers or dashes.');
-if (!CODE && process.env.VERCEL) throw new Error('Set DEMO_CODE before putting FitBud online, or strangers can spend your Sarvam credits.');
 
 const hash = s => createHash('sha256').update('fitbud:' + s).digest();
 const PASS = hash(CODE).toString('hex');
@@ -20,8 +19,13 @@ const PAGE = wrong => `<!doctype html><html lang="en"><meta charset="utf-8"><met
 
 // Returns true when it has answered the request itself.
 export async function gate(req, res) {
-  if (!CODE) return false;
-  const url = new URL(req.url, 'http://x'), tried = url.searchParams.get('code');
+  const url = new URL(req.url, 'http://x');
+  if (!CODE) { // links with an old code still open the app
+    if (url.pathname !== '/api/enter') return false;
+    const page = PAGES.find(p => p === url.searchParams.get('to')) ?? '/'; url.searchParams.delete('code'); url.searchParams.delete('to');
+    res.writeHead(302, { location: page + url.search, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(); return true;
+  }
+  const tried = url.searchParams.get('code');
   // Vercel serves the pages itself, so public/door.js sends people here, with the page they wanted.
   const enter = url.pathname === '/api/enter', to = enter ? PAGES.find(p => p === url.searchParams.get('to')) ?? '/' : url.pathname.replace(/^\/+/, '/');
   if (tried !== null && req.method === 'GET' && (enter || !url.pathname.startsWith('/api/'))) {

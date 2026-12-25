@@ -26,7 +26,7 @@ In a workout the microphone is on until you tap the mic button. What you can say
 - Chimes get quieter while anyone talks. There's no music yet; connect it to `voice.back` and it will do the same.
 - Edit what he says in `public/chat-lines.js`.
 
-**Backup voice.** If Sarvam can't be reached in a workout, the browser listens and speaks through the Web Speech API. Orders work as usual, but chat gets simple set replies. Not every browser can listen; the phrases always work. Add `?voice=browser` to try it.
+**Backup voice.** If Sarvam can't be reached in a workout, or the day's credits are used up, the browser listens and speaks through the Web Speech API. Orders work as usual, but chat gets simple set replies. Not every browser can listen; the phrases always work. Add `?voice=browser` to try it.
 
 ## Daily routines
 
@@ -75,7 +75,11 @@ Open http://localhost:3000. Add `?demo` for a one-minute workout. Without a key 
 
 ## Put it online
 
-Works on [Vercel](https://vercel.com) as it is, with `vercel.json`. Set `SARVAM_API_KEY`, and `DEMO_CODE`, a code you make up (8 or more letters, numbers or dashes). Share the app as `https://your-address/api/enter?code=THE-CODE`. Without the code nobody can use Josh's voice or the plans, so strangers can't spend your credits. Change `DEMO_CODE` to shut old links.
+Works on [Vercel](https://vercel.com) as it is, with `vercel.json`. Set `SARVAM_API_KEY`, and share the address.
+
+Anyone with the address can talk to Josh, so there is a daily limit on Sarvam credits: about ₹150 for everyone together and ₹50 for one internet connection. Change them with `DAY_RUPEES` and `DAY_RUPEES_EACH`. After that Josh stops using Sarvam until midnight in India. Workouts go on with the backup voice, and the buttons and captions go on working everywhere. The count is kept in Vercel's shared cache, so it is close but not exact. Credits are prepaid, so your balance is the final limit.
+
+To let in only people you choose, also set `DEMO_CODE`, a code you make up (8 or more letters, numbers or dashes), and share `https://your-address/api/enter?code=THE-CODE`.
 
 Physio plans need a database there, because Vercel keeps no files. Add Upstash Redis from Vercel's Storage page and the app finds it by itself.
 
