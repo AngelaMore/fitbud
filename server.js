@@ -6,23 +6,75 @@ import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
 import { parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
+import { Plans } from './plans.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
-const CACHE = path.join(process.env.DATA_DIR || path.join(ROOT, 'data'), 'voice');
+const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
+const CACHE = path.join(DATA, 'voice');
+const plans = await new Plans(path.join(DATA, 'plans.json')).load();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()' };
 
 // Limits so that a stranger with the link can't burn through the Sarvam credits.
 const MAX_LISTENERS = Number(process.env.MAX_LISTENERS || 20);
-const MAX_MINUTES = 15;
+const MAX_MINUTES = 30; // a 20-minute routine plus pauses
 const MAX_ASKS = 10;
+const MAX_CUSTOM = Number(process.env.MAX_CUSTOM_LINES || 100); // new pieces of physio text spoken per day
+
+async function readJson(req) {
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) throw Object.assign(new Error('Send JSON.'), { status: 415 });
+  const parts = []; let size = 0;
+  for await (const c of req) { if ((size += c.length) > 64 * 1024) throw Object.assign(new Error('That is too long.'), { status: 413 }); parts.push(c); }
+  try { return JSON.parse(Buffer.concat(parts)); } catch { throw Object.assign(new Error('That is not JSON.'), { status: 400 }); }
+}
+
+let customDay = '', customSaid = new Set();
+function mayCustomSay(text) {
+  const day = new Date().toDateString(); if (day !== customDay) { customDay = day; customSaid = new Set(); }
+  if (!customSaid.has(text) && customSaid.size >= MAX_CUSTOM) return false;
+  customSaid.add(text); return true;
+}
+
+// Keys travel in a header, never in an address, so they stay out of logs.
+async function planApi(req, url, send, res) {
+  const key = String(req.headers['x-key'] || ''), route = `${req.method} ${url.pathname}`;
+  const json = (body, code = 200) => send(code, 'application/json', JSON.stringify(body), { 'cache-control': 'no-store' });
+  let m;
+  if (route === 'POST /api/physio') { await readJson(req); return json({ key: plans.createPhysio() }, 201); }
+  if (route === 'GET /api/physio') return json({ people: plans.list(key) });
+  if (route === 'POST /api/physio/people') return json(plans.addPerson(key, await readJson(req)), 201);
+  if (route === 'GET /api/physio/live') {
+    const stop = plans.watch(key, news => res.write(JSON.stringify(news) + '\n'));
+    res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no', ...HEADERS }); res.write('{}\n');
+    const beat = setInterval(() => res.write('{}\n'), 15000);
+    return res.on('close', () => { clearInterval(beat); stop(); });
+  }
+  if ((m = url.pathname.match(/^\/api\/physio\/people\/([0-9a-f]{16})$/))) {
+    if (req.method === 'PUT') return json(plans.changePerson(key, m[1], await readJson(req)));
+    if (req.method === 'DELETE') { plans.removePerson(key, m[1]); return json({}); }
+  }
+  if (route === 'GET /api/plan') return json(plans.planFor(key));
+  if (route === 'POST /api/plan/sessions') { await readJson(req); return json(plans.start(key), 201); }
+  if (req.method === 'POST' && (m = url.pathname.match(/^\/api\/plan\/sessions\/([0-9a-f]{16})\/events$/))) { const s = plans.event(key, m[1], await readJson(req)); return json({ n: s.n, status: s.status }); }
+  // Josh reads out the physio's own words. Only text that is in this person's session can be spoken.
+  if (route === 'GET /api/plan/say') {
+    const it = plans.session(key, url.searchParams.get('session')).items[Number(url.searchParams.get('item'))];
+    const text = !it ? '' : { how: it.ex ? '' : `${it.name}. ${it.how}`, note: it.note, name: it.name }[url.searchParams.get('part')];
+    if (!text) return send(404, 'text/plain', 'No such line');
+    if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
+    if (!mayCustomSay(text)) return send(429, 'text/plain', 'Too many new lines today');
+    return send(200, 'audio/mpeg', await sarvam.speakCached(text, /[\u0900-\u097f]/.test(text) ? 'hi' : 'en', CACHE), { 'cache-control': 'private, no-store' });
+  }
+  send(404, 'text/plain', 'Not found');
+}
 
 const server = http.createServer(async (req, res) => {
   const send = (code, type, body, extra = {}) => { res.writeHead(code, { 'content-type': type, ...HEADERS, ...extra }); res.end(body); };
   try {
-    if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     const url = new URL(req.url, 'http://x');
+    if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res);
+    if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled() }), { 'cache-control': 'no-store' });
     if (url.pathname === '/api/say') {
       const id = url.searchParams.get('line'), lang = url.searchParams.get('lang') === 'en' ? 'en' : 'hi';
@@ -34,6 +86,8 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(PUBLIC + path.sep)) return send(404, 'text/plain', 'Not found');
     send(200, TYPES[path.extname(file)] || 'application/octet-stream', await readFile(file), { 'cache-control': 'no-cache' });
   } catch (e) {
+    if (res.headersSent) return res.end();
+    if (e.status) return send(e.status, 'application/json', JSON.stringify({ error: e.message }), { 'cache-control': 'no-store', ...(e.status === 413 ? { connection: 'close' } : {}) });
     if (e.code === 'ENOENT' || e.code === 'EISDIR' || e instanceof URIError) return send(404, 'text/plain', 'Not found');
     console.error(e.message); send(502, 'text/plain', 'Something went wrong');
   }
@@ -43,11 +97,11 @@ const wss = new WebSocketServer({ server, path: '/listen', maxPayload: 32 * 1024
   try { return !origin || new URL(origin).host === req.headers.host; } catch { return false; }
 } });
 wss.on('connection', ws => {
-  let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false;
+  let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   if (!sarvam.enabled()) { tell({ t: 'off', why: 'Voice is not set up on the server.' }); return ws.close(); }
   if (wss.clients.size > MAX_LISTENERS) { tell({ t: 'off', why: 'Too many people are talking to Josh right now.' }); return ws.close(); }
-  const limit = setTimeout(() => ws.close(), MAX_MINUTES * 60000);
+  const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
 
   async function heard(text) {
     if (!text.trim()) return;
@@ -56,7 +110,7 @@ wss.on('connection', ws => {
     if (cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
     try {
-      const reply = await sarvam.askCoach(cmd.text, lang, now);
+      const reply = await sarvam.askCoach(cmd.text, lang, now, physio && plans.session(physio.key, physio.session));
       tell({ t: 'reply', text: reply, audio: (await sarvam.speak(reply, lang)).toString('base64') });
     } catch (e) { console.error(e.message); tell({ t: 'reply_failed' }); }
     asking = false;
@@ -65,6 +119,8 @@ wss.on('connection', ws => {
   ws.on('message', (data, binary) => {
     if (binary) return ear?.audio(data);
     let m; try { m = JSON.parse(data); } catch { return; }
+    // A physio session is looked up here, so Josh's facts come from the saved plan and not from the phone.
+    if (typeof m.key === 'string' && typeof m.session === 'string') { try { plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; } catch {} }
     if (m.t === 'mode') { mode = m.mode === 'call' ? 'call' : 'workout'; }
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
     if (m.t === 'hello' && !ear) {

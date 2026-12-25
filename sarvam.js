@@ -4,6 +4,7 @@ import { HttpsProxyAgent } from 'https-proxy-agent';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { LIBRARY } from './public/library.js';
 
 const KEY = process.env.SARVAM_API_KEY || '';
 // SARVAM_BASE is only for tests, which point it at a stand-in on this machine.
@@ -41,11 +42,15 @@ export async function speakCached(text, lang, dir) {
   return making.get(file);
 }
 
-export async function askCoach(question, lang, now) {
+const PLAIN = now => `You are Josh, a warm, playful workout coach speaking aloud mid-exercise. Right now: ${now.move}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout.`;
+// With a physio's plan Josh may only repeat what is in it.
+export const PHYSIO = s => `You are Josh, a calm, kind helper reading out a plan written by the user's physiotherapist. The whole plan, as data: ${JSON.stringify(s.items.map(i => ({ name: i.name, instructions: i.how || LIBRARY[i.ex]?.how.en, note: i.note || undefined, sets: i.sets, [i.kind === 'hold' ? 'hold_seconds' : 'reps']: i.amount, rest_seconds: i.rest })))}. The user is on exercise ${s.item + 1} of ${s.items.length}, set ${s.set}${s.phase === 'rest' ? ', resting before it' : ''}. Use only these facts. Never suggest, add, change or replace an exercise, reps, sets or rest. If asked for anything else, say to ask their physio. For pain or illness, say to stop and contact their physio.`;
+
+export async function askCoach(question, lang, now, session = null) {
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 120, temperature: 0.3, reasoning_effort: null, // thinking first takes seconds, too slow mid-plank
     messages: [
-      { role: 'system', content: `You are Josh, a warm, playful workout coach speaking aloud mid-exercise. Right now: ${now.move}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout. Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari' : 'simple English'}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
+      { role: 'system', content: `${session ? PHYSIO(session) : PLAIN(now)} Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari' : 'simple English'}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
       { role: 'user', content: question }
     ]
   });

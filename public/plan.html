@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your physio's plan, with coach Josh</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#d9361f">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<section id="plan" class="red">
+  <header><a class="brand" href="/">Josh</a><div class="langs" role="group" aria-label="Josh speaks"><button data-lang="hi">हिन्दी</button><button data-lang="en">English</button></div></header>
+  <div><h1 class="word" id="title">Your plan</h1><p class="big" id="hello" aria-live="polite">Opening your plan…</p></div>
+  <div class="sheet" id="sheet" hidden>
+    <p id="note" class="quote"></p>
+    <ol id="items" class="cards"></ol>
+    <p class="caption" id="planCaption" aria-live="polite" hidden></p>
+    <p class="ears" id="planEars"></p>
+    <button class="main" id="start">Start</button>
+    <button class="line" id="talk">Start by voice</button>
+    <p class="small">Your physio sees this session as it happens: exercises, sets, reps, skips and pain stops. If anything hurts, stop and contact them. In an emergency, call your local emergency number.</p>
+    <p class="small">Josh uses your microphone only after you start. Your voice goes to Sarvam AI to be understood, and this app doesn't save it.</p>
+    <button class="text" id="forget">Remove this plan from this phone</button>
+  </div>
+</section>
+
+<section id="work" class="yellow" hidden>
+  <div class="row"><b id="where"></b><b id="setNo"></b></div>
+  <div><h1 id="move"></h1><p class="big" id="target"></p><div id="count">0</div></div>
+  <svg class="figure" id="workFig" role="img" aria-label="How to do this move"></svg>
+  <p id="itemNote" class="quote"></p>
+  <p class="caption" id="caption" aria-live="polite"></p>
+  <p class="ears" id="ears"></p>
+  <button class="main tap" id="rep">Tap for each rep</button>
+  <div class="grid"><button class="line" id="done">Done</button><button class="line" id="pause">Pause</button><button class="line" id="skip">Skip exercise</button><button class="text" id="quit">End session</button><button class="hurts" id="hurt">It hurts</button></div>
+  <p class="small" id="link" role="status"></p>
+</section>
+
+<section id="end" class="red" hidden>
+  <div class="mid"><h1 class="word" id="endTitle"></h1><p class="big" id="endText"></p></div>
+  <p class="caption" id="endCaption" aria-live="polite"></p>
+  <p class="small" id="endLink" role="status"></p>
+  <button class="main yellowBtn" id="back">Back to my plan</button>
+</section>
+</main>
+<script type="module" src="/plan-app.js"></script>
+</body>
+</html>

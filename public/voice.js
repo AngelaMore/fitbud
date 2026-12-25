@@ -3,19 +3,21 @@ const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(
 
 // Josh's mouth and ears. Everything still works by touch if either is missing.
 export class Voice {
-  constructor(lang, on) { this.lang = lang; this.on = on; this.clips = new Map(); this.saying = ''; this.until = 0; }
+  // extra goes along when the microphone opens, so that the server knows which physio session this is.
+  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.saying = ''; this.until = 0; }
   async open() { this.ctx ??= new AudioContext(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
-  load(id) {
+  load(id, headers) {
     if (!this.clips.has(id)) {
-      const p = fetch(`/api/say?line=${id}&lang=${this.lang}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
+      const p = fetch(id.startsWith('/') ? id : `/api/say?line=${id}&lang=${this.lang}`, { headers }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
       p.catch(() => this.clips.delete(id)); this.clips.set(id, p);
     }
     return this.clips.get(id);
   }
-  async say(id) {
-    const text = LINES[id][this.lang]; this.on.caption(text);
+  // own is for a physio's words, which are not in LINES: { text, headers }, with id as the address of the audio.
+  async say(id, own) {
+    const text = own?.text ?? LINES[id][this.lang]; this.on.caption(text);
     const turn = this.turn = Symbol();
-    try { const clip = await this.load(id); if (this.turn === turn) await this.play(clip, text); }
+    try { const clip = await this.load(id, own?.headers); if (this.turn === turn) await this.play(clip, text); }
     catch { if (this.turn === turn) await new Promise(r => setTimeout(r, 1500)); } // no audio: leave time to read the caption
   }
   async sayAudio(text, b64) {
@@ -40,7 +42,7 @@ export class Voice {
   isEcho(text) { return performance.now() < this.until && this.saying.includes(plain(text)); }
 
   async listen(mode) {
-    if (this.ws) { this.send({ t: 'mode', mode }); return; }
+    if (this.ws) { this.send({ t: 'mode', mode, ...this.extra() }); return; }
     const mine = this.ear = Symbol();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -51,7 +53,7 @@ export class Voice {
       const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen`);
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => {
-        this.send({ t: 'hello', lang: this.lang, mode });
+        this.send({ t: 'hello', lang: this.lang, mode, ...this.extra() });
         const src = this.ctx.createMediaStreamSource(stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
         this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send(e.data); };
         src.connect(this.node); this.on.ears(true);
