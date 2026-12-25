@@ -24,22 +24,55 @@
     <svg class="figure" id="homeFig" role="img" aria-label="Someone holding a plank"></svg>
     <button class="main" id="goFull">Start</button>
     <button class="line" id="goShort">Only have 3 minutes</button>
+    <button class="line" id="badDay">Bad day? Tell Josh</button>
+    <button class="line" id="goWalk">Walk with Josh, 15 min</button>
     <button class="line" id="talk">Start by voice</button>
     <details id="myWeek"><summary>Change my week</summary><div id="weekDays"></div></details>
     <label class="time">Josh calls you at <input type="time" id="callTime"></label>
     <button class="text" id="callNow">Get a call from Josh now</button>
     <p class="small"><a href="/physio.html">I'm a physiotherapist</a></p>
-    <p class="small">Josh uses your microphone only during calls and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
+    <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
   </div>
 </section>
 
 <section id="ring" class="pink" hidden>
   <div class="mid"><h1>Josh</h1><p class="big" id="callState">is calling you</p></div>
-  <svg class="coach" viewBox="0 0 240 240" role="img" aria-label="Josh, your coach"><circle cx="120" cy="120" r="118" fill="#ffd84a"/><path d="M44 240Q48 168 120 168Q192 168 196 240Z" fill="#d9361f"/><rect x="102" y="136" width="36" height="44" rx="16" fill="#8f5236"/><circle cx="120" cy="102" r="50" fill="#b8704a"/><path d="M68 96Q66 40 120 40Q174 40 172 96Q150 84 120 84Q90 84 68 96Z" fill="#24102b"/><rect x="68" y="78" width="104" height="13" rx="6" fill="#fff"/><path d="M98 118Q120 142 142 118Z" fill="#fff"/><circle cx="102" cy="104" r="5" fill="#24102b"/><circle cx="138" cy="104" r="5" fill="#24102b"/><path d="M96 180L112 214H128L144 180" fill="none" stroke="#fff" stroke-width="6"/></svg>
+  <svg class="coach" viewBox="0 0 240 240" role="img" aria-label="Josh, your coach"><g id="joshFace"><circle cx="120" cy="120" r="118" fill="#ffd84a"/><path d="M44 240Q48 168 120 168Q192 168 196 240Z" fill="#d9361f"/><rect x="102" y="136" width="36" height="44" rx="16" fill="#8f5236"/><circle cx="120" cy="102" r="50" fill="#b8704a"/><path d="M68 96Q66 40 120 40Q174 40 172 96Q150 84 120 84Q90 84 68 96Z" fill="#24102b"/><rect x="68" y="78" width="104" height="13" rx="6" fill="#fff"/><path d="M98 118Q120 142 142 118Z" fill="#fff"/><circle cx="102" cy="104" r="5" fill="#24102b"/><circle cx="138" cy="104" r="5" fill="#24102b"/><path d="M96 180L112 214H128L144 180" fill="none" stroke="#fff" stroke-width="6"/></g></svg>
   <p class="caption" id="callCaption" aria-live="polite">Ten minutes. No equipment.</p>
   <p class="ears" id="callEars"></p>
   <div class="stack" id="ringing"><button class="main" id="answer">Answer</button><button class="line" id="later">Not now</button></div>
   <div class="stack" id="talking" hidden><button class="main" id="yes">I'm in</button><button class="line" id="short">Only 3 minutes</button><button class="text" id="no">Not today</button></div>
+</section>
+
+<section id="vent" class="pink" hidden>
+  <div class="mid"><h1 class="word">Bad day?</h1><p class="big">Tell Josh about it</p></div>
+  <svg class="coach" viewBox="0 0 240 240" role="img" aria-label="Josh, your coach"><use href="#joshFace"/></svg>
+  <p class="caption" id="ventCaption" aria-live="polite"></p>
+  <p class="ears" id="ventEars"></p>
+  <div class="stack"><button class="main" id="ventWalk">Take a 15-minute walk</button><button class="line" id="ventShort">Do 3 minutes instead</button><button class="text" id="ventBye">Not now</button></div>
+  <p class="small">Josh is a coach for ordinary bad days, not a counsellor. In a crisis, call <a href="tel:14416">Tele MANAS on 14416</a>, free, day and night.</p>
+</section>
+
+<section id="walk" class="yellow" hidden>
+  <div class="row"><b id="walkState"></b><b id="walkSteps"></b></div>
+  <div><h1 class="word">Walk with Josh</h1><div class="count" id="walkLeft" role="timer">15:00</div></div>
+  <svg class="figure" id="walkFig" role="img" aria-label="Someone walking"></svg>
+  <p class="caption" id="walkCaption" aria-live="polite"></p>
+  <p class="ears" id="walkEars"></p>
+  <button class="main" id="amWalking" hidden>I am walking</button>
+  <div class="grid"><button class="main" id="walkPause">Pause</button><button class="line" id="walkQuiet" aria-pressed="false">Quiet</button></div>
+  <button class="text" id="walkQuit">End walk</button>
+  <p class="small">Keep this screen on, and keep your eyes on the road.</p>
+</section>
+
+<section id="help" class="pink" hidden>
+  <div class="mid"><h1 class="word">Talk to a real person</h1></div>
+  <p class="big">This sounds bigger than a bad day. You don't have to carry it alone.</p>
+  <a class="button solid" href="tel:14416">Call Tele MANAS, 14416</a>
+  <p>Free, day and night, in 20 Indian languages. It's run by the Government of India.</p>
+  <a class="button" href="tel:112">In danger now? Call 112</a>
+  <p class="caption" id="helpCaption" aria-live="polite"></p>
+  <button class="text" id="helpHome">Go to the home screen</button>
 </section>
 
 <section id="work" class="yellow" hidden>

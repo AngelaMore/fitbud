@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
-import { parseCommand, parseCall } from './commands.js';
+import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
+import { Talk } from './talk.js';
 import { Plans } from './plans.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -98,13 +99,18 @@ const wss = new WebSocketServer({ server, path: '/listen', maxPayload: 32 * 1024
 } });
 wss.on('connection', ws => {
   let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
+  const modeOf = m => ['call', 'vent', 'walk'].includes(m) ? m : 'workout', talking = () => mode === 'vent' || mode === 'walk';
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  // What people tell Josh is held in memory for this connection only, and never logged.
+  const talk = new Talk({ tell, think: o => sarvam.chat(o, lang), voice: text => sarvam.speak(text, lang) });
   if (!sarvam.enabled()) { tell({ t: 'off', why: 'Voice is not set up on the server.' }); return ws.close(); }
   if (wss.clients.size > MAX_LISTENERS) { tell({ t: 'off', why: 'Too many people are talking to Josh right now.' }); return ws.close(); }
   const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
 
   async function heard(text) {
     if (!text.trim()) return;
+    if (talking()) return talk.heard(text);
+    if (!physio && isCrisis(text)) return talk.crisis();
     const cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
     tell({ t: 'heard', text, cmd });
     if (cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
@@ -121,14 +127,15 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(data); } catch { return; }
     // A physio session is looked up here, so Josh's facts come from the saved plan and not from the phone.
     if (typeof m.key === 'string' && typeof m.session === 'string') { try { plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; } catch {} }
-    if (m.t === 'mode') { mode = m.mode === 'call' ? 'call' : 'workout'; }
+    if (m.t === 'mode') { mode = modeOf(m.mode); if (talking()) talk.setMode(mode); else talk.drop(); }
+    if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
     if (m.t === 'hello' && !ear) {
-      lang = m.lang === 'en' ? 'en' : 'hi'; mode = m.mode === 'call' ? 'call' : 'workout';
-      ear = sarvam.listen(lang, { onFinal: heard, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
+      lang = m.lang === 'en' ? 'en' : 'hi'; mode = modeOf(m.mode); if (talking()) talk.setMode(mode);
+      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
     }
   });
-  ws.on('close', () => { clearTimeout(limit); ear?.end(); });
+  ws.on('close', () => { clearTimeout(limit); talk.stop(); ear?.end(); });
   ws.on('error', () => {});
 });
 

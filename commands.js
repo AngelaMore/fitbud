@@ -24,6 +24,8 @@ const YES = ['yes', 'yeah', 'ok', 'okay', 'sure', "let's go", 'start', 'ready', 
 export function parseCall(raw) {
   const text = strip(raw);
   if (has(text, HURT) && !has(text, NO_HURT)) return { action: 'decline', hurt: true };
+  if (BAD_DAY.test(text)) return { action: 'vent' };
+  if (wantsWalk(text)) return { action: 'walk' };
   if (has(text, SHORT)) return { action: 'short' };
   if (has(text, NO)) return { action: 'decline' };
   if (has(text, YES)) return { action: 'accept' };
@@ -45,4 +47,37 @@ export function parseCommand(raw) {
     }
   }
   return coach ? { action: 'ask', text: text.slice(0, 200) } : null;
+}
+
+// Bad days and walks. Words that point to self-harm are checked before anything else, and match from the start of a word.
+const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life', 'take my life', 'take my own life', 'suicid', 'want to die', 'wanna die', 'wish i was dead', 'wish i were dead', 'better off dead', 'hurt myself', 'hurting myself', 'harm myself', 'harming myself', 'self harm', 'cutting myself', "don't want to live", "don't want to be alive", 'no reason to live', 'end it all',
+  'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत',
+  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du'];
+const flat = s => strip(s).replace(/ँ/g, 'ं');
+export const isCrisis = raw => { const text = ' ' + flat(raw); return CRISIS.some(p => text.includes(' ' + flat(p))); };
+
+const WALK = ["let's walk", 'lets walk', 'go for a walk', 'take a walk', 'start walking', 'start the walk', 'short walk', 'वॉक पर', 'वॉक करते', 'वॉक करें', 'वॉक चलें', 'टहलने चलो', 'टहलने चलते', 'टहलने चलें', 'घूमने चलो', 'घूमने चलते', 'घूमने चलें', 'चलो वॉक', 'walk pe', 'walk par', 'chalo walk', 'walk karte', 'tehelne chalo', 'ghoomne chalo'];
+const wantsWalk = text => text.split(' ').length <= 8 && !has(text, NEGATED) && (has(text, WALK) || text === 'walk' || text === 'वॉक');
+const BAD_DAY = /\b(bad|rough|terrible|awful|horrible) day\b|दिन.*(खराब|बुरा)|(खराब|बुरा).*दिन|\bdin\b.*\b(kharab|bura)\b|\b(kharab|bura)\b.*\bdin\b/;
+
+// Until Josh has suggested the walk, "yes" and "no" are just part of the story.
+export function parseVent(raw, offered) {
+  const text = strip(raw);
+  if (wantsWalk(text)) return { action: 'walk' };
+  if (!offered || text.split(' ').length > 6) return null;
+  if (has(text, ['three minutes', '3 minutes', 'workout', 'तीन मिनट', '3 मिनट', 'वर्कआउट', 'teen minute']) && !has(text, NEGATED)) return { action: 'short' };
+  if (has(text, NO) || has(text, NEGATED)) return { action: 'decline' };
+  return has(text, YES) ? { action: 'walk' } : null;
+}
+
+// On a walk people chat, so only very short orders count, and "he hurt me" is not an injury.
+const BODY = ['my leg', 'my legs', 'my knee', 'my knees', 'my foot', 'my feet', 'my ankle', 'my back', 'my chest', 'my hip', 'पैर', 'घुटने', 'घुटना', 'टखने', 'कमर', 'पीठ', 'सीने', 'छाती', 'pair', 'ghutne', 'kamar', 'seene'];
+const FAINT = ['dizzy', "can't breathe", 'चक्कर', 'chakkar', 'साँस नहीं आ', 'सांस नहीं आ'];
+export function parseWalk(raw) {
+  const text = strip(raw);
+  if (has(text, FAINT) || (has(text, BODY) && has(text, HURT) && !has(text, NO_HURT))) return { action: 'hurt' };
+  if (text.split(' ').length > 3 || has(text, NEGATED)) return null;
+  if (has(text, ['quiet', 'quiet mode', 'चुप', 'शांत', 'chup'])) return { action: 'quiet' };
+  for (const [action, phrases] of GROUPS) if ((action === 'pause' || action === 'resume') && has(text, phrases)) return { action };
+  return null;
 }

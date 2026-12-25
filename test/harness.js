@@ -21,12 +21,12 @@ const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/G
 export async function launch(port, { voice = true } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'josh-')), shots = process.env.SHOTS || path.join(dir, 'shots'); mkdirSync(shots, { recursive: true });
   const wav = path.join(dir, 'mic.wav'), clip = tone(300, 0.4, 24000); writeFileSync(wav, tone(440, 5, 48000));
-  const t = { shots, spoken: [], prompts: [], onAudio: () => {}, wait: ms => new Promise(r => setTimeout(r, ms)) };
+  const t = { shots, spoken: [], prompts: [], asked: [], answer: 'Four moves left. You can do this.', onAudio: () => {}, wait: ms => new Promise(r => setTimeout(r, ms)) };
   const fake = http.createServer(async (q, r) => {
     let b = ''; for await (const c of q) b += c; const j = JSON.parse(b);
     r.setHeader('content-type', 'application/json');
     if (q.url === '/text-to-speech') { t.spoken.push(j.text); return r.end(JSON.stringify({ audios: [clip.toString('base64')] })); }
-    t.prompts.push(j.messages[0].content); r.end(JSON.stringify({ choices: [{ message: { content: 'Four moves left. You can do this.' } }] }));
+    t.prompts.push(j.messages[0].content); t.asked.push(j.messages.at(-1).content); r.end(JSON.stringify({ choices: [{ message: { content: t.answer } }] }));
   });
   new WebSocketServer({ server: fake }).on('connection', (ws, q) => {
     t.ear = ws; t.query = new URL(q.url, 'http://x').searchParams; t.header = q.headers['api-subscription-key'];

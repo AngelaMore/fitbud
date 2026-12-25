@@ -59,11 +59,29 @@ export async function askCoach(question, lang, now, session = null) {
   return said.slice(0, 240);
 }
 
+// Bad days and walks. The user is talking to a coach, not a counsellor, and anything heavier goes to a real helpline.
+const TALK = {
+  vent: o => `You are Josh, a warm workout coach on a voice call. The user had an ordinary bad day and is telling you about it. Show that you listened: say back what was hard, in plain words. ${o.offer ? 'Do not ask a question and do not mention a walk: you suggest one right after this.' : 'You may ask one small question. Do not push a walk or exercise.'}`,
+  walk: o => `You are Josh, a warm, playful workout coach keeping the user company by voice while they walk. About ${o.minutesLeft} minutes are left. Chat about whatever they bring up, and answer their questions. If you are not sure of a fact, say so. If they feel pain, dizzy or breathless, tell them to stop and sit down, and to see a doctor if it doesn't pass.`
+};
+export async function chat({ mode, history, offer, minutesLeft }, lang) {
+  const j = await post('/v1/chat/completions', {
+    model: 'sarvam-105b', max_tokens: 160, temperature: 0.5, reasoning_effort: null,
+    messages: [
+      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft })} Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari, with wording that fits any gender' : 'simple English'}, one or two short sentences, at most 30 words. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
+      ...history
+    ]
+  });
+  const said = j.choices?.[0]?.message?.content?.trim();
+  if (!said) throw new Error('Josh had no answer');
+  return said.slice(0, 400);
+}
+
 const KEYTERMS = {
   en: ['pause', 'stop', 'start', 'next', 'skip', 'easier', "I'm tired", 'Josh', 'not today', 'three minutes'],
   hi: ['रुको', 'शुरू', 'अगला', 'थक गया', 'थक गई', 'आसान', 'जोश', 'आज नहीं', 'तीन मिनट', 'pause', 'next', 'start']
 };
-export function listen(lang, { onFinal, onClose }) {
+export function listen(lang, { onFinal, onPartial, onClose }) {
   const q = new URLSearchParams({
     model: 'saaras:v4', language_code: CODES[lang], mode: lang === 'hi' ? 'codemix' : 'transcribe', stream_type: 'fast',
     encoding: 'linear16', sample_rate: '16000', silence_duration_ms: '500', keyterms: JSON.stringify(KEYTERMS[lang])
@@ -76,6 +94,7 @@ export function listen(lang, { onFinal, onClose }) {
     let m; try { m = JSON.parse(d); } catch { return; }
     const kind = m.event || m.type;
     if (kind === 'transcript.final') onFinal(m.text ?? m.transcript ?? '');
+    if (kind === 'transcript.partial' && (m.text ?? m.transcript ?? '').trim()) onPartial?.();
     if (kind === 'error') console.error('Sarvam listening error:', m.code, m.message);
   });
   ws.on('error', e => console.error('Sarvam listening failed:', e.message));

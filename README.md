@@ -8,6 +8,21 @@ Mid-plank your hands are busy and your phone is on the floor, so you talk: say "
 
 Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.
 
+## Bad days and walks
+
+"Bad day? Tell Josh" is for an ordinary bad day. You talk, he waits for you to pause, answers in a sentence or two, and on his second answer suggests a 15-minute walk together. Three minutes of exercise is the other choice. Saying "bad day" on his call works too.
+
+"Walk with Josh" is the same walk on any day:
+
+- The clock starts with your first steps and waits after about 20 seconds without any. Josh then asks if you're still with him.
+- If the phone has no motion sensor, refuses access or misses your steps, the clock simply runs. "I am walking" switches to that by hand.
+- Talk to Josh about anything, or press "Quiet": the microphone goes off and he speaks only at halfway, at the end or if you stop.
+- A finished walk counts as that day, once, just like a workout.
+
+Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it only over https, and only while the screen is on.
+
+**Josh is not a counsellor.** If someone mentions self-harm he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
+
 ## Physio plans
 
 1. The physio opens http://localhost:3000/physio.html and creates a private page.
@@ -34,11 +49,11 @@ Open http://localhost:3000. Add `?demo` for a one-minute workout. Without a key 
 | --- | --- |
 | Saaras v4, realtime | Hears commands during calls and workouts |
 | Bulbul v4 Flash | Josh's voice |
-| Sarvam 105B | Answers questions that start with "Josh" |
+| Sarvam 105B | Answers questions that start with "Josh", and talks with you on bad days and walks |
 
 ## Privacy
 
-The microphone is on only during calls and workouts. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
+The microphone is on only during calls, talks, walks and workouts. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
 
 ## Tests
 

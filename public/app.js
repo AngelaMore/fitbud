@@ -3,6 +3,7 @@ import { DAYS, WEEKDAYS, cleanWeek, dayFor, minutes, pastDates, routine } from '
 import { MOVE_NAMES } from './lines.js';
 import { mountFigure } from './figure.js';
 import { Voice } from './voice.js';
+import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo'); // ?demo: a one-minute workout for showing the app
@@ -12,7 +13,7 @@ const store = {
 };
 let lang = store.get('lang', 'hi'), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
 const homeFig = mountFigure($('homeFig')); homeFig.set('plank');
-const fig = mountFigure($('workFig'));
+const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 
 // The week, and past dates that were rest days when they went by.
 let week = cleanWeek(store.get('week')), rested = store.get('rested', []);
@@ -55,9 +56,19 @@ $('weekDays').append(...WEEKDAYS.map((name, i) => {
 function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
-    caption: t => { for (const id of ['caption', 'callCaption', 'doneCaption']) $(id).textContent = t; },
-    ears: (on, why) => { if (on) tellServer(); ears(on ? (visible('ring') ? 'Listening. Just talk to Josh.' : 'Listening. Say "pause", "next" or "I\'m tired".') : why || ''); },
+    caption: t => { for (const id of ['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption']) $(id).textContent = t; },
+    ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); ears(on ? (visible('ring') || visible('vent') || visible('walk') ? 'Listening. Just talk to Josh.' : 'Listening. Say "pause", "next" or "I\'m tired".') : why || ''); },
+    hearing: () => { lastTalk = performance.now(); },
+    offer: () => { if (visible('vent')) voice.say('vent_offer'); },
+    failed: async offer => { if (!visible('vent') && !visible('walk')) return; await voice?.say('vent_heard'); if (offer && visible('vent')) voice.say('vent_offer'); },
+    talkedOut: () => { if (visible('walk')) quiet(true); else if (visible('vent')) voice.say('vent_offer'); },
+    crisis: help,
     heard: (text, cmd) => {
+      if (visible('vent') || visible('walk')) {
+        lastTalk = performance.now(); ears('Josh heard you.'); // their words stay off the screen, where others could read them
+        if (cmd) visible('vent') ? ventAnswer(cmd.action) : walkAct(cmd.action);
+        return;
+      }
       ears(`Heard: "${text}"`);
       if (!cmd) return;
       if (visible('ring') && !$('talking').hidden) return answerWith(cmd.action, cmd.hurt);
@@ -65,14 +76,14 @@ function makeVoice() {
     }
   });
 }
-const ears = t => { $('ears').textContent = $('callEars').textContent = t; };
+const ears = t => { for (const id of ['ears', 'callEars', 'ventEars', 'walkEars']) $(id).textContent = t; };
 function stopAll() {
-  clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++;
+  clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk();
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
 }
 
 async function begin(kind) {
-  const v = makeVoice(); clearInterval(ringer); clearInterval(timer);
+  const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
   show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = 0;
   session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); fig.freeze(false);
   timer = setInterval(tick, 100); tick();
@@ -105,6 +116,7 @@ function tick() {
 
 // So that "how many are left?" gets a true answer.
 function tellServer() {
+  if (walk) return voice.send({ t: 'walk', minutesLeft: Math.ceil(walk.pos().left / 60) });
   if (!session) return;
   const p = session.pos(), later = session.steps.slice(p.idx + 1);
   voice.send({ t: 'move', move: session.steps[p.idx].move, movesLeft: later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
@@ -124,10 +136,85 @@ function paused(on) { $('pause').textContent = on ? 'Start again' : 'Pause'; fig
 
 function finish() {
   clearInterval(timer); timer = null; session = null; paused(false); voice.deafen();
+  celebrate('done');
+}
+// Workouts and walks end here alike. A day counts once, however much is done in it.
+function celebrate(line) {
   if (!days.includes(dayKey())) { days.push(dayKey()); store.set('days', days); }
   const n = streak(); $('doneStreak').textContent = n; $('doneText').textContent = n === 1 ? 'day. The streak starts here.' : 'days in a row';
-  show('done'); voice.say('done');
+  show('done'); voice.say(line);
 }
+
+// A bad day: Josh listens, then suggests a walk.
+let deafSaid = false, lastTalk = -Infinity;
+async function vent() {
+  askMotion(); // some phones only allow this straight after a tap, so it can't wait until someone says yes
+  clearInterval(ringer); show('vent'); ears(''); deafSaid = false;
+  const mine = ++call, v = makeVoice(); v.turns = true; await v.open(); if (mine !== call) return;
+  v.say('vent_open'); v.listen('vent');
+}
+function deaf() { if (visible('vent') && !deafSaid) { deafSaid = true; voice.say('vent_deaf'); } }
+function ventAnswer(action) {
+  if (action === 'walk') startWalk();
+  if (action === 'short') begin('short');
+  if (action === 'decline') voice.say('vent_stay');
+}
+// Someone is in more trouble than a coach can help with. Josh stops, and a person takes over.
+function help() { const v = voice; stopAll(); show('help'); voice = v; voice?.say('help'); }
+
+// One walk for bad days and for any other day. The clock runs while the phone feels steps.
+let walk = null, motion = null, asked = null, due = [], wasWalking = false;
+function askMotion() {
+  asked = typeof DeviceMotionEvent === 'undefined' ? Promise.resolve(false)
+    : DeviceMotionEvent.requestPermission ? DeviceMotionEvent.requestPermission().then(a => a === 'granted', () => false) : Promise.resolve(true);
+}
+async function startWalk() {
+  if (!asked) askMotion();
+  const allowed = asked, v = makeVoice(), mine = ++call; asked = null; clearInterval(ringer); clearInterval(timer);
+  show('walk'); ears(''); v.turns = true; lastTalk = -Infinity; wasWalking = false;
+  const w = walk = new Walk(demo ? 60 : WALK_SECS), steps = new StepCounter(); let felt = false;
+  due = [[0.15, 'walk_look'], [0.33, 'walk_ask'], [0.5, 'walk_half'], [0.87, 'walk_nearly']];
+  $('walkQuiet').setAttribute('aria-pressed', 'false'); walkPaused(false);
+  motion = e => { const a = e.accelerationIncludingGravity; if (a?.x == null) return; if (!felt) { felt = true; if (!w.tracking && !w.byHand) w.track(); } const n = steps.add(Math.hypot(a.x, a.y, a.z), e.timeStamp); if (n) w.step(n); };
+  timer = setInterval(walkTick, 200); walkTick(); stayAwake();
+  await v.open(); if (mine !== call) return;
+  v.say('walk_start'); v.listen('walk');
+  const ok = await allowed; if (mine !== call) return;
+  if (ok) { addEventListener('devicemotion', motion); await new Promise(r => setTimeout(r, 3000)); }
+  if (mine === call && !felt) w.untrack();
+}
+function stopWalk() { removeEventListener('devicemotion', motion); motion = null; walk = null; }
+function walkTick() {
+  const p = walk.pos(); if (p.done) { stopWalk(); clearInterval(timer); timer = null; wake?.release().catch(() => {}); wake = null; voice.deafen(); return celebrate('walk_done'); }
+  $('walkLeft').textContent = clockText(p.left);
+  $('walkSteps').textContent = walk.tracking ? `About ${walk.steps} steps` : 'Not counting steps';
+  $('walkState').textContent = { waiting: 'Start walking to begin', walking: 'Walking', stopped: 'Waiting for your steps', paused: 'Paused' }[p.state];
+  $('amWalking').hidden = p.state !== 'waiting' && p.state !== 'stopped'; walkFig.freeze(p.state !== 'walking');
+  if (p.state === 'stopped' && wasWalking) voice.say('walk_stopped');
+  if (p.state !== 'paused') wasWalking = p.state === 'walking';
+  voice.minutes !== (voice.minutes = Math.ceil(p.left / 60)) && tellServer();
+  // Josh fills the silences, but never talks over someone. Halfway is always said, because it is when to turn back.
+  if (p.state === 'walking' && due.length && p.part >= due[0][0] && !voice.talking() && performance.now() - lastTalk > 8000) {
+    const [, line] = due.shift();
+    if (line === 'walk_half' || (!isQuiet() && performance.now() - lastTalk > 45000)) voice.say(line);
+  }
+}
+const isQuiet = () => $('walkQuiet').getAttribute('aria-pressed') === 'true';
+function quiet(on) {
+  $('walkQuiet').setAttribute('aria-pressed', on);
+  if (on) { voice.deafen(); ears('Quiet. The microphone is off.'); voice.say('walk_quiet'); } else { ears(''); voice.listen('walk'); }
+}
+function walkPaused(on) { $('walkPause').textContent = on ? 'Start again' : 'Pause'; }
+function walkAct(action) {
+  if (!walk) return;
+  if (action === 'pause' && walk.pause()) { voice.say('paused'); walkPaused(true); }
+  if (action === 'resume' && walk.resume()) { voice.say('resumed'); walkPaused(false); }
+  if (action === 'quiet') quiet(true);
+  if (action === 'hurt') { walk.pause(); walkPaused(true); voice.say('walk_hurt'); }
+}
+// Browsers drop the wake lock whenever the page is hidden, so ask again on the way back.
+function stayAwake() { navigator.wakeLock?.request('screen').then(w => { if (walk) wake = w; else w.release(); }).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (walk && !document.hidden) stayAwake(); });
 
 function ring() {
   if (!visible('home')) return;
@@ -143,11 +230,16 @@ async function answer() {
 async function answerWith(action, hurt) {
   const mine = ++call, v = voice; $('talking').hidden = true;
   if (action === 'accept') return begin('full');
+  if (action === 'vent') return vent();
+  if (action === 'walk') return startWalk();
   await v.say(action === 'short' ? 'offer_short' : hurt ? 'decline_hurt' : 'decline');
   if (mine === call) action === 'short' ? begin('short') : home();
 }
 
 $('goFull').onclick = () => begin('full'); $('goShort').onclick = () => begin('short');
+$('badDay').onclick = vent; $('goWalk').onclick = () => { askMotion(); startWalk(); };
+$('ventWalk').onclick = () => { askMotion(); startWalk(); }; $('ventShort').onclick = () => begin('short'); $('ventBye').onclick = $('helpHome').onclick = $('walkQuit').onclick = home;
+$('walkPause').onclick = () => walkAct(walk?.paused ? 'resume' : 'pause'); $('walkQuiet').onclick = () => quiet(!isQuiet()); $('amWalking').onclick = () => { if (walk) { walk.byHand = true; walk.untrack(); } };
 $('callNow').onclick = ring; $('talk').onclick = () => { show('ring'); ears(''); answer(); }; $('answer').onclick = answer; $('later').onclick = home;
 $('yes').onclick = () => answerWith('accept'); $('short').onclick = () => answerWith('short'); $('no').onclick = () => answerWith('decline');
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');

@@ -1,0 +1,54 @@
+// Open conversation, for bad days and walks. People pause while they talk, so Josh waits for a real silence before he answers.
+import { isCrisis, parseVent, parseWalk } from './commands.js';
+
+const MAX_TALKS = 40; // answers per connection, so an open microphone can't use up the credits
+export class Talk {
+  // think({ mode, history, offer, minutesLeft }) gives Josh's words, voice(text) gives their audio, tell(message) reaches the phone.
+  constructor({ think, voice, tell, wait = 1500, clock = Date.now }) {
+    Object.assign(this, { think, voice, tell, wait, clock });
+    this.mode = 'vent'; this.minutesLeft = 15; this.history = []; this.pending = ''; this.offered = false; this.over = false;
+    this.busy = false; this.count = 0; this.moved = 0; this.retried = false; this.began = null; this.timer = null;
+  }
+  setMode(mode) { if (mode !== this.mode) { this.mode = mode; this.drop(); } }
+  drop() { clearTimeout(this.timer); this.timer = null; this.pending = ''; this.moved++; }
+  stop() { this.over = true; this.drop(); }
+  arm() { clearTimeout(this.timer); this.timer = setTimeout(() => this.answer(), this.wait); this.timer.unref?.(); }
+
+  // Someone is in the middle of a sentence.
+  hearing() { if (this.over) return; this.moved++; this.tell({ t: 'hearing' }); if (this.pending) this.arm(); }
+  heard(text) {
+    if (this.over || !text.trim()) return;
+    this.began ??= this.clock();
+    if (isCrisis(text)) return this.crisis();
+    const cmd = this.mode === 'walk' ? parseWalk(text) : parseVent(text, this.offered);
+    this.tell({ t: 'heard', text, cmd });
+    if (cmd) return this.drop();
+    this.moved++; this.pending = `${this.pending} ${text}`.trim().slice(-1500); this.arm();
+  }
+  crisis() { this.stop(); this.history = []; this.tell({ t: 'crisis' }); }
+
+  async answer() {
+    if (this.over || this.busy || !this.pending) return;
+    if (this.count >= MAX_TALKS) { this.pending = ''; return this.tell({ t: 'talked_out' }); }
+    const text = this.pending, mode = this.mode; this.pending = ''; this.busy = true; this.count++;
+    const moved = this.moved, turns = this.history.length / 2;
+    // The second answer, or the first after a minute and a half, leads into the walk.
+    const offer = mode === 'vent' && !this.offered && (turns >= 1 || this.clock() - this.began > 90000);
+    const history = [...this.history, { role: 'user', content: text }];
+    let said = null, audio = null;
+    try {
+      said = await this.think({ mode, history, offer, minutesLeft: this.minutesLeft });
+      if (/^\W*help\W*$/i.test(said)) { this.busy = false; if (!this.over) this.crisis(); return; }
+      audio = (await this.voice(said)).toString('base64');
+    } catch (e) { console.error(e.message); }
+    this.busy = false;
+    if (this.over || mode !== this.mode) return;
+    // They went on talking meanwhile: listen to the rest first, but don't put the answer off forever.
+    if (moved !== this.moved && !this.retried) { this.retried = true; this.pending = `${text} ${this.pending}`.trim(); return this.arm(); }
+    this.retried = false;
+    if (offer) this.offered = true;
+    if (said) { this.history = [...history, { role: 'assistant', content: said }].slice(-12); this.tell({ t: 'reply', text: said, audio, offer }); }
+    else this.tell({ t: 'reply_failed', offer });
+    if (this.pending) this.arm();
+  }
+}

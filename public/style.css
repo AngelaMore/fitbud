@@ -34,10 +34,11 @@ button.line{border:3px solid var(--ink)}button.text{text-decoration:underline;fo
 .caption{background:var(--ink);color:#fff;border-radius:20px;padding:14px 18px;font-size:19px;font-weight:600;min-height:78px;display:flex;align-items:center}
 .ears{min-height:24px;font-weight:600}
 #move{font-size:40px;line-height:1;font-weight:800}
-#count{font-size:clamp(110px,38vw,160px);line-height:.95;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}
+#count,.count{font-size:clamp(110px,38vw,160px);line-height:.95;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}
 .figure{width:100%;flex:1 1 150px;max-height:260px}#homeFig{flex:none;height:130px}
 .mat{fill:#fff}.limb{fill:none;stroke-linecap:round;stroke-linejoin:round}.top{stroke:var(--red)}.leg{stroke:var(--ink)}.leg2{stroke:#4b2c56}.skin{stroke:#b8704a}.skin2{stroke:#8f5236}.head{fill:#b8704a;stroke:var(--ink);stroke-width:5}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.button.solid{background:var(--ink);color:#fff}#vent .word,#walk .word,#help .word{margin-top:0}#walk .word{font-size:40px}#vent .coach{width:min(46vw,200px)}#walkQuiet[aria-pressed=true]{background:var(--ink);color:#fff}
 .word{font-size:48px;line-height:1;font-weight:800;margin-top:9vh}
 .huge{font-size:clamp(160px,56vw,240px);line-height:.95;font-weight:800;color:var(--yellow)}
 #done .caption{margin-top:auto}
@@ -55,4 +56,4 @@ main.wide{max-width:1040px;background:var(--pink)}main.wide .word{margin-top:0}m
 .mini{min-height:44px;font-size:16px;padding:6px 12px;border-radius:12px;border:2px solid var(--ink);flex:none}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tag{font-weight:700;border-radius:10px;padding:2px 10px;background:var(--yellow);color:var(--ink)}.tag.pain{background:var(--red);color:#fff}
 .error{font-weight:700;color:var(--deep)}.live{background:var(--yellow);border-radius:22px;padding:18px;display:grid;gap:8px;overflow-wrap:anywhere}.live .n{font-size:44px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.live.pain{background:var(--red);color:#fff}
-@media(max-height:720px){section{gap:10px}.figure{max-height:170px}#count{font-size:104px}#homeFig{height:100px}}
+@media(max-height:720px){section{gap:10px}.figure{max-height:170px}#count,.count{font-size:104px}#homeFig{height:100px}}

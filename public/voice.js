@@ -4,7 +4,7 @@ const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(
 // Josh's mouth and ears. Everything still works by touch if either is missing.
 export class Voice {
   // extra goes along when the microphone opens, so that the server knows which physio session this is.
-  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.saying = ''; this.until = 0; }
+  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.saying = ''; this.until = 0; this.turns = false; }
   async open() { this.ctx ??= new AudioContext(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
   load(id, headers) {
     if (!this.clips.has(id)) {
@@ -37,7 +37,9 @@ export class Voice {
     o.frequency.value = high ? 880 : 520; g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
     o.connect(g).connect(this.ctx.destination); o.start(); o.stop(t + 0.2);
   }
-  hush() { this.turn = null; this.src?.stop(); this.src = null; }
+  // While Josh is speaking in a conversation he sends silence, or he would answer his own voice.
+  talking() { return performance.now() < this.until - 600; }
+  hush() { this.turn = null; this.until = 0; this.src?.stop(); this.src = null; }
   // The speaker can leak into the microphone, so Josh ignores his own words.
   isEcho(text) { return performance.now() < this.until && this.saying.includes(plain(text)); }
 
@@ -55,14 +57,18 @@ export class Voice {
       ws.onopen = () => {
         this.send({ t: 'hello', lang: this.lang, mode, ...this.extra() });
         const src = this.ctx.createMediaStreamSource(stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
-        this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send(e.data); };
+        this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send(this.turns && this.talking() ? new ArrayBuffer(e.data.byteLength) : e.data); };
         src.connect(this.node); this.on.ears(true);
       };
       ws.onmessage = e => {
         const m = JSON.parse(e.data);
         if (m.t === 'off') this.on.ears(false, m.why);
         if (m.t === 'heard' && !this.isEcho(m.text)) this.on.heard(m.text, m.cmd);
-        if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {});
+        if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { if (m.offer) this.on.offer?.(); });
+        if (m.t === 'reply_failed') this.on.failed?.(m.offer);
+        if (m.t === 'crisis') this.on.crisis?.();
+        if (m.t === 'hearing') this.on.hearing?.();
+        if (m.t === 'talked_out') this.on.talkedOut?.();
       };
       ws.onclose = () => { if (this.ws === ws) { this.deafen(); this.on.ears(false); } };
     } catch (e) { this.deafen(); this.on.ears(false, e.name === 'NotAllowedError' ? 'Microphone is off. Use the buttons.' : "Josh can't hear you right now. Use the buttons."); }
