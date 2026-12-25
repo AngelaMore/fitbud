@@ -17,6 +17,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #0a5cff;outline-offse
 a{color:inherit}a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid #0a5cff;outline-offset:2px}
 summary{font-weight:700;min-height:44px;display:list-item;padding:10px 0;cursor:pointer}#weekDays{display:grid;gap:8px}
 select{font:700 17px "Baloo 2",sans-serif;color:var(--ink);background:#fff;border:0;border-radius:14px;min-height:48px;padding:0 10px;width:62%}
+#lang{width:auto;background:var(--deep);color:#fff}#lang option{background:#fff;color:var(--ink)}
 button.main{background:var(--ink);color:#fff}button.main.yellowBtn{background:var(--yellow);color:var(--ink)}
 button.line{border:3px solid var(--ink)}button.text{text-decoration:underline;font-size:17px;min-height:44px}
 .langs{display:flex;background:var(--deep);border-radius:16px;padding:3px}

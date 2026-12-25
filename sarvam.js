@@ -5,13 +5,14 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LIBRARY } from './public/library.js';
+import { LANGS, translated } from './public/langs.js';
 
 const KEY = process.env.SARVAM_API_KEY || '';
 // SARVAM_BASE is only for tests, which point it at a stand-in on this machine.
 const BASE = process.env.SARVAM_BASE || 'https://api.sarvam.ai';
 export const enabled = () => Boolean(KEY);
-export const CODES = { en: 'en-IN', hi: 'hi-IN' };
-// shubh_enhi_ads speaks both Hindi and English, so Josh sounds like one person in either.
+export const CODES = Object.fromEntries(Object.keys(LANGS).map(l => [l, l + '-IN']));
+// One voice for every language, so Josh stays one person. It was made for Hindi and English, so listen to the others before relying on them.
 const VOICE = process.env.SARVAM_VOICE || 'bulbul:v4-flash';
 const SPEAKER = process.env.SARVAM_SPEAKER || 'shubh_enhi_ads';
 
@@ -29,18 +30,33 @@ export async function speak(text, lang, extra = {}) {
   return Buffer.from(j.audios[0], 'base64');
 }
 
+// Everything made by Sarvam is kept on disk under a name taken from its words, so nothing is paid for twice.
 const making = new Map();
-export async function speakCached(text, lang, dir) {
-  const file = path.join(dir, createHash('sha256').update(`${VOICE}|${SPEAKER}|${lang}|${text}`).digest('hex') + '.mp3');
+async function once(dir, key, ending, make) {
+  const file = path.join(dir, createHash('sha256').update(key).digest('hex') + ending);
   try { return await readFile(file); } catch {}
   if (!making.has(file)) making.set(file, (async () => {
-    const audio = await speak(text, lang);
+    const made = await make();
     await mkdir(dir, { recursive: true });
-    await writeFile(file, audio);
-    return audio;
+    await writeFile(file, made);
+    return made;
   })().finally(() => making.delete(file)));
   return making.get(file);
 }
+export const speakCached = (text, lang, dir) => once(dir, `${VOICE}|${SPEAKER}|${lang}|${text}`, '.mp3', () => speak(text, lang));
+
+// Josh's own lines in the user's language. tr is an English version that is safer to translate.
+const TRANSLATE = 'sarvam-translate:v1';
+export async function lineIn(line, lang, dir) {
+  if (!translated(lang)) return line[lang];
+  const text = line.tr ?? line.en;
+  return (await once(dir, `${TRANSLATE}|${lang}|${text}`, '.txt', async () => {
+    const j = await post('/translate', { input: text, source_language_code: 'en-IN', target_language_code: CODES[lang], model: TRANSLATE, speaker_gender: 'Male' });
+    const said = j.translated_text?.trim(); if (!said) throw new Error('No translation came back');
+    return Buffer.from(said);
+  })).toString();
+}
+const replyIn = lang => lang === 'en' ? 'simple English' : `simple spoken ${LANGS[lang][0]} in ${lang === 'hi' ? 'Devanagari' : 'its own script'}, with wording that fits any gender`;
 
 const PLAIN = now => `You are Josh, a warm, playful workout coach speaking aloud mid-exercise. Right now: ${now.move}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout.`;
 // With a physio's plan Josh may only repeat what is in it.
@@ -50,7 +66,7 @@ export async function askCoach(question, lang, now, session = null) {
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 120, temperature: 0.3, reasoning_effort: null, // thinking first takes seconds, too slow mid-plank
     messages: [
-      { role: 'system', content: `${session ? PHYSIO(session) : PLAIN(now)} Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari' : 'simple English'}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
+      { role: 'system', content: `${session ? PHYSIO(session) : PLAIN(now)} Reply in ${replyIn(lang)}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
       { role: 'user', content: question }
     ]
   });
@@ -68,7 +84,7 @@ export async function chat({ mode, history, offer, minutesLeft }, lang) {
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 160, temperature: 0.5, reasoning_effort: null,
     messages: [
-      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft })} Reply in ${lang === 'hi' ? 'simple spoken Hindi in Devanagari, with wording that fits any gender' : 'simple English'}, one or two short sentences, at most 30 words. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
+      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft })} Reply in ${replyIn(lang)}, one or two short sentences, at most 30 words. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
       ...history
     ]
   });
@@ -81,10 +97,11 @@ const KEYTERMS = {
   en: ['pause', 'stop', 'start', 'next', 'skip', 'easier', "I'm tired", 'Josh', 'not today', 'three minutes'],
   hi: ['रुको', 'शुरू', 'अगला', 'थक गया', 'थक गई', 'आसान', 'जोश', 'आज नहीं', 'तीन मिनट', 'pause', 'next', 'start']
 };
+// In the nine translated languages Saaras hands back English, so commands and the self-harm check work there too.
 export function listen(lang, { onFinal, onPartial, onClose }) {
   const q = new URLSearchParams({
-    model: 'saaras:v4', language_code: CODES[lang], mode: lang === 'hi' ? 'codemix' : 'transcribe', stream_type: 'fast',
-    encoding: 'linear16', sample_rate: '16000', silence_duration_ms: '500', keyterms: JSON.stringify(KEYTERMS[lang])
+    model: 'saaras:v4', language_code: lang === 'od' ? 'or-IN' : CODES[lang], mode: translated(lang) ? 'translate' : lang === 'hi' ? 'codemix' : 'transcribe', stream_type: 'fast',
+    encoding: 'linear16', sample_rate: '16000', silence_duration_ms: '500', keyterms: JSON.stringify(KEYTERMS[lang] ?? KEYTERMS.en)
   });
   const proxy = BASE.startsWith('https') && process.env.HTTPS_PROXY;
   const ws = new WebSocket(`${BASE.replace(/^http/, 'ws')}/speech-to-text-realtime/ws?${q}`, { headers: { 'api-subscription-key': KEY }, ...(proxy ? { agent: new HttpsProxyAgent(proxy) } : {}) });

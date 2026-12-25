@@ -54,7 +54,8 @@ export const LINES = {
   vent_offer: { en: "Let's take a short walk, fifteen minutes. I'll come with you. Shall we?", hi: 'चलो, थोड़ा टहलते हैं, बस पंद्रह मिनट। मैं साथ चलूँगा। चलें?' },
   vent_stay: { en: "That's fine. No walk. I'm still here if you want to talk.", hi: 'कोई बात नहीं। वॉक रहने दो। बात करनी हो तो मैं यहीं हूँ।' },
   vent_deaf: { en: "I can't hear you right now, but I can still walk with you. Shall we?", hi: 'अभी आपकी आवाज़ नहीं आ रही, पर मैं साथ चल सकता हूँ। चलें?' },
-  help: { en: 'This sounds bigger than a bad day. Please talk to a real person now. Call Tele MANAS on one four four one six. It is free, day and night.', hi: 'यह सिर्फ़ एक बुरे दिन से बड़ी बात लगती है। अभी किसी इंसान से बात करो। टेली मानस को एक चार चार एक छह पर कॉल करो। यह मुफ़्त है, दिन रात।' },
+  // tr is what gets translated: the number itself stays on the screen, where no translation can change it.
+  help: { tr: 'This sounds bigger than a bad day. Please talk to a real person now. The free number is on your screen.', en: 'This sounds bigger than a bad day. Please talk to a real person now. Call Tele MANAS on one four four one six. It is free, day and night.', hi: 'यह सिर्फ़ एक बुरे दिन से बड़ी बात लगती है। अभी किसी इंसान से बात करो। टेली मानस को एक चार चार एक छह पर कॉल करो। यह मुफ़्त है, दिन रात।' },
   walk_start: { en: "Let's walk, easy pace. Outside or around the house. Watch the road, and talk to me about anything.", hi: 'चलो, आराम से चलते हैं। बाहर या घर में ही। रास्ता देखते रहना, और जो मन हो मुझसे बात करना।' },
   walk_look: { en: 'Drop your shoulders. Take one slow breath.', hi: 'कंधे ढीले छोड़ो। एक लंबी साँस लो।' },
   walk_ask: { en: "What's one small thing that went okay today?", hi: 'आज की एक छोटी सी अच्छी बात क्या थी?' },

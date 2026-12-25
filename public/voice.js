@@ -1,12 +1,19 @@
 import { LINES } from './lines.js';
+import { translated } from './langs.js';
 const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 // Josh's mouth and ears. Everything still works by touch if either is missing.
 export class Voice {
   // extra goes along when the microphone opens, so that the server knows which physio session this is.
-  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.saying = ''; this.until = 0; this.turns = false; }
+  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.turns = false; }
   async open() { this.ctx ??= new AudioContext(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
+  // Josh's line in the user's language. If the translation can't be had, English is better than nothing.
+  words(id) {
+    if (!this.lines.has(id)) this.lines.set(id, fetch(`/api/line?line=${id}&lang=${this.lang}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(() => { this.lines.delete(id); return LINES[id].en; }));
+    return this.lines.get(id);
+  }
   load(id, headers) {
+    if (LINES[id] && !LINES[id][this.lang]) this.words(id);
     if (!this.clips.has(id)) {
       const p = fetch(id.startsWith('/') ? id : `/api/say?line=${id}&lang=${this.lang}`, { headers }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
       p.catch(() => this.clips.delete(id)); this.clips.set(id, p);
@@ -15,8 +22,9 @@ export class Voice {
   }
   // own is for a physio's words, which are not in LINES: { text, headers }, with id as the address of the audio.
   async say(id, own) {
-    const text = own?.text ?? LINES[id][this.lang]; this.on.caption(text);
-    const turn = this.turn = Symbol();
+    const turn = this.turn = Symbol(), text = own?.text ?? LINES[id][this.lang] ?? await this.words(id);
+    if (this.turn !== turn) return;
+    this.on.caption(text);
     try { const clip = await this.load(id, own?.headers); if (this.turn === turn) await this.play(clip, text); }
     catch { if (this.turn === turn) await new Promise(r => setTimeout(r, 1500)); } // no audio: leave time to read the caption
   }
@@ -37,7 +45,7 @@ export class Voice {
     o.frequency.value = high ? 880 : 520; g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
     o.connect(g).connect(this.ctx.destination); o.start(); o.stop(t + 0.2);
   }
-  // While Josh is speaking in a conversation he sends silence, or he would answer his own voice.
+  // While Josh is speaking in a conversation, or in a language that is heard as English, he sends silence, or he would answer his own voice.
   talking() { return performance.now() < this.until - 600; }
   hush() { this.turn = null; this.until = 0; this.src?.stop(); this.src = null; }
   // The speaker can leak into the microphone, so Josh ignores his own words.
@@ -57,7 +65,7 @@ export class Voice {
       ws.onopen = () => {
         this.send({ t: 'hello', lang: this.lang, mode, ...this.extra() });
         const src = this.ctx.createMediaStreamSource(stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
-        this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send(this.turns && this.talking() ? new ArrayBuffer(e.data.byteLength) : e.data); };
+        this.node.port.onmessage = e => { if (ws.readyState === 1) ws.send((this.turns || translated(this.lang)) && this.talking() ? new ArrayBuffer(e.data.byteLength) : e.data); };
         src.connect(this.node); this.on.ears(true);
       };
       ws.onmessage = e => {

@@ -1,6 +1,7 @@
 import { Session, streakOf, dayKey } from './workout.js';
 import { DAYS, WEEKDAYS, cleanWeek, dayFor, minutes, pastDates, routine } from './routines.js';
 import { MOVE_NAMES } from './lines.js';
+import { LANGS, cleanLang } from './langs.js';
 import { mountFigure } from './figure.js';
 import { Voice } from './voice.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
@@ -11,7 +12,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('josh.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('josh.' + k, JSON.stringify(v)); } catch {} }
 };
-let lang = store.get('lang', 'hi'), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
+let lang = cleanLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
 const homeFig = mountFigure($('homeFig')); homeFig.set('plank');
 const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 
@@ -39,9 +40,10 @@ function home() {
     i.className = (days.includes(k) ? 'on ' : dayFor(week, d) === 'rest' ? 'off ' : '') + (k === dayKey() ? 'today' : '');
     box.append(i, name); d.setDate(d.getDate() + 1); return box;
   }));
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  $('lang').value = lang;
 }
 
+$('lang').append(...Object.entries(LANGS).map(([id, [, name]]) => { const o = new Option(name, id); o.lang = id === 'od' ? 'or' : id; return o; }));
 $('weekDays').append(...WEEKDAYS.map((name, i) => {
   const label = document.createElement('label'), select = document.createElement('select');
   label.className = 'time'; label.append(name, select);
@@ -244,7 +246,7 @@ $('callNow').onclick = ring; $('talk').onclick = () => { show('ring'); ears('');
 $('yes').onclick = () => answerWith('accept'); $('short').onclick = () => answerWith('short'); $('no').onclick = () => answerWith('decline');
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');
 $('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = home;
-for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { lang = b.dataset.lang; store.set('lang', lang); home(); };
+$('lang').onchange = () => { lang = $('lang').value; store.set('lang', lang); home(); };
 $('callTime').value = store.get('time', '19:00'); $('callTime').onchange = e => { if (e.target.value) store.set('time', e.target.value); };
 
 // Josh rings at the chosen time while the app is open, once a day, unless today is already done.

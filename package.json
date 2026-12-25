@@ -5,9 +5,9 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "start": "node server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test test/*.test.js",
-    "test:browser": "node test/app.browser.js && node test/plan.browser.js && node test/walk.browser.js",
+    "test:browser": "node test/app.browser.js && node test/plan.browser.js && node test/walk.browser.js && node test/lang.browser.js",
     "test:voice": "node tools/voice-check.js"
   },
   "dependencies": { "https-proxy-agent": "^7.0.6", "ws": "^8.18.0" },

@@ -12,7 +12,9 @@ const store = {
 // The key sits after the # so that it is never sent as part of an address.
 if (location.hash.length > 1) store.set('plan', location.hash.slice(1));
 const key = store.get('plan', '');
-let lang = store.get('lang', 'hi'), plan, run, voice, timer, wake, shown = '', turn = 0, lastLeft = null;
+// A physio's plan stays in Hindi or English: nobody has checked machine translations of it.
+const planLang = l => l === 'hi' ? 'hi' : 'en';
+let lang = planLang(store.get('lang', 'hi')), plan, run, voice, timer, wake, shown = '', turn = 0, lastLeft = null;
 const fig = mountFigure($('workFig'));
 
 function show(id) { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; scrollTo(0, 0); }

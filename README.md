@@ -23,6 +23,12 @@ Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it
 
 **Josh is not a counsellor.** If someone mentions self-harm he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
 
+## Languages
+
+Josh speaks 11 languages. Hindi and English lines are written by hand in `public/lines.js`. Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu are translated from the English by Sarvam Translate, one line at a time as it's needed, and kept in `data/words` so each is paid for once. **A native speaker should check each one.** To correct a line, edit its file there and delete the matching audio in `data/voice`.
+
+In those nine, Saaras turns speech into English first, so spoken commands and the self-harm check work the same way. Buttons and screen text are in English. Physio plans stay in Hindi or English, because nobody has checked translations of them.
+
 ## Physio plans
 
 1. The physio opens http://localhost:3000/physio.html and creates a private page.
@@ -39,7 +45,7 @@ Josh follows the plan and has no way to add an exercise. Saying "it hurts" or "d
 Needs Node 22 or later and a [Sarvam](https://indus.sarvam.ai/key-management) API key.
 
     npm install
-    SARVAM_API_KEY=your-key npm start
+    npm start   # reads SARVAM_API_KEY from a file named .env
 
 Open http://localhost:3000. Add `?demo` for a one-minute workout. Without a key the app still runs with buttons and captions, but no voice. On a phone the microphone needs an https address.
 
@@ -49,6 +55,7 @@ Open http://localhost:3000. Add `?demo` for a one-minute workout. Without a key 
 | --- | --- |
 | Saaras v4, realtime | Hears commands during calls and workouts |
 | Bulbul v4 Flash | Josh's voice |
+| Sarvam Translate v1 | Puts Josh's lines and the workout instructions into nine more languages |
 | Sarvam 105B | Answers questions that start with "Josh", and talks with you on bad days and walks |
 
 ## Privacy

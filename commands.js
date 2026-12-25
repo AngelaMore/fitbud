@@ -13,7 +13,7 @@ const GROUPS = [
   ['easier', ['easier', 'easy', 'tired', 'too hard', "can't do", 'थक', 'थक गया', 'थक गई', 'आसान', 'मुश्किल', 'thak', 'thak gaya', 'thak gayi', 'aasan', 'mushkil', 'नहीं हो रहा', 'nahi ho raha']],
   ['pause', ['pause', 'stop', 'wait', 'hold on', 'पॉज', 'स्टॉप', 'रुको', 'रुक जाओ', 'रोको', 'रोक दो', 'ruko', 'ruk jao', 'roko', 'rok do']],
   ['next', ['next', 'नेक्स्ट', 'अगला', 'आगे', 'agla', 'aage', ...SKIP]],
-  ['resume', ['resume', 'start', 'continue', 'go', 'स्टार्ट', 'शुरू', 'शुरू करो', 'चलो', 'चालू', 'shuru', 'chalo', 'chalu']]
+  ['resume', ['resume', 'start', 'begin', 'continue', 'go', 'स्टार्ट', 'शुरू', 'शुरू करो', 'चलो', 'चालू', 'shuru', 'chalo', 'chalu']]
 ];
 const COACH = /^(?:hey |hi |हे )?(?:coach|josh|कोच|जोश)\s+(.+)/;
 

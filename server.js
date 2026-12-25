@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
+import { cleanLang } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
@@ -12,7 +13,7 @@ import { Plans } from './plans.js';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
-const CACHE = path.join(DATA, 'voice');
+const CACHE = path.join(DATA, 'voice'), WORDS = path.join(DATA, 'words');
 const plans = await new Plans(path.join(DATA, 'plans.json')).load();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()' };
@@ -77,11 +78,13 @@ const server = http.createServer(async (req, res) => {
     if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res);
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled() }), { 'cache-control': 'no-store' });
-    if (url.pathname === '/api/say') {
-      const id = url.searchParams.get('line'), lang = url.searchParams.get('lang') === 'en' ? 'en' : 'hi';
+    if (url.pathname === '/api/say' || url.pathname === '/api/line') {
+      const id = url.searchParams.get('line'), lang = cleanLang(url.searchParams.get('lang'));
       if (!Object.hasOwn(LINES, id ?? '')) return send(404, 'text/plain', 'No such line');
       if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
-      return send(200, 'audio/mpeg', await sarvam.speakCached(LINES[id][lang], lang, CACHE), { 'cache-control': 'public, max-age=3600' });
+      const text = await sarvam.lineIn(LINES[id], lang, WORDS), keep = { 'cache-control': 'public, max-age=3600' };
+      if (url.pathname === '/api/line') return send(200, 'text/plain; charset=utf-8', text, keep);
+      return send(200, 'audio/mpeg', await sarvam.speakCached(text, lang, CACHE), keep);
     }
     const file = path.normalize(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
     if (!file.startsWith(PUBLIC + path.sep)) return send(404, 'text/plain', 'Not found');
@@ -131,7 +134,7 @@ wss.on('connection', ws => {
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0 };
     if (m.t === 'hello' && !ear) {
-      lang = m.lang === 'en' ? 'en' : 'hi'; mode = modeOf(m.mode); if (talking()) talk.setMode(mode);
+      lang = cleanLang(m.lang); mode = modeOf(m.mode); if (talking()) talk.setMode(mode);
       ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
     }
   });
