@@ -3,6 +3,7 @@ export const ABS = { warm: ['march', 'sidebends'], moves: ['deadbug', 'crunches'
 
 // kind: 'full' (the whole day), 'short' (3:00) or 'demo' (about a minute, for showing the app)
 export function buildSteps(kind = 'full', day = ABS) {
+  if (day.sets) { if (kind === 'full') return bySets(day); day = { ...day, warm: [day.moves[0]], moves: day.moves.slice(1, -1), cool: [day.moves.at(-1)] }; }
   const steps = [];
   const add = (move, secs, round, n) => steps.push({ move, secs, round, n });
   const t = { full: day, short: { rounds: 1, work: 25, rest: 5 }, demo: { rounds: 1, work: 8, rest: 4 } }[kind];
@@ -11,6 +12,12 @@ export function buildSteps(kind = 'full', day = ABS) {
     (kind === 'full' ? day.moves : day.moves.slice(0, 5)).forEach((move, i) => { add(move, t.work, round, i + 1); add('rest', t.rest, round, i + 1); });
   if (kind === 'full') for (const m of day.cool) add(m, 30); else add(day.cool.at(-1), kind === 'short' ? 10 : 5);
   return steps;
+}
+
+// A goal's workout does all the sets of one exercise before the next. The last rest is given to the last stretch.
+function bySets({ moves, sets, work, rest }) {
+  const steps = moves.flatMap((move, i) => Array.from({ length: sets }, (_, s) => ['work', 'rest'].map(k => ({ move: k === 'rest' ? 'rest' : move, secs: k === 'rest' ? rest : work, round: 1, n: i + 1, set: s + 1, sets }))).flat());
+  steps.pop(); steps.at(-1).secs += rest; return steps;
 }
 
 // Works from the clock rather than counting ticks, so a phone that slows down in the background still ends on time.
@@ -32,7 +39,8 @@ export class Session {
   resume() { if (this.paused === null) return false; this.at += this.clock() - this.paused; this.paused = null; return true; }
   next() {
     const p = this.pos(); if (this.paused !== null || p.countIn || p.done) return false;
-    let i = p.idx + 1; while (this.steps[i]?.move === 'rest') i++;
+    const here = this.steps[p.idx];
+    let i = p.idx + 1; while (this.steps[i]?.move === 'rest' || here.set && here.move !== 'rest' && this.steps[i]?.n === here.n) i++; // skipping an exercise skips all its sets
     if (i >= this.steps.length) return false;
     this.idx = i; this.at = this.clock(); return true;
   }

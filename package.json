@@ -7,9 +7,9 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test test/*.test.js",
-    "test:browser": "node test/app.browser.js && node test/plan.browser.js && node test/walk.browser.js && node test/lang.browser.js && node test/cardio.browser.js && node test/line.browser.js",
+    "test:browser": "node test/app.browser.js && node test/plan.browser.js && node test/walk.browser.js && node test/lang.browser.js && node test/cardio.browser.js && node test/line.browser.js && node test/fit.browser.js && node test/josh.browser.js && node test/start.browser.js && node test/access.browser.js",
     "test:voice": "node tools/voice-check.js"
   },
-  "dependencies": { "https-proxy-agent": "^7.0.6", "ws": "^8.18.0" },
+  "dependencies": { "@vercel/functions": "^4.0.8", "https-proxy-agent": "^7.0.6", "ws": "^8.18.0" },
   "devDependencies": { "playwright-core": "^1.50.0" }
 }

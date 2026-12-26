@@ -37,6 +37,10 @@ export async function launch(port, { voice = true } = {}) {
   const app = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: port, SARVAM_API_KEY: voice ? 'test-only' : '', SARVAM_BASE: `http://localhost:${port + 1}`, DATA_DIR: dir }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => app.stdout.once('data', r));
   t.browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`] });
+  // Someone who has met Josh and passed the camera check, unless a test says otherwise. first: true keeps the first-time screens.
+  const make = t.browser.newContext.bind(t.browser);
+  t.browser.newContext = async ({ first, ...o } = {}) => { const c = await make(o); if (!first) await c.addInitScript(() => { localStorage['josh.met'] ??= 'true'; localStorage['josh.cam'] ??= '"off"'; }); return c; };
+  t.browser.newPage = async o => (await t.browser.newContext(o)).newPage();
   t.say = text => t.ear.send(JSON.stringify({ event: 'transcript.final', text }));
   t.until = (page, id, re) => page.waitForFunction(([i, r]) => new RegExp(r, 'i').test(document.getElementById(i).textContent), [id, re], { timeout: 8000 });
   t.close = async () => { await t.browser.close(); app.kill(); fake.close(); fake.closeAllConnections(); setTimeout(() => process.exit(), 300); };

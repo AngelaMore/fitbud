@@ -1,0 +1,83 @@
+/* The first pages: opening, log in, about you, your goal, your ten exercises. And the pieces of the home screen. */
+#hi .stage{min-height:200px;margin:0}#hi .josh{height:min(94%,440px);animation:climb .7s cubic-bezier(.2,.9,.3,1) backwards}
+#hi .stage::after,.lit::after{content:"";position:absolute;inset:auto 0 0;height:64px;background:linear-gradient(transparent,var(--bg))}
+.open{position:relative;padding:4px 24px var(--low);text-align:center;background:var(--bg)}
+.logo{font-size:min(92px,22vw);line-height:1;color:var(--blue);text-shadow:0 0 44px #2f8dff99}.logo span{color:var(--text)}
+.open .big{margin:4px 0 24px;font-size:21px;font-weight:600;color:var(--soft)}
+.open>*{animation:lift .5s cubic-bezier(.2,.9,.3,1) .25s backwards}
+@keyframes lift{from{transform:translateY(20px);opacity:0}}
+@keyframes climb{from{transform:translateY(60%);opacity:0}}
+
+.steps{position:relative;z-index:1;margin:max(18px,env(safe-area-inset-top)) 24px 0}.steps i{height:8px}
+.fill{display:grid;gap:12px}.fill .asks .ask{min-width:0}.panel h2.caption{min-height:0}
+.joined{display:flex;background:var(--raise);border:2px solid var(--edge);border-radius:16px}.joined input{flex:1;min-width:0;border:0;min-height:48px;background:none}
+.joined :is(select,button){flex:none;width:auto;min-height:48px;padding:0 12px;background:none;border:0;border-left:2px solid var(--edge);border-radius:0 14px 14px 0;font-size:17px;font-weight:700}
+.joined select option{background:var(--raise);color:var(--text)}
+.joined #height:has(~#inches:not([hidden])),.joined #inches{padding-right:0}
+.ask input[aria-invalid],.joined:has([aria-invalid]){border-color:var(--coral)}.joined input[aria-invalid]{border:0}
+.wrong{display:flex;gap:8px;font-weight:700;line-height:1.25;color:var(--coral)}.wrong:empty{display:none}
+.wrong::before{content:"!";flex:none;width:22px;height:22px;border-radius:50%;background:var(--coral);color:var(--on);font-weight:800;line-height:23px;text-align:center}
+[aria-busy=true]{opacity:.75}
+#login header{padding:14px 24px 0}#login .name{padding-top:14px}
+:is(#login,#about,#goal,#moves) .name h1{font-size:44px;line-height:1}#goal .name h1{font-size:min(40px,10vw)}#login .josh{height:min(100% - 176px,300px)}.panel .pair button.text{padding-inline:4px}
+:is(#login,#about,#moves) .name .big{font-size:20px;margin-top:6px;font-weight:600;color:var(--soft)}
+#about .huge{font-size:min(190px,24dvh,calc(330px/(.56*var(--d,1))));margin-top:12px}
+#about.result .josh{height:min(100% - 24dvh - 90px,300px)}
+#bandText{font-size:18px}
+.scale{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-top:18px;font-size:14px;font-weight:700}
+.scale i{height:14px;border-radius:7px;background:#41526e}.scale i:nth-child(2){background:var(--blue)}
+.scale b{position:absolute;top:0;left:calc(var(--at)*100%);width:22px;height:22px;margin-left:-11px;background:var(--text);clip-path:polygon(0 0,100% 0,50% 72%)}
+.scale span{justify-self:end;translate:calc(50% + 2px) 0}
+
+#goal .sheet{flex:none}#goal .stage{min-height:240px}
+.goalword{font-size:19px;line-height:1.25;font-weight:700;min-height:48px;display:grid;align-content:center}
+.goals{display:grid;gap:10px}
+.goals label{position:relative;display:flex;align-items:center;gap:14px;min-height:88px;padding:8px 14px 8px 18px;border:2px solid var(--edge);border-radius:26px;background:var(--card);line-height:1.2;color:var(--soft);cursor:pointer;transition:border-color .15s,background-color .15s}
+.goals label>span{flex:1}.goals input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.goals label::before{content:"";box-sizing:border-box;flex:none;width:26px;height:26px;border-radius:50%;border:3px solid var(--edge)}
+.goals b{display:block;font-size:22px;font-weight:800;color:var(--text)}.goals svg{flex:none;width:88px;height:64px}
+.goals label:has(:checked){border-color:var(--blue);background:#0d2444;box-shadow:0 0 30px #2f8dff40}.goals label:has(:checked)::before{border:8px solid var(--blue);background:var(--on)}
+.goals label:has(:focus-visible){outline:3px solid #fff;outline-offset:3px}
+
+#moves .stage{flex:none;height:min(340px,42dvh);min-height:0;display:flex;flex-direction:column;padding-bottom:44px}#moves .figure{flex:1 1 0;min-height:0;margin-top:8px}
+#moves .goalword{min-height:0}
+.ten{list-style:none;counter-reset:ten;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.ten li{counter-increment:ten;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border:1px solid var(--faint);border-radius:24px;font-size:16px;line-height:1.25;color:var(--soft)}
+.ten li::before{content:counter(ten);flex:none;width:1.25em;font-size:26px;font-weight:800;color:var(--blue);text-align:center}
+.ten svg{flex:none;width:76px;height:58px}.ten b{display:block;font-size:19px;color:var(--text)}
+.dock{position:sticky;z-index:2;bottom:0;margin:0 -24px calc(var(--low)*-1);padding:12px 24px max(20px,env(safe-area-inset-bottom));background:var(--bg)}.dock button{width:100%}
+/* What has the focus is never hidden behind the button that stays at the bottom. */
+#moves :focus-visible{scroll-margin-bottom:120px}
+
+/* Home */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:14px 4px;background:var(--card);border:1px solid var(--faint);border-radius:24px;text-align:center}
+.stats div{display:flex;flex-direction:column-reverse;padding:0 4px}.stats div+div{border-left:1px solid var(--faint)}
+.stats dt{font-size:14px;font-weight:600;color:var(--soft)}.stats dd{margin:0;font-size:32px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.tip{padding:14px 18px;border-radius:24px;background:linear-gradient(90deg,#0f3a75,var(--card));font-weight:700;line-height:1.25}
+.more{font-size:24px;margin-top:4px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{font-size:16px;line-height:1.2;justify-content:flex-start;padding-top:16px;color:var(--soft)}.card b{line-height:1.1;color:var(--text)}
+.month{padding:12px}.month h2{font-size:21px;color:var(--blue)}
+.month table{width:100%;margin-top:6px;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}.month th{padding:4px 0;font-size:14px;font-weight:600;color:var(--soft)}.month td{padding:3px 0}
+.month td>span:first-child{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;font-weight:600}
+.month .on{background:var(--blue);color:var(--on);font-weight:800!important}.month .today:not(.on){box-shadow:inset 0 0 0 3px var(--blue)}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button.round{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--raise);border:2px solid var(--edge)}
+button.round::before{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 0 3px 3px;transform:translateX(2px) rotate(45deg)}#monthOn::before{transform:translateX(-2px) rotate(225deg)}
+
+@media(max-height:720px) and (orientation:portrait){:is(#login,#about,#goal) .stage{min-height:200px}:is(#login,#about,#goal,#moves) .name h1{font-size:36px}:is(#login,#about,#moves) .name .big{font-size:18px}#goal .stage{min-height:116px}#goal .josh{display:none}
+#login .name{padding-top:4px}.fill{gap:8px}.goals label{min-height:70px;padding-block:4px}.goals svg{height:52px}.goalword{font-size:17px}.open .big{margin-bottom:16px}}
+@media(max-height:600px) and (orientation:portrait){#login .stage{min-height:112px}#about .stage{min-height:150px}#goal .stage{min-height:92px}:is(#login,#about,#goal) .josh{display:none}:is(#login,#about,#goal) .name{padding-top:8px}#login .name{display:none}#login header select{min-height:44px}#about .huge{font-size:104px}#about.result .stage{min-height:200px}#goal .name h1{font-size:30px}
+#login .panel{gap:8px;padding-top:14px}.fill .ask>:is(input,select),.joined>*{min-height:44px!important}.goals b{font-size:19px}.goals label{min-height:62px;font-size:15px;gap:10px}.goalword{font-size:16px;min-height:40px}#goal .sheet{gap:8px;padding-top:14px}}
+@media(min-width:600px){.steps{margin-inline:var(--side)}.open,#login header{padding-inline:var(--side)}#moves .stage{height:min(420px,42dvh)}.dock{margin-inline:0;padding-inline:0}.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:560px) and (orientation:landscape){
+.steps{margin:max(18px,env(safe-area-inset-top)) calc(var(--side) + 40px) 0 max(var(--side),env(safe-area-inset-left))}
+#login header{padding:clamp(6px,2dvh,18px) calc(var(--side) + 40px) 0 max(var(--side),env(safe-area-inset-left))}
+#login .name{padding-top:clamp(6px,2dvh,24px)}:is(#login,#about,#goal,#moves) .name h1{font-size:clamp(30px,min(9dvh,13cqw),84px)}:is(#login,#about,#moves) .name .big{font-size:clamp(17px,3.6dvh,34px)}
+:is(#login,#goal) .josh{height:48dvh}#about .josh{height:52dvh}#about .huge{font-size:min(34dvh,calc(74cqw/(.56*var(--d,1))))}#about.result .josh{height:36dvh}
+.panel h2.caption{margin-block:0}:is(#login,#about) .panel{justify-content:center}
+#hi .stage{margin-right:0}#hi .josh{height:min(84dvh,90cqw)}.open{display:flex;flex-direction:column;justify-content:center;background:none;padding:16px max(var(--side),calc((100% - 460px)/2))}.logo{font-size:min(9vw,26dvh,130px)}.open .big{font-size:clamp(18px,3.6dvh,32px)}
+#goal .name h1{font-size:min(9dvh,10.5cqw)}#goal .sheet{flex:initial}#goal .stage{min-height:0}#moves .stage{height:var(--full);padding-bottom:0}#moves .figure{margin:0;padding:0 calc(var(--side) + 40px) 4dvh var(--side)}
+#moves .sheet,#home .sheet{justify-content:flex-start}.dock{margin:0 0 calc(clamp(18px,6dvh,72px)*-1);padding-inline:0}.grid{grid-template-columns:1fr 1fr}}
+@media(min-width:560px) and (max-height:480px) and (orientation:landscape){.steps{margin-top:12px}.fill{gap:8px}.fill .ask>:is(input,select),.joined>*{min-height:44px!important}:is(#login,#about) .panel .main{min-height:48px}.goals{gap:6px}.goals label{min-height:52px;padding-block:2px}.goals svg{display:none}.goals label{gap:10px;font-size:14px}.goalword{font-size:15px;min-height:0}.goals b{font-size:18px}#goal .sheet{gap:8px;padding-block:12px}#goalForm button.main{min-height:48px}#goalForm .stack{gap:2px}.open .stack{gap:6px}.open button{min-height:46px!important}.open .big{margin-bottom:10px}}
+@media(min-width:560px) and (max-width:700px) and (max-height:400px) and (orientation:landscape){.goals label{min-height:44px}.goals label>span{font-size:0}#goal .sheet{gap:6px;padding-block:8px}.ten svg{display:none}.card{padding-inline:10px}.card b{font-size:17px}}
+@media(max-width:340px){#week i{width:34px;height:34px}.goals svg,.ten svg{width:64px;height:48px}.goals b{font-size:18px!important}.goals label{padding-inline:12px 8px}.stats dt{font-size:13px}.month td>span:first-child{width:32px;height:32px}}

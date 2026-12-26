@@ -23,9 +23,9 @@ try {
   step = 'next'; await wait(1600); said('next'); await until('move', '^Dead bug');
   step = 'what is next'; await wait(1500); said("what's next"); await until('caption', 'क्रंचेस'); assert.match(await text('move'), /^Dead bug/);
   step = 'easier'; await wait(1500); said('मैं थक गया'); await until('caption', 'सिर्फ़ पैर');
-  step = 'pause'; await wait(1500); said('रुको'); await until('pause', 'Start again');
+  step = 'pause'; await wait(1500); said('रुको'); await until('pause', 'Resume');
   const c = await text('count'); await wait(1600); assert.equal(await text('count'), c, 'clock moved while paused');
-  step = 'chatter'; said('one two three'); await wait(300); assert.match(await text('pause'), /Start again/i);
+  step = 'chatter'; said('one two three'); await wait(300); assert.match(await text('pause'), /Resume/i);
   step = 'resume'; await wait(800); said('शुरू करो'); await until('pause', '^Pause');
   step = 'ask'; await wait(1500); said('Josh how many are left'); await until('caption', 'Four moves left');
   await page.screenshot({ path: shots + '/4-work.png' });

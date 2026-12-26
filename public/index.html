@@ -5,16 +5,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FitBud, with coach Josh</title>
 <meta name="description" content="A workout coach you can talk to. A different workout each day, 20 minutes at most, no equipment.">
-<meta name="theme-color" content="#d9361f">
+<meta name="theme-color" content="#07090e">
 <link rel="icon" href="/icon.svg">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/talk.css">
+<link rel="stylesheet" href="/start.css">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><b><span>Fit</span></b><b><span>Bud</span></b></div>
 <main>
+<section id="hi" class="red" hidden>
+  <div class="stage"><svg class="josh" data-josh="cheer" viewBox="-30 0 360 300"></svg></div>
+  <div class="open">
+    <h1 class="logo">Fit<span>Bud</span></h1>
+    <p class="big">Josh calls. You move.<br>Your streak grows.</p>
+    <div class="stack"><button class="main" id="hiGo">Get started</button><button class="line" id="hiLogin">Log in</button><button class="text" id="hiGuest">Try without an account</button></div>
+  </div>
+</section>
+
+<section id="login" class="red" hidden>
+  <div class="stage">
+    <header><b class="brand">FitBud</b><select id="meetLang" aria-label="Josh speaks"></select></header>
+    <div class="track steps" role="img" aria-label="Step 1 of 3"><i style="--p:1"></i><i style="--p:0"></i><i style="--p:0"></i></div>
+    <div class="name"><h1>Hi, I'm Josh</h1><p class="big">Your coach for 20 minutes a day</p></div>
+    <svg class="josh" data-josh="wave" viewBox="-30 0 360 300"></svg>
+  </div>
+  <form class="panel" id="loginForm" novalidate>
+    <h2 class="caption" id="loginTitle"></h2>
+    <div class="fill">
+      <label class="ask">Email<input id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" aria-describedby="loginError"></label>
+      <div class="ask"><label for="password" id="passwordLabel">Password</label><span class="joined"><input id="password" type="password" maxlength="200" aria-describedby="loginError"><button type="button" id="peek" aria-label="Show password" aria-pressed="false">Show</button></span></div>
+      <p class="wrong" id="loginError" role="alert"></p>
+    </div>
+    <div class="stack"><button class="main" id="loginGo"></button><div class="pair"><button type="button" class="text" id="loginSwap"></button><button type="button" class="text" id="loginBack">Go back</button></div></div>
+    <p class="small">Your account keeps your email, name, streak and plan, so you can log in on another phone.</p>
+  </form>
+</section>
+
+<section id="about" class="pink" hidden>
+  <div class="stage">
+    <div class="track steps" role="img" aria-label="Step 2 of 3"><i style="--p:1"></i><i style="--p:1"></i><i style="--p:0"></i></div>
+    <div class="name"><h1 id="aboutTitle">About you</h1><p class="big" id="aboutHint">So Josh can pick the right start</p><div class="huge" id="bmi" hidden></div></div>
+    <svg class="josh" data-josh="smile" viewBox="-40 0 380 300"></svg>
+  </div>
+  <form class="panel" id="aboutForm" novalidate>
+    <div class="fill" id="aboutAsk">
+      <div class="asks"><label class="ask">Name<input id="meetName" autocomplete="given-name" maxlength="24"></label>
+      <label class="ask">Age<input id="age" inputmode="numeric" maxlength="3" aria-describedby="aboutError"></label></div>
+      <div class="asks"><div class="ask"><label for="height" id="heightLabel">Height</label><span class="joined"><input id="height" inputmode="decimal" maxlength="5" aria-describedby="aboutError"><input id="inches" inputmode="decimal" maxlength="4" aria-label="Height, inches" hidden><select id="unit" aria-label="Height in"><option value="cm">cm</option><option value="ft">ft, in</option></select></span></div>
+      <label class="ask">Weight, kg<input id="weight" inputmode="decimal" maxlength="5" aria-describedby="aboutError"></label></div>
+      <p class="wrong" id="aboutError" role="alert"></p>
+    </div>
+    <div class="fill" id="aboutSay" aria-live="polite" hidden>
+      <h2 class="caption" id="bandTitle"></h2>
+      <div class="scale" id="scale" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><span>18.5</span><span>23</span><span>25</span></div>
+      <p id="bandText"></p>
+    </div>
+    <div class="stack"><button class="main" id="aboutGo">Work out my BMI</button><button type="button" class="text" id="aboutSkip">Skip this</button></div>
+    <p class="small" id="aboutSmall"></p>
+  </form>
+</section>
+
+<section id="goal" class="yellow" hidden>
+  <div class="stage">
+    <div class="track steps" role="img" aria-label="Step 3 of 3"><i style="--p:1"></i><i style="--p:1"></i><i style="--p:1"></i></div>
+    <div class="name"><h1>What's your goal?</h1></div>
+    <svg class="josh" data-josh="talk" viewBox="-40 0 380 300"></svg>
+  </div>
+  <form class="sheet" id="goalForm">
+    <p class="goalword" id="goalWord" aria-live="polite"></p>
+    <div class="goals" id="goals" role="radiogroup" aria-label="Your goal"></div>
+    <div class="stack"><button class="main" id="goalGo">Show my 10 exercises</button><button type="button" class="text" id="goalSkip">Decide later</button></div>
+  </form>
+</section>
+
+<section id="moves" class="yellow" hidden>
+  <div class="stage">
+    <div class="name"><h1 id="movesTitle"></h1><p class="big">10 exercises, 20 minutes</p></div>
+    <svg class="figure" id="movesFig" aria-hidden="true"></svg>
+  </div>
+  <div class="sheet">
+    <p class="goalword" id="movesNote"></p>
+    <p>Do each one twice, 45 seconds at a time, with 15 seconds of rest.</p>
+    <ol class="ten" id="ten"></ol>
+    <p class="small">Stop if anything hurts. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
+    <div class="pair"><button class="text" id="movesGoal">Change my goal</button><button class="text" id="movesHome">Go home</button></div>
+    <div class="dock"><button class="main" id="movesGo">Start with Josh, 20 min</button></div>
+  </div>
+</section>
+
+<section id="cam" class="pink" hidden>
+  <div class="stage">
+    <div class="name"><h1>Camera check</h1><p class="big" id="camHint">Prop your phone up and step back</p></div>
+    <svg class="josh" data-josh="smile" viewBox="-40 0 380 300"></svg>
+    <video id="camView" class="mirror" playsinline muted autoplay hidden aria-label="You, as in a mirror"></video>
+  </div>
+  <div class="panel">
+    <p class="caption" id="camCaption" aria-live="polite"></p>
+    <div class="stack"><button class="main" id="camGo">Turn on the camera</button><button class="line" id="camSkip">Start without the camera</button></div>
+    <p class="small">The camera is a mirror, so that you can check your own form. The picture never leaves this device, and Josh can't see it: he can hear you.</p>
+  </div>
+</section>
+
 <section id="home" class="red">
   <div class="hero">
     <header><b class="brand">FitBud</b><select id="lang" aria-label="Josh speaks"></select></header>
@@ -23,20 +118,35 @@
   </div>
   <div class="sheet">
     <div id="week" role="group" aria-label="This week"></div>
-    <div class="today"><div><h2 id="todayTitle"></h2><p id="todayText"></p></div><div class="ringed" id="weekRing" role="img"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36"/><circle class="fill" cx="42" cy="42" r="36" pathLength="1"/></svg><b></b><span>this week</span></div></div>
+    <dl class="stats"><div><dt>This week</dt><dd id="statWeek"></dd></div><div><dt>Best streak</dt><dd id="statBest"></dd></div><div><dt>Days done</dt><dd id="statDays"></dd></div></dl>
+    <div class="today"><div><p class="ready" id="ready"></p><h2 id="todayTitle"></h2><p id="todayText"></p></div></div>
     <div class="stack">
       <button class="main" id="goFull">Start</button>
       <button class="line" id="goShort">Only have 3 minutes</button>
       <a class="button line" id="planLink" href="/plan.html" hidden>Open your physio's plan</a>
     </div>
-    <div class="pair tall"><button class="card" id="badDay"><b>Bad day?</b> Tell Josh</button><button class="card" id="goWalk"><b>Walk</b> with Josh, 15 min</button></div>
+    <p class="tip" id="tip"></p>
+    <h2 class="more">More with Josh</h2>
+    <div class="grid">
+      <button class="card" id="goMoves"><b id="goMovesTitle"></b><span id="goMovesText"></span></button>
+      <button class="card" id="talk"><b>Talk to Josh</b> Start by voice</button>
+      <button class="card" id="callNow"><b>Get a call</b> Josh rings you now</button>
+      <button class="card" id="goWalk"><b>Walk</b> with Josh, 15 min</button>
+      <button class="card" id="badDay"><b>Bad day?</b> Tell Josh</button>
+      <button class="card" id="camCheck"><b>Camera check</b> See your own form</button>
+    </div>
+    <div class="white month">
+      <div class="row"><button class="round" id="monthBack" aria-label="Month before"></button><h2 id="monthName" aria-live="polite"></h2><button class="round" id="monthOn" aria-label="Month after"></button></div>
+      <table aria-labelledby="monthName"><thead><tr id="monthDays"></tr></thead><tbody id="monthBody"></tbody></table>
+    </div>
     <div class="white">
       <label class="time">Josh calls you at <input type="time" id="callTime"></label>
-      <div class="links"><button class="text" id="callNow">Get a call from Josh now</button><button class="text" id="talk">Start by voice</button></div>
+      <label class="time">Josh calls me <input id="myName" autocomplete="given-name" maxlength="24" placeholder="Your name"></label>
+      <div class="links"><button class="text" id="myBody">My BMI</button><button class="text" id="inOut"></button></div>
     </div>
     <details class="white" id="myWeek"><summary>Change my week</summary><div class="pills" id="dayPills" role="radiogroup" aria-label="Which day"></div><div class="plans" id="dayPlans" role="radiogroup" aria-label="Workout for that day"></div></details>
-    <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
-    <p class="small"><a href="/physio.html">I'm a physiotherapist</a></p>
+    <a class="button card" href="/physio.html"><b>Physio plans</b> For physiotherapists: build a plan and follow it live</a>
+    <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If Sarvam can't be reached during a workout, your browser listens and speaks instead, and it may send your voice to its maker, such as Google or Apple. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
   </div>
 </section>
 
@@ -96,15 +206,19 @@
 
 <section id="work" class="yellow" hidden>
   <div class="move">
-    <div class="row"><span><b id="round"></b><b id="moveNo"></b></span><button class="end" id="quit">End workout</button></div>
+    <div class="row"><span><b id="round"></b><b id="moveNo"></b></span><span class="ends"><button class="mic" id="mic" aria-pressed="true" aria-label="Talk to Josh" title="Talk to Josh"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor" stroke="none"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/><path class="slash" d="M4 3l16 18"/></svg></button><button class="end" id="quit">End workout</button></span></div>
     <div class="track" id="bars" aria-hidden="true"></div>
     <div class="num" id="count" role="timer">0</div>
     <h1 id="move"></h1>
     <svg class="figure" id="workFig" role="img" aria-label="How to do this move"></svg>
+    <video id="mirror" class="mirror" playsinline muted autoplay hidden aria-label="You, as in a mirror"></video>
   </div>
   <div class="panel">
-    <p class="caption" id="caption" aria-live="polite"></p>
-    <p class="ears"><span id="ears"></span></p>
+    <div class="with">
+      <div class="face" id="face" data-state="idle"><svg viewBox="62 2 176 204"></svg></div>
+      <div class="said"><p class="caption" id="caption" aria-live="polite"></p><p class="caption" id="sub" aria-hidden="true" hidden></p><p class="ears"><span id="ears"></span></p></div>
+    </div>
+    <div class="quick" id="quick" role="group" aria-label="Quick things to say to Josh"></div>
     <div class="stack"><button class="main" id="pause">Pause</button><div class="pair"><button class="line" id="easier">Easier</button><button class="line" id="next">Next</button></div></div>
   </div>
 </section>

@@ -1,0 +1,57 @@
+/* Talking with Josh: his face, the live subtitle, the mic button, the phrases to tap, and the first two screens. Layout and sizes of whole screens live in style.css. */
+.with{display:flex;align-items:center;gap:14px}
+.said{flex:1;display:grid;gap:6px;align-content:center;min-height:92px}
+#work .said .caption{margin:0;min-height:0;font-size:20px;line-height:1.22}#work .said .caption.long{font-size:18px}
+#work .said #sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue)}
+#caption.live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.said .ears.on{margin:0}
+.face{--loud:0;flex:none;position:relative;width:84px;height:84px;border-radius:50%;background:#12498f}
+.face svg{position:relative;z-index:1;display:block;width:100%;height:100%;border-radius:50%}
+.face::before,.face::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0}
+.breath{transform-origin:150px 300px;animation:breathe 4.2s ease-in-out infinite}
+.eyes{transform-origin:150px 130px;animation:blink 5.3s linear infinite}
+.mouth{transform-origin:150px 156px;transform:scaleY(0);opacity:0}
+.face[data-state=listening]{box-shadow:0 0 0 4px #a9f0ff}
+.face[data-state=listening]::before,.face[data-state=listening]::after{background:#a9f0ff;animation:ripple 1.8s ease-out infinite}.face[data-state=listening]::after{animation-delay:.9s}
+.face[data-state=listening] .breath{animation:nod 1.5s ease-in-out infinite}
+.face[data-state=thinking] .breath{animation:nod 1s ease-in-out infinite}
+.face[data-state=speaking]{box-shadow:0 0 0 calc(3px + 5px*var(--loud)) var(--blue),0 0 calc(10px + 26px*var(--loud)) calc(4px + 8px*var(--loud)) #4aa6ff99}
+@keyframes breathe{50%{transform:translateY(-3px) scale(1.025)}}
+@keyframes nod{50%{transform:translateY(5px) rotate(1.5deg)}}
+@keyframes blink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+@keyframes ripple{from{opacity:.5;transform:none}to{opacity:0;transform:scale(1.45)}}
+
+@media(orientation:portrait){#work .figure{flex-basis:76px;min-height:76px}}
+.ends{display:flex;align-items:center;gap:14px;flex:none}
+button.mic{position:relative;width:44px;min-height:44px;height:44px;padding:0;border-radius:50%;background:var(--text);color:var(--on)}
+button.mic[aria-pressed=false]{background:none;color:inherit;box-shadow:inset 0 0 0 3px currentColor}
+.mic .slash{display:none}.mic[aria-pressed=false] .slash{display:block}
+
+.quick{display:flex;gap:8px;margin-inline:calc(var(--gut,24px)*-1);padding:4px var(--gut,24px);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;min-height:44px;padding:4px 16px;border-radius:22px;background:#ffffff1f;color:var(--text);font-size:16px;white-space:nowrap}
+
+.mirror{object-fit:cover;transform:scaleX(-1);background:#000}
+#camView{position:absolute;z-index:1;left:50%;bottom:56px;height:calc(100% - 176px);aspect-ratio:3/4;max-width:calc(100% - 48px);translate:-50% 0;border-radius:28px;border:4px solid var(--blue)}
+#cam:has(#camView:not([hidden])) .josh{display:none}
+#mirror{position:absolute;right:var(--side,24px);top:92px;width:104px;height:138px;border-radius:20px;border:3px solid var(--blue)}
+.mirrored .num{font-size:min(230px,24dvh,calc((100cqw - 130px)/(.6*max(2,var(--d,2)))))}
+#cam .name h1,#meet .name h1{font-size:46px;line-height:1}#cam .name .big,#meet .name .big{font-size:21px}
+
+.ready{overflow-wrap:anywhere;font-size:17px;font-weight:700}
+.asks{display:flex;gap:10px}.ask{flex:1 1 0;display:grid;gap:4px;align-content:end;font-weight:600;font-size:16px}.ask:first-child{flex-grow:1.6}
+.ask :is(input,select){width:100%;min-height:52px;font:700 19px var(--font);color:var(--text);background:var(--raise);border:2px solid var(--edge);border-radius:16px;padding:0 14px}
+#myName{width:150px;font-size:18px;margin-top:8px}
+
+/* Little height: a smaller Josh, and everything closer together */
+@media(max-height:720px){.face{width:60px;height:60px}.said{min-height:72px}#work .said .caption{font-size:18px}#work .said .caption.long{font-size:16px}#mirror{width:78px;height:104px;top:76px}}
+@media(max-height:600px) and (orientation:portrait){#cam .name{padding-top:12px}#cam .name h1{font-size:32px}#cam .name .big{font-size:17px}#camView{height:calc(100% - 118px);bottom:44px}.num{font-size:17dvh}#work .figure{flex-basis:30px;min-height:30px}#work .panel{gap:8px;padding-top:14px}}
+@media(max-width:350px),(max-height:480px){.face{width:44px;height:44px}.said{min-height:60px}#work .said .caption{font-size:17px}#work .said .caption.long{font-size:15px}}
+@media(min-width:560px) and (orientation:landscape){
+.with{margin-block:auto;gap:clamp(12px,2vw,28px)}.quick{--gut:0px}
+#work .said .caption{font-size:clamp(17px,3.8dvh,36px)}#work .said .caption.long{font-size:clamp(15px,3.2dvh,30px)}
+#cam .name h1,#meet .name h1{font-size:clamp(32px,min(9dvh,13cqw),84px)}#cam .josh,#meet .josh{height:56dvh}
+#camView{left:calc(50% - 20px);bottom:5dvh;height:calc(100% - 34dvh)}#mirror{width:auto;aspect-ratio:3/4;height:24dvh;right:var(--side);top:clamp(76px,14dvh,132px)}
+.mirrored .num{font-size:min(44dvh,calc((100cqw - 26dvh)/(.6*max(2,var(--d,2)))))}}
+@media(min-width:900px) and (min-height:700px) and (orientation:landscape){.face{width:min(22dvh,190px);height:min(22dvh,190px)}.quick{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.face[data-state=listening]::before{opacity:.35;transform:scale(1.18)}}
+.said .ears.on span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
