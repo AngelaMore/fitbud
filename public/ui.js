@@ -1,5 +1,5 @@
 // Interface pieces modelled on Uilora's free web components (https://www.uilora.com), rebuilt here without React:
-// Animated Pill and Plan Picker (selectors), Circular Rings (stats) and Clay Toast.
+// Animated Pill and Plan Picker (selectors) and Clay Toast.
 const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
 
 // Radio buttons underneath, so arrow keys and screen readers work by themselves.
@@ -16,12 +16,6 @@ export function pill(box, name, options, onpick) {
   return set;
 }
 export const cards = (box, name, options, onpick) => radios(box, name, options.map(([value, title, note]) => [value, el('b', '', title), el('span', '', note)]), onpick);
-
-// A ring that fills to show how much of the week is done.
-export function ring(box, done, of) {
-  box.hidden = !of; box.style.setProperty('--p', Math.min(1, done / (of || 1)));
-  box.querySelector('b').textContent = `${done}/${of}`; box.setAttribute('aria-label', `${done} of ${of} workouts done this week`);
-}
 
 let timer;
 export function untoast() { clearTimeout(timer); document.getElementById('toast')?.replaceChildren(); }

@@ -1,7 +1,7 @@
 // Josh himself. One drawing, five moods. The shirt takes its colour from --shirt, so he stands out on every background.
-const SKIN = '#b8704a', SHADE = '#8f5236', INK = '#24102b';
+const SKIN = '#b8704a', SHADE = '#8f5236', INK = '#141c30';
 const line = (d, stroke, width) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const shirt = (tag, how) => `<${tag} style="${how}:var(--shirt,#d9361f)"`;
+const shirt = (tag, how) => `<${tag} style="${how}:var(--shirt,#4aa6ff)"`;
 
 const waving = `<g class="wave">${line('M236 246L306 206L290 104', SKIN, 32)}${shirt('path', 'stroke')} d="M236 246L276 223" fill="none" stroke-width="54" stroke-linecap="round"/><circle cx="290" cy="92" r="23" fill="${SKIN}"/>${line('M277 86l-7 -26M288 80l0 -30M300 84l9 -26M273 100l-20 -8', SKIN, 12)}</g>`;
 const armUp = `${line('M236 246L300 196L288 96', SKIN, 32)}${shirt('path', 'stroke')} d="M236 246L272 218" fill="none" stroke-width="54" stroke-linecap="round"/><circle cx="288" cy="84" r="23" fill="${SKIN}"/>${line('M278 76v12M289 74v13M300 77v11', SHADE, 4)}`;

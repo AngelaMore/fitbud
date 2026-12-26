@@ -10,6 +10,7 @@ import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
 import { openPlans } from './store.js';
+import { openAccounts } from './accounts.js';
 import { allowed, gate } from './gate.js';
 import { budget, visitor } from './budget.js';
 
@@ -18,6 +19,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const DATA = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/fitbud' : path.join(ROOT, 'data')); // Vercel can only write to /tmp
 const CACHE = path.join(DATA, 'voice'), WORDS = path.join(DATA, 'words');
 const plans = await openPlans(path.join(DATA, 'plans.json')).load();
+const accounts = await openAccounts(path.join(DATA, 'accounts.json'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(self), geolocation=()' };
 
@@ -57,6 +59,22 @@ async function chatSay(req, send, pay) {
   if (name) pay(sarvam.PRICE.letter * text.length);
   const audio = name ? await sarvam.speak(text, lang) : await sarvam.speakCached(text, lang, CACHE, pay);
   send(200, 'application/json', JSON.stringify({ text, audio: audio.toString('base64') }), { 'cache-control': 'no-store' });
+}
+
+// The login lives in a cookie that scripts can't read. Other sites can't send it, and every change has to be JSON.
+async function accountApi(req, url, send) {
+  if (!accounts) throw Object.assign(new Error("Accounts aren't switched on here yet. You can still use FitBud without one."), { status: 503 });
+  const token = (req.headers.cookie || '').match(/(?:^|;\s*)fitbud_in=([0-9a-f]{64})(?:;|$)/)?.[1] ?? '', route = `${req.method} ${url.pathname}`;
+  const cookie = (value, age) => ({ 'set-cookie': `fitbud_in=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
+  const json = (body, code = 200, extra = {}) => send(code, 'application/json', JSON.stringify(body), { 'cache-control': 'no-store', ...extra });
+  if (route === 'POST /api/account/join' || route === 'POST /api/account/login') {
+    const joining = url.pathname.endsWith('join'), { token: fresh, ...me } = await accounts[joining ? 'join' : 'enter'](visitor(req), await readJson(req));
+    return json(me, joining ? 201 : 200, cookie(fresh, 90 * 86400));
+  }
+  if (route === 'POST /api/account/logout') { await readJson(req); await accounts.leave(token); return json({}, 200, cookie('', 0)); }
+  if (route === 'GET /api/account') return json(await accounts.me(token));
+  if (route === 'PUT /api/account') return json(await accounts.save(token, await readJson(req)));
+  send(404, 'text/plain', 'Not found');
 }
 
 // Keys travel in a header, never in an address, so they stay out of logs.
@@ -101,6 +119,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x'), who = visitor(req), pay = rupees => budget.pay(who, rupees);
     if (/\/(say|line|chat-line)$/.test(url.pathname)) { await budget.refresh(who); res.on('finish', () => budget.later(who)); }
     if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res, pay);
+    if (/^\/api\/account(\/|$)/.test(url.pathname)) return await accountApi(req, url, send);
     if (url.pathname === '/api/chat-line' && req.method === 'POST') return await chatSay(req, send, pay);
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled(), locked: !allowed(req) }), { 'cache-control': 'no-store' });

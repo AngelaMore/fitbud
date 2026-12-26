@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { launch } from './harness.js';
 
-const SIZES = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 700], [1024, 768], [1024, 1366], [1280, 720], [1366, 650], [1440, 900], [1920, 1080], [2560, 1440]];
-const port = 4900, url = `http://localhost:${port}`, t = await launch(port, { voice: false }), problems = [], errors = []; let step = '', checks = 0;
+const SIZES = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 700], [1024, 768], [1024, 1366], [1280, 720], [1366, 650], [1440, 900], [1920, 1080], [2560, 1440]].filter((_, i) => !process.env.PART || i % 3 === Number(process.env.PART)); // PART=0, 1 or 2 runs a third of them, so three can run side by side
+const port = 4900 + 20 * (Number(process.env.PART) || 0), url = `http://localhost:${port}`, t = await launch(port, { voice: false }), problems = [], errors = []; let step = '', checks = 0;
 const open = async (o = {}) => {
   const c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', permissions: ['camera'], ...o }); if (!process.env.FONTS) await c.route(/fonts\.g/, r => r.abort());
   await c.addInitScript(() => { localStorage['josh.lang'] ??= '"en"'; localStorage['josh.week'] = JSON.stringify(Array(7).fill('abs')); });
@@ -42,8 +42,10 @@ async function fits(page, name, reach) {
 
 try {
   const page = await open(), sees = (id, re) => t.until(page, id, re);
-  step = 'first time'; const fresh = await open({ first: true }); await fresh.goto(url); await fresh.waitForSelector('#meet:not([hidden])'); await fits(fresh, 'meet', 'meetGo');
-  await fresh.fill('#meetName', 'Venkatanarasimharajuvari'); await fresh.click('#meetGo'); await fits(fresh, 'home-name'); await fresh.click('#goFull'); await fits(fresh, 'cam', 'camGo'); await fresh.click('#camGo'); await fresh.waitForSelector('#camView:not([hidden])'); await fits(fresh, 'cam-on', 'camGo');
+  step = 'first time'; const fresh = await open({ first: true }); await fresh.goto(url); await fresh.waitForSelector('#hi:not([hidden])'); await fits(fresh, 'hi', 'hiLogin');
+  await fresh.click('#hiGo'); await fits(fresh, 'login', 'loginGo'); await fresh.click('#loginGo'); await fits(fresh, 'login-wrong'); await fresh.click('#loginBack'); await fresh.click('#hiGuest'); await fits(fresh, 'about', 'aboutGo');
+  await fresh.selectOption('#unit', 'ft'); await fresh.fill('#age', '30'); await fresh.fill('#height', '5'); await fresh.fill('#inches', '11'); await fresh.fill('#weight', '150'); await fits(fresh, 'about-feet', 'aboutGo');
+  await fresh.fill('#meetName', 'Venkatanarasimharajuvari'); await fresh.click('#aboutGo'); await fits(fresh, 'bmi', 'aboutGo'); await fresh.click('#aboutGo'); await fits(fresh, 'goal', 'goalGo'); await fresh.click('#goalGo'); await fits(fresh, 'moves', 'movesGo'); await fresh.click('#movesHome'); await fits(fresh, 'home-name'); await fresh.click('#goFull'); await fits(fresh, 'cam', 'camGo'); await fresh.click('#camGo'); await fresh.waitForSelector('#camView:not([hidden])'); await fits(fresh, 'cam-on', 'camGo');
   await fresh.click('#camGo'); await t.until(fresh, 'move', 'March'); await fits(fresh, 'work-camera', 'pause'); await fresh.context().close();
   step = 'home'; await page.goto(url); await fits(page, 'home');
   await page.click('#myWeek summary'); await fits(page, 'home-week'); await page.click('#myWeek summary');

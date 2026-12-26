@@ -95,7 +95,8 @@ POSES.rest = [{ ...POSES.childspose[0] }, { ...POSES.childspose[1] }];
 
 const PARTS = [['s', 'eb', 'hb', 'skin2', 13], ['p', 'kb', 'fb', 'leg2', 19], ['s', 'p', null, 'top', 30], ['p', 'ka', 'fa', 'leg', 19], ['s', 'ea', 'ha', 'skin', 13]];
 export const hasFigure = m => Object.hasOwn(POSES, m);
-export function mountFigure(svg) {
+// still: one picture that never moves, for lists.
+export function mountFigure(svg, { still: fixed = false } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, cls, to = svg) => { const e = document.createElementNS(NS, tag); e.setAttribute('class', cls); to.append(e); return e; };
   const mat = mk('rect', 'mat'); for (const [k, v] of Object.entries({ x: 14, y: 204, width: 292, height: 9, rx: 4.5 })) mat.setAttribute(k, v);
@@ -107,17 +108,17 @@ export function mountFigure(svg) {
   const fit = m => { const top = Math.min(62, ...POSES[m].flatMap(p => Object.entries(p).map(([j, [, y]]) => y - (j === 'h' ? 26 : 14)))); svg.setAttribute('viewBox', `10 ${top} 300 ${218 - top}`); };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let move = 'march', frozen = false;
-  (function draw(now) {
+  const draw = now => {
     const [A, B] = POSES[move], slow = ['plank', 'childspose', 'rest', 'cobra', 'kneestochest', 'squathold', 'hipflexor'].includes(move.replace('easy_', '')) ? 5000 : ['jumpingjacks', 'highknees'].includes(move) ? 1100 : 2600;
     if (!frozen) {
-      const raw = (1 - Math.cos((now % slow) / slow * 2 * Math.PI)) / 2;
+      const raw = fixed ? 1 : (1 - Math.cos((now % slow) / slow * 2 * Math.PI)) / 2;
       const k = still.matches ? Math.round(raw) : raw;
       const at = j => [A[j][0] + (B[j][0] - A[j][0]) * k, A[j][1] + (B[j][1] - A[j][1]) * k];
       for (const [e, a, b, c] of limbs) e.setAttribute('points', [a, b, c].filter(Boolean).map(j => at(j).join()).join(' '));
       const [x, y] = at('h'), [sx, sy] = at('s'); head.setAttribute('transform', `translate(${x} ${y}) rotate(${Math.atan2(y - sy, x - sx) * 180 / Math.PI + 90})`);
     }
-    requestAnimationFrame(draw);
-  })(performance.now());
-  fit(move);
-  return { set(m) { m = POSES[m] ? m : 'rest'; if (m !== move) { move = m; fit(m); } }, freeze(v) { frozen = v; } };
+    if (!fixed) requestAnimationFrame(draw);
+  };
+  draw(performance.now()); fit(move);
+  return { set(m) { m = POSES[m] ? m : 'rest'; if (m !== move) { move = m; fit(m); if (fixed) draw(0); } }, freeze(v) { frozen = v; } };
 }

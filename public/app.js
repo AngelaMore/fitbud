@@ -1,6 +1,6 @@
 import './door.js';
 import { Session, streakOf, dayKey } from './workout.js';
-import { DAYS, WEEKDAYS, cleanWeek, dayFor, minutes, pastDates, routine } from './routines.js';
+import { DAYS, WEEKDAYS, cleanWeek, dayFor, goalWeek, minutes, pastDates, routine } from './routines.js';
 import { MOVE_NAMES } from './lines.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName } from './easier.js';
@@ -9,9 +9,12 @@ import { mountAvatar } from './avatar.js';
 import { LANGS, cleanLang } from './langs.js';
 import { hasFigure, mountFigure } from './figure.js';
 import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
-import { cards, pill, ring as fillRing, toast, untoast } from './ui.js';
+import { cards, pill, toast, untoast } from './ui.js';
 import { Voice } from './voice.js';
 import { worthAnswering } from './smalltalk.js';
+import { mountAccount } from './account.js';
+import { mountStart } from './start.js';
+import { GOALS } from './goals.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
 const $ = id => document.getElementById(id);
@@ -19,8 +22,10 @@ const demo = new URLSearchParams(location.search).has('demo'); // ?demo: a one-m
 const backup = new URLSearchParams(location.search).get('voice') === 'browser' ? 'only' : 'spare'; // ?voice=browser: never use Sarvam in workouts, to try the backup
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('josh.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('josh.' + k, JSON.stringify(v)); } catch {} }
+  set(k, v) { try { localStorage.setItem('josh.' + k, JSON.stringify(v)); } catch {} account?.touch(k); },
+  drop(k) { try { localStorage.removeItem('josh.' + k); } catch {} }
 };
+let account = null;
 let lang = cleanLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
 const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 const avatar = mountAvatar($('face'), $('caption'), $('sub'), () => voice?.level() ?? 0);
@@ -33,8 +38,32 @@ const streak = () => streakOf(days, new Date(), d => rested.includes(dayKey(d)) 
 const todayId = () => { const id = dayFor(week); return id === 'rest' ? 'stretch' : id; };
 
 let shown = '';
-function show(id) { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; if (id !== shown) { scrollTo(0, 0); untoast(); } shown = id; }
+function show(id) { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; if (id !== shown) { scrollTo(0, 0); untoast(); } if (shown && id !== shown) land($(id)); shown = id; document.title = TITLES[id] ? `${TITLES[id]} - FitBud` : 'FitBud, with coach Josh'; }
+const TITLES = { login: 'Log in', about: 'About you', goal: 'Your goal', moves: 'Your 10 exercises', cam: 'Camera check', ring: 'Josh is calling', vent: 'Bad day', walk: 'Walk', help: 'Talk to a real person', work: 'Workout', done: 'Workout done' };
+// Keyboards and screen readers start at the top of the new screen, not where a button used to be.
+function land(section) { const h = section.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 const visible = id => !$(id).hidden;
+
+// The longest run of days so far, ending on any day that was done.
+const best = () => Math.max(0, ...days.slice(-400).map(k => { const [y, m, d] = k.split('-').map(Number); return streakOf(days, new Date(y, m - 1, d, 12), d => rested.includes(dayKey(d)) || dayFor(week, d) === 'rest'); }));
+let month = 0; // 0 is this month, -1 the one before
+function drawMonth() {
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + month, 1, 12), many = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), rows = [];
+  $('monthName').textContent = first.toLocaleDateString('en', { month: 'long', year: 'numeric' }); $('monthOn').disabled = month >= 0; $('monthBack').disabled = month <= -24;
+  for (let d = 1 - (first.getDay() + 6) % 7; d <= many;) {
+    const row = document.createElement('tr');
+    for (let i = 0; i < 7; i++, d++) {
+      const cell = row.insertCell(); if (d < 1 || d > many) continue;
+      const day = new Date(first.getFullYear(), first.getMonth(), d, 12), k = dayKey(day), did = days.includes(k), is = k === dayKey();
+      const dot = document.createElement('span'); dot.className = (did ? 'on ' : '') + (is ? 'today' : ''); dot.textContent = d; cell.append(dot); if (is) cell.setAttribute('aria-current', 'date');
+      if (did) { const say = document.createElement('span'); say.className = 'unseen'; say.textContent = ', done'; cell.append(say); }
+    }
+    rows.push(row);
+  }
+  $('monthBody').replaceChildren(...rows);
+}
+$('monthDays').append(...WEEKDAYS.map(w => { const th = document.createElement('th'); th.scope = 'col'; th.abbr = w; th.textContent = w.slice(0, 3); return th; }));
+$('monthBack').onclick = () => { month--; drawMonth(); }; $('monthOn').onclick = () => { month++; drawMonth(); };
 
 function home() {
   stopAll(); show('home');
@@ -43,8 +72,8 @@ function home() {
   $('streakText').textContent = n === 1 ? 'day in a row' : n ? 'days in a row' : 'Start your streak today';
   $('ready').textContent = today ? `Nice work${comma()}!` : resting ? `Easy day${comma()}. Josh is around.` : `Ready to move with Josh${comma()}?`;
   $('todayTitle').textContent = today ? 'Done for today' : 'Today: ' + DAYS[dayFor(week)].name.toLowerCase();
-  $('todayText').textContent = today ? 'Josh is proud. Go again if you like.' : resting ? 'Your streak is safe. Stretch if you feel like it.' : DAYS[id].moves.map(m => MOVE_NAMES[m]).join(', ') + '. No equipment.';
-  $('goFull').textContent = `Start ${resting ? 'a stretch' : DAYS[id].name.toLowerCase()}, ${minutes(steps)} min`;
+  $('todayText').textContent = today ? 'Josh is proud. Go again if you like.' : resting ? 'Your streak is safe. Stretch if you feel like it.' : DAYS[id].sets ? `${DAYS[id].moves.length} exercises, ${DAYS[id].sets} sets of each. No equipment.` : DAYS[id].moves.map(m => MOVE_NAMES[m]).join(', ') + '. No equipment.';
+  $('goFull').textContent = `Start ${resting ? 'a stretch' : (GOALS[id] ?? DAYS[id]).name.toLowerCase()}, ${minutes(steps)} min`;
   $('planLink').hidden = !store.get('plan');
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   let doneThisWeek = 0;
@@ -54,8 +83,12 @@ function home() {
     if (k === dayKey()) box.className = 'now'; if (days.includes(k)) doneThisWeek++;
     box.append(i, name); d.setDate(d.getDate() + 1); return box;
   }));
-  fillRing($('weekRing'), doneThisWeek, week.filter(d => d !== 'rest').length);
-  $('lang').value = lang; $('myName').value = me().name;
+  $('statWeek').textContent = `${doneThisWeek}/${week.filter(d => d !== 'rest').length}`; $('statBest').textContent = Math.max(n, best()); $('statDays').textContent = days.length;
+  $('tip').textContent = today ? 'Your streak is safe until tomorrow.' : resting ? "Rest days don't break your streak." : n ? 'Do today\'s workout to keep your streak. Three minutes counts.' : 'One workout starts your streak. Three minutes counts.';
+  drawMonth();
+  $('lang').value = lang; $('myName').value = me().name; $('callTime').value = store.get('time', '19:00');
+  const goal = GOALS[store.get('goal')]; $('goMovesTitle').textContent = goal ? 'My 10 exercises' : 'Pick a goal'; $('goMovesText').textContent = goal ? `${goal.name}, 20 min` : 'Get 10 exercises for it';
+  $('inOut').textContent = account?.email ? 'Log out' : 'Log in';
 }
 
 for (const box of [$('lang'), $('meetLang')]) box.append(...Object.entries(LANGS).map(([id, [, name]]) => { const o = new Option(name, id); o.lang = id === 'od' ? 'or' : id; return o; }));
@@ -101,12 +134,14 @@ function stopAll() {
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
 }
 
-async function begin(kind) {
+let doing = 'quick'; // the workout of this session, which isn't always today's
+async function begin(kind, id = todayId()) {
+  doing = id;
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
   show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = skips = 0; eased = new Set(); restLine = null; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
-  session = new Session(routine(todayId(), demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false); if (store.get('cam') === 'on') cameraOn($('mirror'));
+  session = new Session(routine(doing, demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false); if (store.get('cam') === 'on') cameraOn($('mirror'));
   timer = setInterval(tick, 100); tick();
-  await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : todayId() === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
+  await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : doing === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
   for (const id of new Set([...session.steps.map(s => s.move), 'push1', 'push2', 'push3', 'done'])) v.load(id).catch(() => {});
   navigator.wakeLock?.request('screen').then(w => { if (session) wake = w; else w.release(); }).catch(() => {});
 }
@@ -122,13 +157,13 @@ function tick() {
   if (p.idx !== lastIdx) {
     lastIdx = p.idx; lastLeft = null;
     const next = steps[p.idx + 1], rounds = Math.max(...steps.map(x => x.round || 0)), moves = Math.max(...steps.map(x => x.n || 0));
-    $('round').textContent = s.round ? `Round ${s.round} of ${rounds}` : p.idx ? 'Stretch' : 'Warm-up';
-    $('moveNo').textContent = s.n ? `, move ${s.n} of ${moves}` : '';
+    $('round').textContent = s.set ? `Move ${s.n} of ${moves}` : s.round ? `Round ${s.round} of ${rounds}` : p.idx ? 'Stretch' : 'Warm-up';
+    $('moveNo').textContent = s.set ? `, set ${s.set} of ${s.sets}` : s.n ? `, move ${s.n} of ${moves}` : '';
     fig.set(figOf(isRest && next ? next.move : s.move));
     voice.beep(true); tellServer();
     // Rests are for a word between friends, unless they are already talking.
-    const line = isRest ? performance.now() - lastTalk > 8000 ? restLine ?? restTalk(s) : 'rest' : eased.has(s.move) ? 'easy_' + s.move : s.move, lead = skipped; skipped = null; restLine = null;
-    cue(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : todayId() === 'quick' ? 'round2' : 'round_last') : line, lead);
+    const line = isRest ? performance.now() - lastTalk > 8000 ? restLine ?? restTalk(s) : 'rest' : s.set > 1 ? 'set_next' : eased.has(s.move) ? 'easy_' + s.move : s.move, lead = skipped; skipped = null; restLine = null;
+    cue(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : doing === 'quick' ? 'round2' : 'round_last') : line, lead);
   }
   if (p.left !== lastLeft && session.paused === null) {
     lastLeft = p.left;
@@ -225,31 +260,30 @@ function cameraOff() {
   camTry++; camera?.getTracks().forEach(t => t.stop()); camera = null; $('work').classList.remove('mirrored');
   for (const v of [$('camView'), $('mirror')]) { v.srcObject = null; v.hidden = true; }
 }
-let camKind = 'full';
-function camCheck(kind) {
-  camKind = kind; show('cam'); $('camGo').textContent = 'Turn on the camera'; $('camGo').disabled = false;
+let camKind = 'full', camDay;
+function camCheck(kind, id) {
+  camKind = kind; camDay = id; show('cam'); $('camGo').textContent = 'Turn on the camera'; $('camGo').disabled = false;
   $('camHint').textContent = 'Prop your phone up and step back'; $('camCaption').textContent = `Ready to move with Josh${comma()}?`;
 }
 $('camGo').onclick = async () => {
-  if (camera) { store.set('cam', 'on'); $('camView').hidden = true; return begin(camKind); }
+  if (camera) { store.set('cam', 'on'); $('camView').hidden = true; return begin(camKind, camDay); }
   $('camGo').disabled = true; const ok = await cameraOn($('camView')); if (!visible('cam')) return ok && !session && cameraOff();
   $('camGo').disabled = false; $('camGo').textContent = ok ? 'Start with Josh' : 'Try the camera again';
   $('camHint').textContent = ok ? 'Can you see your head and feet?' : 'Prop your phone up and step back';
   $('camCaption').textContent = ok ? `Looking good${comma()}. Josh is ready when you are.` : "I can't reach the camera. Allow it in your browser, or start without it.";
 };
-$('camSkip').onclick = () => { store.set('cam', 'off'); cameraOff(); begin(camKind); };
+$('camSkip').onclick = () => { store.set('cam', 'off'); cameraOff(); begin(camKind, camDay); };
 $('camCheck').onclick = () => camCheck('full');
 // The check comes once, before the first workout started by hand. Answering Josh's call goes straight in.
-const go = kind => store.get('cam') ? begin(kind) : camCheck(kind);
+const go = (kind, id) => store.get('cam') ? begin(kind, id) : camCheck(kind, id);
 
-// The first time, Josh says hello and asks for a name.
-function meet() { show('meet'); $('meetLang').value = lang; }
-$('meetForm').onsubmit = e => { e.preventDefault(); store.set('name', cleanName($('meetName').value)); lang = $('meetLang').value; store.set('lang', lang); store.set('met', true); home(); };
 $('myName').onchange = () => { store.set('name', cleanName($('myName').value)); home(); if (me().name) toast(`Josh will call you ${me().name}.`); };
 
 // The bars show this round, the warm-up or the stretch, one segment for each move.
 function progress(steps, p) {
   const first = steps.findIndex(s => s.round), part = i => steps[i].round ?? (i < first ? 'warm-up' : 'stretch');
+  // A goal's workout has one segment for each exercise, and its sets fill it together.
+  if (steps[p.idx].set) return [...new Set(steps.map(s => s.n))].map(n => { const all = steps.filter(s => s.n === n), now = steps[p.idx], before = all.filter(s => steps.indexOf(s) < p.idx).reduce((a, s) => a + s.secs, 0); return n < now.n ? 1 : n > now.n || p.countIn ? 0 : (before + now.secs - p.left) / all.reduce((a, s) => a + s.secs, 0); });
   return steps.map((s, i) => i).filter(i => steps[i].move !== 'rest' && part(i) === part(p.idx)).map(i => i < p.idx ? 1 : i > p.idx || p.countIn ? 0 : 1 - p.left / steps[i].secs);
 }
 
@@ -258,7 +292,7 @@ function tellServer() {
   if (walk) return voice.send({ t: 'walk', minutesLeft: Math.ceil(walk.pos().left / 60) });
   if (!session) return;
   const p = session.pos(), later = session.steps.slice(p.idx + 1);
-  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, ...me(), movesLeft: later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
+  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, ...me(), movesLeft: session.steps[p.idx].set ? new Set(later.filter(s => s.n > session.steps[p.idx].n).map(s => s.n)).size : later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
 }
 
 function act(action) {
@@ -268,7 +302,7 @@ function act(action) {
   if (action === 'resume' && session.resume()) { voice.tell('back', me(), true); paused(false); tellServer(); }
   if (action === 'next' && session.paused === null && !p.countIn) { if (session.next()) { skipped = 'skip' + (skips++ % 2 + 1); tick(); } else voice.say('last_move'); }
   if (action === 'time') voice.tell(session.paused !== null ? 'time_paused' : move === 'rest' ? 'time_rest' : 'time', { ...me(), secs: p.left }, true);
-  if (action === 'whatnext') { const n = session.steps.slice(session.pos().idx + 1).find(s => s.move !== 'rest'); voice.say(n ? 'upnext_' + n.move : 'last_move'); }
+  if (action === 'whatnext') { const n = session.steps.slice(session.pos().idx + 1).find(s => s.move !== 'rest' && !(s.set && s.n === session.steps[session.pos().idx].n)); voice.say(n ? 'upnext_' + n.move : 'last_move'); }
   if (action === 'easier') ease();
   if (action === 'hurt') { session.pause(); tick(); voice.say('hurt'); paused(true); }
 }
@@ -393,11 +427,18 @@ $('startShort').onclick = () => { call++; begin('short'); }; $('notToday').oncli
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');
 $('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = home;
 $('lang').onchange = () => { lang = $('lang').value; store.set('lang', lang); home(); };
-$('callTime').value = store.get('time', '19:00'); $('callTime').onchange = e => { if (e.target.value) { store.set('time', e.target.value); toast(`Josh will call at ${e.target.value} if FitBud is open.`); } };
+$('callTime').onchange = e => { if (e.target.value) { store.set('time', e.target.value); toast(`Josh will call at ${e.target.value} if FitBud is open.`); } };
 
 // Josh rings at the chosen time while the app is open, once a day, unless today is already done.
 setInterval(() => {
   const now = new Date(), hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   if (hm === store.get('time', '19:00') && store.get('rang') !== dayKey() && !days.includes(dayKey()) && dayFor(week) !== 'rest' && visible('home')) { store.set('rang', dayKey()); ring(); }
 }, 5000);
-store.get('met') || days.length ? home() : meet();
+// Everything kept in this browser, read again after someone logs in or out.
+function reread() { lang = cleanLang(store.get('lang')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
+account = mountAccount(store, () => { reread(); if (visible('home')) home(); });
+const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) { lang = v; store.set('lang', v); } return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
+$('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = start.about;
+$('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); reread(); home(); toast(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.'); };
+const known = store.get('met') || days.length; $('splash').hidden = !known; // the first time, the opening page says the same and stays
+known ? home() : store.get('hello') ? start.about() : start.hi();
