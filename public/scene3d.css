@@ -1,0 +1,10 @@
+/* The 3D pictures sit where the flat drawings are. The drawings stay for screen readers, and come back if 3D stops. See scene3d.js. */
+.holds3d{position:relative;isolation:isolate}
+.three-d{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+svg.deep{opacity:0!important;filter:none!important}svg.deep *{animation:none!important}
+.in3d{opacity:0!important}
+.has3d .halo{visibility:hidden}
+#hi .stage>.three-d{animation:climb .7s cubic-bezier(.2,.9,.3,1) backwards}
+.goals .three-d,.ten .three-d,.face .three-d,.pic .three-d{z-index:1}.face .three-d{border-radius:50%}
+.pic{display:none;flex:none;width:64px;height:56px;margin:-4px 0 2px -4px}.has3d .pic{display:block}.pic.large{width:120px;height:110px;margin:0}
+.pick .pose{flex:none;width:92px;height:68px}.pick li>div{flex:1}

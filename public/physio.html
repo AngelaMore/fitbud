@@ -10,11 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/scene3d.css">
 </head>
 <body>
 <header class="top"><a class="brand" href="/">FitBud</a><span>For physiotherapists</span></header>
 <main class="wide">
 <section id="welcome" class="pink" hidden>
+  <i class="pic large" data-prop="clipboard"></i>
   <h1 class="word">Plans for the people you treat</h1>
   <p class="big">Build a plan. Josh coaches it exactly as you wrote it, and you see each session as it happens.</p>
   <p>This makes a private page with its own link. There is no password: anyone who has the link can see your people and their progress. This is a trial version, so please don't enter real patient names or medical details yet.</p>
@@ -23,6 +25,7 @@
 </section>
 
 <section id="people" class="pink" hidden>
+  <i class="pic large" data-prop="heart"></i>
   <header><h1 class="word">Your people</h1><button class="mini" id="copyMine">Copy my private link</button></header>
   <p>Save your private link. It is the only way back to this page from another browser. Send people their own link, never this one.</p>
   <p id="peopleStatus" role="status"></p>
@@ -71,5 +74,6 @@
 </section>
 </main>
 <script type="module" src="/physio.js"></script>
+<script type="module" src="/scene3d.js"></script>
 </body>
 </html>

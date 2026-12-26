@@ -1,4 +1,5 @@
 import './door.js';
+import { hasFigure, mountFigure } from './figure.js';
 import { AREAS, LIBRARY, searchLibrary } from './library.js';
 import { LIMITS, checkPlan, count, isOpen, personName, planMinutes } from './plan.js';
 
@@ -103,7 +104,8 @@ function edit(p) {
 function drawLibrary() {
   const ids = searchLibrary($('search').value, $('area').value, $('gentle').checked);
   $('found').textContent = ids.length ? count(ids.length, 'exercise') : 'No match. Try another word, or add your own exercise below.';
-  $('library').replaceChildren(...ids.map(id => { const e = LIBRARY[id]; return el('li', {}, el('div', {}, el('b', { textContent: e.name.en }), el('p', { className: 'small', textContent: `${AREAS[e.area]}${e.gentle ? ', gentle' : ''}. ${e.how.en}` })),
+  const picture = id => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('pose'); mountFigure(svg, { still: true }).set(id); return svg; };
+  $('library').replaceChildren(...ids.map(id => { const e = LIBRARY[id]; return el('li', {}, ...(hasFigure(id) ? [picture(id)] : []), el('div', {}, el('b', { textContent: e.name.en }), el('p', { className: 'small', textContent: `${AREAS[e.area]}${e.gentle ? ', gentle' : ''}. ${e.how.en}` })),
     el('button', { className: 'mini', textContent: 'Add', ariaLabel: `Add ${e.name.en}`, onclick: () => put({ ex: id, name: e.name.en, how: '', kind: e.kind, amount: e.amount }) })); }));
 }
 function put(it) { if (items.length >= LIMITS.items) { $('editError').textContent = `A plan can have ${LIMITS.items} exercises at most.`; return; } items.push({ sets: 2, rest: 30, note: '', ...it }); drawChosen(); }

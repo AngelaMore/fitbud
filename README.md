@@ -36,6 +36,15 @@ In a workout the microphone is on until you tap the mic button. What you can say
 
 **Backup voice.** If Sarvam can't be reached in a workout, or the day's credits are used up, the browser listens and speaks through the Web Speech API. Orders work as usual, but chat gets simple set replies. Not every browser can listen; the phrases always work. Add `?voice=browser` to try it.
 
+## 3D
+
+Josh, the exercises, the big numbers, the walk and the things that float around them are drawn with [Three.js](https://threejs.org) in `public/scene3d.js`; his body and every pose are in `public/body3d.js`. The exercises come from the same two drawings per move as before, in `public/figure.js`, so a new move there gets its 3D version by itself.
+
+- **The flat drawings are still there.** They carry the labels for screen readers, and they show when 3D can't: no graphics chip, high-contrast colours, data saver, very little memory, or a phone that turns out too slow (it first draws less sharply, then goes flat). "Turn off 3D" on the home screen does the same.
+- **Movement:** loose things come to rest after five seconds until you touch the page, and nothing sways if the device asks for reduced motion. Text, forms and buttons are ordinary page elements.
+- `public/vendor/three.js` holds only the parts in `tools/three-entry.js`, which says how to rebuild it. It is about 150 KB to download, and comes after the page works.
+- Computers without a graphics chip stay flat. Add `?3d` to see 3D there anyway, slowly.
+
 ## Daily routines
 
 Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. You can also pick a cardio day or one of the three goal workouts (`public/goals.js`). The moves for each goal are general guidance and have not been checked by a physiotherapist. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.

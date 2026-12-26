@@ -7,7 +7,7 @@ await c.addInitScript(() => { localStorage['josh.lang'] ??= '"en"'; }); const p 
 const STILL = '.still .dock{position:static!important}';
 
 async function look(name) {
-  step = name; await p.waitForTimeout(150);
+  step = name; await p.waitForTimeout(process.env.LOOK === '3d' ? 900 : 150); // 3D takes a moment to draw a new page
   await p.addStyleTag({ content: STILL }); const found = await p.evaluate(() => {
     scrollTo(0, 0); document.documentElement.classList.add('still'); const out = [], seen = e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     for (const e of document.querySelectorAll('button,a[href],input,select,textarea,summary,[role=radiogroup],[role=img]')) if (seen(e) && !e.closest('[aria-hidden=true]') && !(e.getAttribute('aria-label') || e.labels?.[0]?.textContent.trim() || e.textContent.trim())) out.push(`"${e.id || e.outerHTML.slice(0, 60)}" has no name`);

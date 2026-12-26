@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/talk.css">
 <link rel="stylesheet" href="/start.css">
+<link rel="stylesheet" href="/scene3d.css">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><b><span>Fit</span></b><b><span>Bud</span></b></div>
@@ -128,12 +129,12 @@
     <p class="tip" id="tip"></p>
     <h2 class="more">More with Josh</h2>
     <div class="grid">
-      <button class="card" id="goMoves"><b id="goMovesTitle"></b><span id="goMovesText"></span></button>
-      <button class="card" id="talk"><b>Talk to Josh</b> Start by voice</button>
-      <button class="card" id="callNow"><b>Get a call</b> Josh rings you now</button>
-      <button class="card" id="goWalk"><b>Walk</b> with Josh, 15 min</button>
-      <button class="card" id="badDay"><b>Bad day?</b> Tell Josh</button>
-      <button class="card" id="camCheck"><b>Camera check</b> See your own form</button>
+      <button class="card" id="goMoves"><i class="pic" data-prop="dumbbell"></i><b id="goMovesTitle"></b><span id="goMovesText"></span></button>
+      <button class="card" id="talk"><i class="pic" data-prop="bubble"></i><b>Talk to Josh</b> Start by voice</button>
+      <button class="card" id="callNow"><i class="pic" data-prop="phone"></i><b>Get a call</b> Josh rings you now</button>
+      <button class="card" id="goWalk"><i class="pic" data-prop="shoe"></i><b>Walk</b> with Josh, 15 min</button>
+      <button class="card" id="badDay"><i class="pic" data-prop="heart"></i><b>Bad day?</b> Tell Josh</button>
+      <button class="card" id="camCheck"><i class="pic" data-prop="camera"></i><b>Camera check</b> See your own form</button>
     </div>
     <div class="white month">
       <div class="row"><button class="round" id="monthBack" aria-label="Month before"></button><h2 id="monthName" aria-live="polite"></h2><button class="round" id="monthOn" aria-label="Month after"></button></div>
@@ -142,10 +143,10 @@
     <div class="white">
       <label class="time">Josh calls you at <input type="time" id="callTime"></label>
       <label class="time">Josh calls me <input id="myName" autocomplete="given-name" maxlength="24" placeholder="Your name"></label>
-      <div class="links"><button class="text" id="myBody">My BMI</button><button class="text" id="inOut"></button></div>
+      <div class="links"><button class="text" id="myBody">My BMI</button><button class="text" id="inOut"></button><button class="text" id="flat"></button></div>
     </div>
     <details class="white" id="myWeek"><summary>Change my week</summary><div class="pills" id="dayPills" role="radiogroup" aria-label="Which day"></div><div class="plans" id="dayPlans" role="radiogroup" aria-label="Workout for that day"></div></details>
-    <a class="button card" href="/physio.html"><b>Physio plans</b> For physiotherapists: build a plan and follow it live</a>
+    <a class="button card" href="/physio.html"><i class="pic" data-prop="clipboard"></i><b>Physio plans</b> For physiotherapists: build a plan and follow it live</a>
     <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If Sarvam can't be reached during a workout, your browser listens and speaks instead, and it may send your voice to its maker, such as Google or Apple. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
   </div>
 </section>
@@ -235,5 +236,6 @@
 </section>
 </main>
 <script type="module" src="/app.js"></script>
+<script type="module" src="/scene3d.js"></script>
 </body>
 </html>
