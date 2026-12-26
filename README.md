@@ -8,7 +8,15 @@ Mid-plank your hands are busy and your phone is on the floor, so you talk: say "
 
 ## Talk with Josh
 
-The first time, Josh asks for a name (optional) and a language. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
+The first pages come in this order:
+
+1. **Opening:** get started, log in, or try without an account.
+2. **Log in:** an email and a password. The account carries your streak, week and goal to another phone.
+3. **About you:** name, age, height (cm or feet) and weight, and your BMI from them. The ranges are the ones for Indian adults: healthy from 18.5, overweight from 23, obese from 25. Under 18 there is a number but no verdict.
+4. **Your goal:** weight loss, weight gain or general fitness. Josh suggests one from the BMI.
+5. **Your 10 exercises:** two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every day but the rest day.
+
+Pages 3 and 4 can be skipped. Everything else is on the home screen. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
 
 In a workout the microphone is on until you tap the mic button. What you can say:
 
@@ -30,7 +38,7 @@ In a workout the microphone is on until you tap the mic button. What you can say
 
 ## Daily routines
 
-Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. You can also pick a cardio day. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.
+Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. You can also pick a cardio day or one of the three goal workouts (`public/goals.js`). The moves for each goal are general guidance and have not been checked by a physiotherapist. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.
 
 ## Bad days and walks
 
@@ -81,7 +89,7 @@ Anyone with the address can talk to Josh, so there is a daily limit on Sarvam cr
 
 To let in only people you choose, also set `DEMO_CODE`, a code you make up (8 or more letters, numbers or dashes), and share `https://your-address/api/enter?code=THE-CODE`.
 
-Physio plans need a database there, because Vercel keeps no files. Add Upstash Redis from Vercel's Storage page and the app finds it by itself.
+Physio plans and accounts need a database there, because Vercel keeps no files. Add Upstash Redis from Vercel's Storage page and the app finds it by itself.
 
 ## Sarvam products used
 
@@ -94,13 +102,15 @@ Physio plans need a database there, because Vercel keeps no files. Add Upstash R
 
 ## Interface
 
+Dark with one blue light. Colours are at the top of `public/style.css`. Text has a contrast of at least 4.5:1 (3:1 when large), every control has a name, a visible focus and is at least 44 pixels tall, and the focus moves to the heading of each new screen. `test/access.browser.js` measures contrast on the real pixels and walks the screens with Tab. A machine can't check all of WCAG 2.2 AA, so try a screen reader too.
+
 The app fits any screen. Phones get one column. Upright tablets get the same column with larger pictures. On laptops, and on phones or tablets held sideways, Josh or the clock fills one half and the words and buttons fill the other. `test/fit.browser.js` checks every screen at 15 sizes, from 320 to 2560 pixels wide; run it with `SHOTS=folder` to keep pictures.
 
 The week picker, progress ring, pop-up messages, fold-out, listening badges, loading placeholders and opening text are modelled on free web components from [Uilora](https://www.uilora.com), rebuilt in plain HTML, CSS and JavaScript.
 
 ## Privacy
 
-The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
+The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser, and also on this server if you make an account: it keeps your email, name, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Your age, height, weight and BMI never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
 
 ## Tests
 

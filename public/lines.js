@@ -53,6 +53,7 @@ export const LINES = {
   call_routine: { en: "It's Josh! Today's workout is ready. Are you in?", hi: 'मैं जोश बोल रहा हूँ! आज का वर्कआउट तैयार है। चलें?' },
   round_next: { en: 'That round is done. Same moves again.', hi: 'यह राउंड पूरा। वही मूव, फिर से।' },
   round_last: { en: 'Last round. Same moves, one more time.', hi: 'आखिरी राउंड। वही मूव, बस एक बार और।' },
+  set_next: { en: 'Same move, one more time.', hi: 'वही मूव, बस एक बार और।' },
   last_move: { en: 'This is the last one.', hi: 'यह आखिरी है।' },
   // Bad days and walks.
   vent_open: { en: "Bad day? Tell me. I'm listening.", hi: 'दिन खराब गया? बताओ, मैं सुन रहा हूँ।' },

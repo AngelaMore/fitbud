@@ -1,4 +1,5 @@
 import { ABS, buildSteps, dayKey } from './workout.js';
+import { GOALS } from './goals.js';
 
 export const CAP = 20 * 60; // no daily routine may run longer than this, rests included
 const warm = ['march', 'armcircles'];
@@ -12,9 +13,12 @@ export const DAYS = {
   cardio: { name: 'Cardio day', warm, moves: ['jumpingjacks', 'squats', 'highknees', 'climbers', 'reverselunges'], rounds: 3, work: 40, rest: 15, cool: ['hipflexor', 'kneestochest', 'childspose'] },
   stretch: { name: 'Stretch day', warm, moves: ['catcow', 'hipflexor', 'cobra', 'kneestochest', 'sidebends'], rounds: 3, work: 45, rest: 10, cool: ['childspose'] },
   quick: { name: 'Quick abs day', ...ABS },
+  ...Object.fromEntries(Object.entries(GOALS).map(([id, { title, moves, sets, work, rest }]) => [id, { name: title, moves, sets, work, rest }])),
   rest: { name: 'Rest day' }
 };
 export const WEEK = ['chest', 'legs', 'abs', 'back', 'full', 'stretch', 'rest']; // Monday first
+// Picking a goal fills the week with its workout. Rest days stay, as long as a day is left to work out on.
+export const goalWeek = (goal, week) => (week.some(d => d !== 'rest') ? week : WEEK).map(d => d === 'rest' ? d : goal);
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export const length = steps => steps.reduce((a, s) => a + s.secs, 0);
@@ -24,6 +28,7 @@ export const minutes = steps => Math.ceil(length(steps) / 60);
 export function fitDay(day, cap = CAP) {
   const d = { ...day, moves: [...day.moves] };
   while (length(buildSteps('full', d)) > cap) {
+    if (d.sets) throw new Error('This routine cannot fit in the time limit');
     if (d.rounds > 1) d.rounds--;
     else if (d.moves.length > 1) d.moves.pop();
     else throw new Error('This routine cannot fit in the time limit');
