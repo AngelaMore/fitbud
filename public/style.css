@@ -68,11 +68,6 @@ select{font:700 17px var(--font);color:var(--text);background:var(--raise);borde
 .langs button{min-height:44px;padding:0 14px;font-size:16px;border-radius:22px}.langs [aria-pressed=true]{background:var(--blue);color:var(--on)}
 .sheet{flex:1;position:relative;display:flex;flex-direction:column;gap:14px;padding:22px 24px var(--low);background:var(--bg);box-shadow:inset 0 1px 0 #ffffff24;border-radius:32px 32px 0 0}
 .sheet .small{color:var(--soft)}.sheet .small:first-of-type{margin-top:auto}
-#week{display:flex;justify-content:space-between}
-#week div{display:grid;justify-items:center;gap:3px;font-weight:600;font-size:15px}#week .now{font-weight:800}
-#week i{width:40px;height:40px;border-radius:50%;background:var(--raise)}
-#week .off{background:none;border:2px dashed var(--edge)}#week .today{background:none;border:3px solid var(--blue)}
-#week .on{border:0;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2303101f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l5 5L19 7'/%3E%3C/svg%3E") center/22px no-repeat}
 .card{flex-direction:column;align-items:flex-start;gap:2px;min-height:76px;padding:12px 16px;background:var(--card);border:1px solid var(--faint);border-radius:24px;text-align:left;font-weight:600}.pair .card{font-size:17px}.card b{font-size:21px}
 .white{background:var(--card);border:1px solid var(--faint);border-radius:24px;padding:10px 10px 4px 18px}
 .time{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:19px;font-weight:700}
@@ -212,7 +207,7 @@ main:not(.wide) .stage.words{padding:24px calc(var(--side) + 40px) 24px max(var(
 .num{font-size:min(44dvh,calc(92cqw/(.6*max(2,var(--d,2)))))}.num.clock{font-size:min(30dvh,34cqw)}.reps .num{font-size:min(28dvh,34cqw)}
 .move h1{font-size:clamp(24px,5.4dvh,56px)}.move .big,#walkSteps{font-size:clamp(17px,3dvh,28px)}
 .figure{flex:1 1 0;min-height:0}}
-@media(min-width:900px) and (min-height:700px) and (orientation:landscape){.sheet{gap:18px}#week i{width:48px;height:48px}.panel .ears{font-size:19px}.move .row,.move .end{font-size:20px}}
+@media(min-width:900px) and (min-height:700px) and (orientation:landscape){.sheet{gap:18px}.panel .ears{font-size:19px}.move .row,.move .end{font-size:20px}}
 /* A very big monitor is further away, so the words and buttons grow too */
 @media(min-width:2200px) and (min-height:1200px) and (orientation:landscape){:is(.sheet,.panel)>*{zoom:1.35}.panel>.caption{zoom:1}main:not(.wide) :is(.panel,.sheet){padding-inline:calc((100% - 810px)/2)}}
 
@@ -220,9 +215,10 @@ main:not(.wide) .stage.words{padding:24px calc(var(--side) + 40px) 24px max(var(
 @media(min-width:560px) and (max-height:480px) and (orientation:landscape){
 .panel button.main,.panel .button.solid{min-height:52px}.panel :is(button.line,.button.line){min-height:46px}.panel button.text{min-height:44px}
 .panel .stack{gap:6px}.panel .pair button{font-size:16px;padding-inline:6px}.panel .ears{min-height:20px;font-size:15px}.panel .small{font-size:13px;line-height:1.25}
-.sheet{justify-content:flex-start}.hero>svg{width:min(52cqw,64dvh)}#week{gap:5px}#week div{flex:1}#week i{width:min(36px,100%);height:auto;aspect-ratio:1}#myWeek{padding-inline:12px 10px}.plans label{padding-inline:8px 26px}.days{max-width:150px}
+.sheet{justify-content:flex-start}.hero>svg{width:min(52cqw,64dvh)}#myWeek{padding-inline:12px 10px}.plans label{padding-inline:8px 26px}.days{max-width:150px}
 .move h1{font-size:24px}.move .quote{display:none}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}#splash{display:none}}
 /* Hindi and Marathi letters reach higher and lower than English ones, so their lines need more room. */
 :is(:lang(hi),:lang(mr)):is(h1,h2,.big,.caption,.goalword,.word,.tip,.days,button,.button,label,legend){line-height:1.25}:is(:lang(hi),:lang(mr)) .name h1{line-height:1.15}:is(:lang(hi),:lang(mr)):is(.small,.card,.ears){line-height:1.45}
 @media(max-width:340px),(max-height:340px){:is(:lang(hi),:lang(mr)) .open .big{font-size:17px;line-height:1.15;margin-bottom:8px}:is(:lang(hi),:lang(mr)) .plans b{font-size:15px;overflow-wrap:anywhere}}
+:is(:lang(hi),:lang(mr)) .slip :is(h2,h3,b,p,summary,li){line-height:1.4}:is(:lang(hi),:lang(mr)) :is(.date span,.works,.month th){line-height:1.3}
