@@ -38,5 +38,11 @@ try {
   step = 'workout'; const q = await open({ week: Array(7).fill('legs') }, '/?demo'); await q.click('#goFull'); await t.until(q, 'move', 'March'); await q.waitForFunction(() => document.getElementById('worksText').textContent.startsWith('Warms up')); await q.waitForTimeout(4300); await q.click('#next'); await t.until(q, 'move', '^Squats'); assert.equal(await text(q, 'worksText'), 'Works your thighs and glutes'); assert.equal(await q.getAttribute('#workFig', 'data-main'), 'quads glutes');
   await q.waitForTimeout(4600); await q.click('#works'); assert.equal(await q.locator('#pause').textContent(), 'Resume'); const c = await q.locator('#count').textContent(); await fits(q, 'muscleSheet', 'squats'); assert.match(await text(q, 'muscleBody'), /Not worked by this move/); assert.equal(await q.locator('#count').textContent(), c, 'the clock waits'); await shut(q, 'muscleSheet'); await t.until(q, 'pause', '^Pause');
   step = 'paused before'; await q.click('#pause'); await q.click('#works'); await shut(q, 'muscleSheet'); assert.equal(await text(q, 'pause'), 'Resume', 'a pause of their own stays'); await q.click('#quit'); await q.click('.date.today'); assert.match(await text(q, 'dayDid'), /Squats/); assert.equal(await q.locator('#dayDid li').count(), 1); assert.equal((await kept(q, 'log'))[0].by, 'timer');
+  step = 'glow'; const g = await open({}), dark = await g.evaluate(async () => {
+    const { mountFigure } = await import('/figure.js'), { WORKS, worksOf } = await import('/muscles.js'), v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); document.body.append(v);
+    const f = mountFigure(v, { still: true, muscles: true }), bad = [];
+    for (const m of [...Object.keys(WORKS), 'easy_pushups', 'rest']) { f.set(m); const w = worksOf(m.replace('easy_', '')), on = [...v.querySelectorAll('.glow.main')]; if (w ? !w.main.length || v.dataset.main !== w.main.join(' ') || on.length < w.main.length || on.some(e => !(e.getTotalLength() > 1)) : on.length || v.classList.contains('lit')) bad.push(m); }
+    return bad;
+  }); assert.deepEqual(dark, [], 'moves with no lit muscle');
   assert.deepEqual(errors, []); console.log('PASS: the calendar, the log, weights, muscles and rest.');
 } catch (e) { console.error(`FAIL at "${step}":`, e.message, errors); process.exitCode = 1; } finally { await t.close(); }
