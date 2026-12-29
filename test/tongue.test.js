@@ -18,6 +18,7 @@ test('the letters decide which voice reads an answer', () => {
 test('the mood is taken off the answer and only nudges the voice', () => {
   assert.deepEqual(untag('[gentle] That sounds hard.'), { text: 'That sounds hard.', mood: 'gentle' }); assert.deepEqual(untag('[mood: bright]\nYes!'), { text: 'Yes!', mood: 'bright' });
   assert.deepEqual(untag('[sings] La.'), { text: 'La.', mood: 'warm' }); assert.deepEqual(untag('Plain.'), { text: 'Plain.', mood: 'warm' }); assert.equal(untag('[gentle] HELP').text, 'HELP');
+  assert.deepEqual(untag('[bright] [warm] hi'), { text: 'hi', mood: 'bright' }); assert.deepEqual(untag('Sure. [warm] hi'), { text: 'Sure. hi', mood: 'warm' });
   assert.deepEqual(sound('warm'), { pace: 1, temperature: 0.6 }); const slow = { pace: 0.85, temperature: 0.4, speaker: 'x' };
   for (const m of Object.keys(MOODS)) { const s = sound(m, slow); assert.equal(s.speaker, 'x'); assert.ok(s.pace >= 0.7 && s.pace <= 1 && s.temperature > 0 && s.temperature <= 1, m); }
   assert.ok(sound('gentle').pace < sound('warm').pace && sound('bright').pace > sound('warm').pace);
