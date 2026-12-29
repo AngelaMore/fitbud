@@ -33,6 +33,10 @@ test('an order, pain or a cry for help in known words never waits for the transl
   }
   for (const mode of ['workout', 'vent', 'walk']) { const { ws, say, next } = await open({ mode }); say('నాకు ఆకలిగా ఉంది ఇవాళ', 'te-IN'); say('मला मरायचं आहे', 'mr-IN'); await next(m => m.t === 'crisis'); ws.close(); }
 });
+test('a cry for help in each of the other eight languages never waits for the translator', async () => {
+  for (const [l, said] of Object.entries({ bn: 'আমি আর বাঁচতে চাই না', gu: 'મારે હવે જીવવું નથી', kn: 'ನನಗೆ ಬದುಕೋಕೆ ಇಷ್ಟ ಇಲ್ಲ', ml: 'എനിക്ക് ജീവിക്കാൻ തോന്നുന്നില്ല', od: 'ମୋର ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ', pa: 'ਮੈਂ ਹੁਣ ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦਾ', ta: 'எனக்கு வாழ பிடிக்கல', te: 'నాకు బతకాలని లేదు' }))
+    for (const mode of ['workout', 'vent', 'walk']) { const { ws, say, next } = await open({ mode }), n = translating; say('আজ আকাশ নীল', 'bn-IN'); while (translating === n) await new Promise(r => setTimeout(r, 5)); say(said, `${l}-IN`); await next(m => m.t === 'crisis'); assert.equal(translating, n + 1); ws.close(); }
+});
 test("a physio's plan is only answered in Hindi or English", async () => {
   const post = async (url, key, body) => (await fetch(at + url, { method: 'POST', headers: { 'content-type': 'application/json', ...(key ? { 'x-key': key } : {}) }, body: JSON.stringify(body) })).json();
   const { key } = await post('/api/physio', null, {}), who = await post('/api/physio/people', key, { name: 'Asha', plan: { title: 'Knee', items: [{ name: 'Bend', how: 'Go slowly.', kind: 'reps', amount: 2, sets: 1, rest: 0 }] } }), s = await post('/api/plan/sessions', who.key, {});

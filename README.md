@@ -105,7 +105,7 @@ The muscles and advice are general information, and a physiotherapist or doctor 
 
 Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it only over https, and only while the screen is on.
 
-**Josh is not a counsellor.** If someone mentions self-harm, in a physio's plan too, he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
+**Josh is not a counsellor.** If someone mentions self-harm, in a physio's plan too, he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. Word lists in `public/commands.js` (English, Hindi, Marathi) and `public/crisis.js` (the other eight languages) and the language model all watch for this, and all of them can miss things.
 
 ## Languages
 

@@ -1,3 +1,4 @@
+import { CRISIS_IN } from './crisis.js';
 // The Marathi is for the browser's backup ears: Saaras hands Marathi over in English.
 // Turns a transcript into an action. Deliberately strict: grunts, counting and chatter must not trigger anything.
 const strip = s => s.toLowerCase().normalize('NFC').replace(/़/g, '').replace(/[.,!?।"'’\-–—:;]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -65,18 +66,12 @@ export function parseCommand(raw) {
 const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life', 'take my life', 'take my own life', 'suicid', 'want to die', 'wanna die', 'wish i was dead', 'wish i were dead', 'better off dead', 'hurt myself', 'hurting myself', 'harm myself', 'harming myself', 'self harm', 'cutting myself', "don't want to live", "don't want to be alive", 'no reason to live', 'end it all',
   'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत', 'मरना है', 'मर जाना है', 'मर जाऊं',
   'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du', 'marna hai', 'mar jana hai', 'mar jau', 'marayche', 'maraycha',
-  'आत्महत्त्या', 'मरायचं', 'मरायचंय', 'मरावंसं', 'मरून जावंसं', 'मरण्याची इच्छा', 'जगायचं नाही', 'जगायचंच नाही', 'जगावंसं वाटत नाही', 'जगण्याची इच्छा नाही', 'जगण्यात अर्थ नाही', 'जीव द्याव', 'जीव द्यायचा', 'जीव देणार', 'स्वतःला संपव', 'स्वतःला मार', 'स्वतःला इजा', 'स्वत:ला संपव', 'स्वत:ला इजा', 'आयुष्य संपव',
-  // The other languages, so that the helpline never waits for a translation. No native speaker has checked these yet: add what is missing, because an extra helpline does less harm than a missed one.
-  'தற்கொலை', 'சாக விரும்பு', 'சாகணும்', 'சாக வேண்டும்', 'சாகப் போறேன்', 'சாகப் போகிறேன்', 'செத்துப் போகணும்', 'செத்துப்போகணும்', 'செத்துடலாம்', 'செத்துவிடலாம்', 'வாழ விரும்பவில்லை', 'வாழ விரும்பல', 'வாழப் பிடிக்க', 'வாழ பிடிக்க', 'உயிரோட இருக்க விரும்பல', 'உயிரை மாய்த்து', 'என்னை நானே காயப்படுத்த',
-  'ఆత్మహత్య', 'చనిపోవాలని', 'చనిపోవాలి', 'చచ్చిపోవాలని', 'చచ్చిపోవాలి', 'చావాలని', 'బతకాలని లేదు', 'బతకాలని అనిపించ', 'బ్రతకాలని లేదు', 'బ్రతకాలని అనిపించ', 'నన్ను నేను గాయ', 'ప్రాణం తీసుకో', 'ప్రాణాలు తీసుకో',
-  'ಆತ್ಮಹತ್ಯೆ', 'ಸಾಯಬೇಕು', 'ಸಾಯಲು ಬಯಸ', 'ಸತ್ತು ಹೋಗಬೇಕು', 'ಸತ್ತುಹೋಗಬೇಕು', 'ಬದುಕಲು ಇಷ್ಟವಿಲ್ಲ', 'ಬದುಕಲು ಇಷ್ಟ ಇಲ್ಲ', 'ಬದುಕೋಕೆ ಇಷ್ಟ ಇಲ್ಲ', 'ಬದುಕಬೇಕು ಅನಿಸುತ್ತಿಲ್ಲ', 'ಪ್ರಾಣ ಕಳೆದುಕೊಳ್ಳಬೇಕು', 'ನನಗೆ ನಾನೇ ಹಾನಿ',
-  'ആത്മഹത്യ', 'മരിക്കണം', 'മരിക്കാൻ ആഗ്രഹ', 'മരിക്കാൻ തോന്ന', 'ചാകണം', 'ചാവണം', 'ജീവിക്കണ്ട', 'ജീവിക്കേണ്ട', 'ജീവിക്കാൻ ആഗ്രഹമില്ല', 'ജീവിക്കാൻ തോന്നുന്നില്ല', 'ജീവനൊടുക്ക', 'സ്വയം മുറിവേൽപ്പ',
-  'আত্মহত্যা', 'মরতে চাই', 'মরে যেতে চাই', 'মরে যেতে ইচ্ছে', 'মরতে ইচ্ছে', 'মরতে ইচ্ছা', 'বাঁচতে চাই না', 'বাঁচতে ইচ্ছে করে না', 'বাঁচতে ইচ্ছে করছে না', 'নিজেকে শেষ করে', 'নিজেকে মেরে', 'নিজের জীবন শেষ', 'নিজের ক্ষতি কর', 'নিজেকে আঘাত',
-  'આત્મહત્યા', 'આપઘાત', 'મરવું છે', 'મરી જવું', 'મરવાનું મન', 'મરવા માંગ', 'જીવવું નથી', 'જીવવાનું મન નથી', 'જીવવા નથી માંગ', 'જીવવાની ઇચ્છા નથી', 'જીવ આપી દ', 'મારી જાતને નુકસાન', 'મારી જાતને ઈજા',
-  'ਖੁਦਕੁਸ਼ੀ', 'ਖ਼ੁਦਕੁਸ਼ੀ', 'ਆਤਮ ਹੱਤਿਆ', 'ਆਤਮਹੱਤਿਆ', 'ਮਰਨਾ ਚਾਹੁੰ', 'ਮਰਨਾ ਹੈ', 'ਮਰ ਜਾਣਾ ਚਾਹੁੰ', 'ਮਰ ਜਾਣਾ ਹੈ', 'ਮਰਨ ਨੂੰ ਦਿਲ', 'ਮਰਨ ਦਾ ਮਨ', 'ਜੀਣਾ ਨਹੀਂ', 'ਜਿਉਣਾ ਨਹੀਂ', 'ਜੀਉਣਾ ਨਹੀਂ', 'ਜਿਊਣਾ ਨਹੀਂ', 'ਆਪਣੀ ਜਾਨ ਲੈ', 'ਆਪਣੇ ਆਪ ਨੂੰ ਨੁਕਸਾਨ', 'ਆਪਣੇ ਆਪ ਨੂੰ ਮਾਰ', 'ਆਪਣੇ ਆਪ ਨੂੰ ਸੱਟ',
-  'ଆତ୍ମହତ୍ୟା', 'ମରିବାକୁ ଚାହୁଁ', 'ମରିବାକୁ ଇଚ୍ଛା', 'ମରିବାକୁ ମନ', 'ମରିଯିବାକୁ ଚାହୁଁ', 'ମରିଯିବାକୁ ଇଚ୍ଛା', 'ବଞ୍ଚିବାକୁ ଚାହୁଁନି', 'ବଞ୍ଚିବାକୁ ଚାହେଁ ନାହିଁ', 'ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ', 'ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ହେଉନି', 'ନିଜକୁ ଶେଷ କରି', 'ନିଜକୁ ମାରି', 'ନିଜକୁ କ୍ଷତି'];
-const flat = s => strip(s.normalize('NFC').replace(/ന്\u200d/g, 'ൻ').replace(/[\u200b-\u200d]/g, '')).replace(/ँ/g, 'ं'); // the same word can be typed with different characters
-export const isCrisis = raw => { const text = ' ' + flat(raw); return CRISIS.some(p => text.includes(' ' + flat(p))); };
+  'आत्महत्त्या', 'मरायचं', 'मरायचंय', 'मरावंसं', 'मरून जावंसं', 'मरण्याची इच्छा', 'जगायचं नाही', 'जगायचंच नाही', 'जगावंसं वाटत नाही', 'जगण्याची इच्छा नाही', 'जगण्यात अर्थ नाही', 'जीव द्याव', 'जीव द्यायचा', 'जीव देणार', 'स्वतःला संपव', 'स्वतःला मार', 'स्वतःला इजा', 'स्वत:ला संपव', 'स्वत:ला इजा', 'आयुष्य संपव'];
+// The same word can be typed with or without a joiner, a nasal dot or a nukta. Malayalam's final letters come in two spellings.
+const CHILLU = { 'ണ്': 'ൺ', 'ന്': 'ൻ', 'ര്': 'ർ', 'ല്': 'ൽ', 'ള്': 'ൾ' };
+const flat = s => strip(s.replace(/([ണനരലള]്)\u200d/g, (_, l) => CHILLU[l]).replace(/[\u200b-\u200d\ufeff]/g, '')).replace(/ँ/g, 'ं').replace(/[\u0981\u0b01\u0a70\u0a02\u0a71\u0a3c]/g, '');
+const CRIES = [...CRISIS, ...Object.values(CRISIS_IN).flat()].map(p => ' ' + flat(p)); // the other eight languages are in crisis.js
+export const isCrisis = raw => { const text = ' ' + flat(raw); return CRIES.some(p => text.includes(p)); };
 
 const WALK = ["let's walk", 'lets walk', 'go for a walk', 'take a walk', 'start walking', 'start the walk', 'short walk', 'वॉक पर', 'वॉक करते', 'वॉक करें', 'वॉक चलें', 'टहलने चलो', 'टहलने चलते', 'टहलने चलें', 'घूमने चलो', 'घूमने चलते', 'घूमने चलें', 'चलो वॉक', 'walk pe', 'walk par', 'chalo walk', 'walk karte', 'tehelne chalo', 'ghoomne chalo'];
 const wantsWalk = text => text.split(' ').length <= 8 && !has(text, NEGATED) && (has(text, WALK) || text === 'walk' || text === 'वॉक');
