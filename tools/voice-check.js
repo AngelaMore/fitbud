@@ -23,7 +23,7 @@ async function one(lang, pcm, noise, gapDb) {
 }
 const jobs = [];
 for (const lang of ['hi', 'en']) for (const [say, want] of SAY[lang]) {
-  const pcm = await speak(say, lang, { output_audio_codec: 'linear16', speech_sample_rate: 16000 }).then(b => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~1))));
+  const pcm = await speak(say, lang, {}, { output_audio_codec: 'linear16', speech_sample_rate: 16000 }).then(b => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~1))));
   for (const [noise, db] of [['quiet', 0], ['breathing', 5], ['music', 10], ['music', 3]]) jobs.push({ lang, say, want, noise, db, pcm });
 }
 const rows = [];

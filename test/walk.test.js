@@ -29,7 +29,7 @@ test('without a motion sensor the clock just runs, and it ends', () => {
   let t = 0; const w = new Walk(900, () => t); w.untrack(); t = 450000; assert.equal(w.pos().left, 450); t = 899000; assert.equal(w.pos().done, false); t = 900000; assert.equal(w.pos().done, true); assert.equal(clockText(65), '1:05');
 });
 
-for (const s of ['I want to die', 'I want to kill myself.', 'sometimes i feel suicidal', "I don't want to live anymore", 'मैं मरना चाहता हूँ', 'मुझे जीना नहीं है', 'मैं ख़ुदकुशी कर लूँगी', 'main marna chahti hoon', 'मैं जान दे दूँगा'])
+for (const s of ['I want to die', 'I want to kill myself.', 'sometimes i feel suicidal', "I don't want to live anymore", 'मैं मरना चाहता हूँ', 'मुझे जीना नहीं है', 'मैं ख़ुदकुशी कर लूँगी', 'main marna chahti hoon', 'मुझे मरना है', 'mujhe marna hai', 'मैं जान दे दूँगा'])
   test(`"${s}" brings up the helpline`, () => assert.ok(isCrisis(s)));
 for (const s of ['my boss killed my idea', 'this traffic is killing me', 'दिन बहुत खराब था', 'I am dead tired', 'मैं बहुत थक गया', 'phone mar gaya'])
   test(`"${s}" does not`, () => assert.ok(!isCrisis(s)));

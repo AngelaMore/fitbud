@@ -6,6 +6,13 @@ You can also just chat: he answers while you exercise, and asks how you are on s
 
 Mid-plank your hands are busy and your phone is on the floor, so you talk: say "pause", "next", "I'm tired" or "Josh, how many are left?" in Hindi or English. Skip a day and Josh calls you inside the app. Say you're tired and he offers three minutes instead.
 
+## Two coaches
+
+Pick a coach on the first page or at home. **Josh** (जोश, energy) is quick and lively. **Shanti** (शांति, peace) is calm and soothing. The voice, the words, the picture and the way they answer all follow the choice, and it is saved to the account. Both are gentler on bad days, on walks and when something hurts.
+
+- Voices: `VOICES` in `sarvam.js`, with Sarvam's `shubh_enhi_ads` for Josh and `roopa_hi_companion` for Shanti. Set `SARVAM_SPEAKER` or `SARVAM_SPEAKER_HER` to try others.
+- Words: `public/coaches.js`. The app is written for Josh; Shanti's version changes the name, the Hindi and Marathi verb endings and the exclamation marks, and has its own wording for the lines where the tone matters.
+
 ## Talk with Josh
 
 The first pages come in this order:
@@ -74,11 +81,15 @@ The muscles and advice are general information, and a physiotherapist or doctor 
 
 Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it only over https, and only while the screen is on.
 
-**Josh is not a counsellor.** If someone mentions self-harm he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
+**Josh is not a counsellor.** If someone mentions self-harm, in a physio's plan too, he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
 
 ## Languages
 
 The whole app is in **English, Hindi and Marathi**: every screen, Josh's voice and his captions. Pick one on the opening page, or change it at the top of the home screen. Until someone picks, FitBud follows the phone's language, or uses English.
+
+**People can switch language whenever they like.** Sarvam works out the language of each sentence, and the coach answers in it, in all eleven languages. The screens, cues and check-ins stay in the chosen language. Urdu, Maithili and Dogri get an answer in Hindi, and Konkani in Marathi. A single English word such as "next" doesn't switch it. For other languages spoken to an English or Hindi app, each sentence is also translated to English, so that spoken orders and the self-harm check still work. The backup voice listens only in the chosen language.
+
+**The answer fits the mood.** The model picks one of five moods from the person's words, and `tongue.js` makes the voice slower and softer or quicker and livelier to match. It goes by what they say, not by how their voice sounds.
 
 - Screen text is in `public/words.js`, with the English as the key. A missing translation shows in English, and `test/words.test.js` finds it.
 - Josh's lines are in `public/lines.js` and `public/chat-lines.js`, and the exercises in `public/library.js`.

@@ -1,6 +1,13 @@
 // Every word on the screens, as 'English': ['Hindi', 'Marathi']. Edit freely. Keep the parts in {braces}: the app fills them in.
 // The Hindi and Marathi are written by hand and should be checked by someone who grew up with each language.
 export const WORDS = {
+  // The choice of coach
+  'Your coach': ['आपका कोच', 'तुमचा कोच'],
+  'Full of energy': ['जोश से भरपूर', 'उत्साहाने भरलेला'],
+  'Calm and soothing': ['शांत और सुकून भरी', 'शांत आणि सौम्य'],
+  'lively': ['जोशीला', 'उत्साही'],
+  'calm': ['शांत', 'शांत'],
+  'Josh is your coach now.': ['अब जोश आपका कोच है।', 'आता जोश तुमचा कोच आहे.'],
   // Opening, sign-up and log in
   'Josh calls. You move.': ['जोश कॉल करता है। आप कसरत करते हैं।', 'जोश कॉल करतो. तुम्ही व्यायाम करता.'],
   'Your streak grows.': ['आपकी स्ट्रीक बढ़ती है।', 'तुमची स्ट्रीक वाढते.'],
@@ -486,6 +493,7 @@ export const WORDS = {
   'Weight is hidden. You can turn it on again on the home screen.': ['वज़न छिपा दिया है। आप इसे होम स्क्रीन पर फिर चालू कर सकते हैं।', 'वजन लपवले आहे. तुम्ही ते होम स्क्रीनवर पुन्हा चालू करू शकता.'],
   'Weight is back in your calendar.': ['वज़न फिर से आपके कैलेंडर में है।', 'वजन पुन्हा तुमच्या कॅलेंडरमध्ये आहे.'],
   '{n} of {all} sets in the last 7 days': ['पिछले 7 दिन में {all} में से {n} सेट', 'मागच्या 7 दिवसांत {all} पैकी {n} सेट'],
+  'Not in your week. You can add it by changing a day in the calendar.': ['आपके हफ़्ते में नहीं है। कैलेंडर में कोई दिन बदलकर इसे जोड़ सकते हैं।', 'तुमच्या आठवड्यात नाही. कॅलेंडरमध्ये एखादा दिवस बदलून ते जोडू शकता.'],
   "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull.": ['यह आपके हफ़्ते में नहीं है। FitBud की एक्सरसाइज़ बिना सामान की हैं, और इस मांसपेशी को खींचने के लिए कुछ चाहिए।', 'हे तुमच्या आठवड्यात नाही. FitBud चे व्यायाम साहित्याशिवाय आहेत, आणि या स्नायूला ओढायला काहीतरी लागते.'],
   'Next: {what}, {day}.': ['अगला: {what}, {day}।', 'पुढचे: {what}, {day}.'],
   'tomorrow': ['कल', 'उद्या'],

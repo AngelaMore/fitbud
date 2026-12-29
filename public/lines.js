@@ -3,6 +3,8 @@ import { LIBRARY } from './library.js';
 // Everything the coach says. Edit freely: audio is made from these words.
 // A line without mr is translated from the English, like the other eight languages.
 export const LINES = {
+  // Said when someone picks a coach. Shanti's words, here and below, are in coaches.js.
+  meet: { en: "I'm Josh! Let's move, let's sweat, let's go!", hi: 'मैं जोश! चलो, पसीना बहाते हैं, मज़ा आएगा!', mr: 'मी जोश! चला, घाम गाळूया, मजा येईल!' },
   start: { en: "Josh here. Ten minutes, you and me. Let's go!", hi: 'मैं जोश! बस दस मिनट, आप और मैं। चलो शुरू करें!', mr: 'मी जोश! फक्त दहा मिनिटं, तुम्ही आणि मी. चला, सुरू करूया!' },
   start_short: { en: "Josh here. Just three minutes. Let's go!", hi: 'मैं जोश! बस तीन मिनट। चलो शुरू करें!', mr: 'मी जोश! फक्त तीन मिनिटं. चला, सुरू करूया!' },
   call: { en: "It's Josh! Ten minutes of abs. Are you in?", hi: 'मैं जोश बोल रहा हूँ! दस मिनट एब्स। चलें?', mr: 'मी जोश बोलतोय! दहा मिनिटं पोटाचा व्यायाम. करूया का?' },

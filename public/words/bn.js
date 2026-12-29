@@ -561,5 +561,11 @@ export default {
   'Works your {muscles}.': 'কাজ করে: {muscles}।',
   'workout done': 'ওয়ার্কআউট শেষ',
   'Exercise': 'ব্যায়াম',
-  '{n} set': '{n} সেট'
+  '{n} set': '{n} সেট',
+  'Your coach': 'আপনার কোচ',
+  'Full of energy': 'প্রাণশক্তিতে ভরপুর',
+  'Calm and soothing': 'শান্ত ও কোমল',
+  'lively': 'প্রাণবন্ত',
+  'calm': 'শান্ত',
+  'Josh is your coach now.': 'এখন থেকে জোশ আপনার কোচ।'
 };

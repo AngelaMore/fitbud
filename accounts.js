@@ -8,6 +8,7 @@ import { oops } from './plans.js';
 import { DAYS } from './public/routines.js';
 import { GOALS, within } from './public/goals.js';
 import { LANGS } from './public/langs.js';
+import { COACHES } from './public/coaches.js';
 import { cleanName } from './public/chat-lines.js';
 import { cleanAim, joinLogs, joinScales } from './public/log.js';
 
@@ -57,6 +58,7 @@ export function cleanData(d) {
   if (Array.isArray(d?.week) && d.week.length === 7 && d.week.every(x => typeof x === 'string' && Object.hasOwn(DAYS, x))) out.week = d.week;
   if (typeof d?.goal === 'string' && Object.hasOwn(GOALS, d.goal)) out.goal = d.goal;
   if (typeof d?.lang === 'string' && Object.hasOwn(LANGS, d.lang)) out.lang = d.lang;
+  if (typeof d?.coach === 'string' && Object.hasOwn(COACHES, d.coach)) out.coach = d.coach;
   if (typeof d?.time === 'string' && /^\d\d:\d\d$/.test(d.time)) out.time = d.time;
   const b = d?.body; if (b && within('height', b.height) && within('weight', b.weight)) out.body = { ...(b.gender === 'male' || b.gender === 'female' ? { gender: b.gender } : {}), height: b.height, weight: b.weight };
   const log = joinLogs(d?.log), scale = joinScales(d?.scale), aim = cleanAim(d?.aim);

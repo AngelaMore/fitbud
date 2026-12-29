@@ -561,5 +561,11 @@ export default {
   'Works your {muscles}.': 'ਇਨ੍ਹਾਂ \'ਤੇ ਅਸਰ: {muscles}।',
   'workout done': 'ਵਰਕਆਊਟ ਪੂਰਾ',
   'Exercise': 'ਕਸਰਤ',
-  '{n} set': '{n} ਸੈੱਟ'
+  '{n} set': '{n} ਸੈੱਟ',
+  'Your coach': 'ਤੁਹਾਡਾ ਕੋਚ',
+  'Full of energy': 'ਊਰਜਾ ਨਾਲ ਭਰਪੂਰ',
+  'Calm and soothing': 'ਸ਼ਾਂਤ ਅਤੇ ਕੋਮਲ',
+  'lively': 'ਫੁਰਤੀਲਾ',
+  'calm': 'ਸ਼ਾਂਤ',
+  'Josh is your coach now.': 'ਹੁਣ ਤੋਂ ਜੋਸ਼ ਤੁਹਾਡਾ ਕੋਚ ਹੈ।'
 };

@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
 import { CHAT, chatLine, cleanName, cleanSecs } from './public/chat-lines.js';
-import { cleanLang } from './public/langs.js';
+import { cleanCoach, lineBy } from './public/coaches.js';
+import { cleanLang, translated } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
+import { heardIn, sound, tongue, writtenIn } from './tongue.js';
 import { openPlans } from './store.js';
 import { openAccounts } from './accounts.js';
 import { allowed, gate } from './gate.js';
@@ -49,15 +51,15 @@ function mayCustomSay(text) {
 const MAX_NAMED = Number(process.env.MAX_NAMED_LINES || 500);
 let namedDay = '', named = 0;
 async function chatSay(req, send, pay) {
-  const m = await readJson(req), id = m?.line, lang = cleanLang(m?.lang), secs = cleanSecs(m?.secs);
+  const m = await readJson(req), id = m?.line, lang = cleanLang(m?.lang), coach = cleanCoach(m?.coach), secs = cleanSecs(m?.secs);
   if (!Object.hasOwn(CHAT, id ?? '')) return send(404, 'text/plain', 'No such line');
   if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
   const day = new Date().toDateString(); if (day !== namedDay) { namedDay = day; named = 0; }
   let name = !CHAT[id][lang] || !CHAT[id].en.includes('{name}') ? '' : cleanName(m.name); // a translator would change the name
   if (name && ++named > MAX_NAMED) name = '';
-  const say = l => chatLine(id, l, { name, secs }), text = CHAT[id][lang] ? say(lang) : await sarvam.lineIn({ en: say('en') }, lang, WORDS, pay);
+  const say = l => chatLine(id, l, { name, secs }, coach), text = CHAT[id][lang] ? say(lang) : await sarvam.lineIn({ en: say('en') }, lang, WORDS, pay, coach);
   if (name) pay(sarvam.PRICE.letter * text.length);
-  const audio = name ? await sarvam.speak(text, lang) : await sarvam.speakCached(text, lang, CACHE, pay);
+  const audio = name ? await sarvam.speak(text, lang, { coach }) : await sarvam.speakCached(text, lang, CACHE, pay, { coach });
   send(200, 'application/json', JSON.stringify({ text, audio: audio.toString('base64') }), { 'cache-control': 'no-store' });
 }
 
@@ -108,7 +110,7 @@ async function planApi(req, url, send, res, pay) {
     if (!text) return send(404, 'text/plain', 'No such line');
     if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
     if (!mayCustomSay(text)) return send(429, 'text/plain', 'Too many new lines today');
-    return send(200, 'audio/mpeg', await sarvam.speakCached(text, /[\u0900-\u097f]/.test(text) ? 'hi' : 'en', CACHE, pay), { 'cache-control': 'private, no-store' });
+    return send(200, 'audio/mpeg', await sarvam.speakCached(text, /[\u0900-\u097f]/.test(text) ? 'hi' : 'en', CACHE, pay, { coach: cleanCoach(url.searchParams.get('coach')), soft: true }), { 'cache-control': 'private, no-store' });
   }
   send(404, 'text/plain', 'Not found');
 }
@@ -125,12 +127,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled(), locked: !allowed(req) }), { 'cache-control': 'no-store' });
     if (url.pathname === '/api/say' || url.pathname === '/api/line') {
-      const id = url.searchParams.get('line'), lang = cleanLang(url.searchParams.get('lang'));
+      const id = url.searchParams.get('line'), lang = cleanLang(url.searchParams.get('lang')), coach = cleanCoach(url.searchParams.get('coach'));
       if (!Object.hasOwn(LINES, id ?? '')) return send(404, 'text/plain', 'No such line');
       if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
-      const text = await sarvam.lineIn(LINES[id], lang, WORDS, pay), keep = { 'cache-control': 'public, max-age=3600, s-maxage=2592000' };
+      const text = await sarvam.lineIn(lineBy(id, LINES[id], coach), lang, WORDS, pay, coach), keep = { 'cache-control': 'public, max-age=3600, s-maxage=2592000' };
       if (url.pathname === '/api/line') return send(200, 'text/plain; charset=utf-8', text, keep);
-      return send(200, 'audio/mpeg', await sarvam.speakCached(text, lang, CACHE, pay), keep);
+      return send(200, 'audio/mpeg', await sarvam.speakCached(text, lang, CACHE, pay, { coach, soft: sarvam.isSoft(id) }), keep);
     }
     const file = path.normalize(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
     if (!file.startsWith(PUBLIC + path.sep)) return send(404, 'text/plain', 'Not found');
@@ -149,14 +151,15 @@ const wss = new WebSocketServer({ server, maxPayload: 32 * 1024, verifyClient: (
 } });
 wss.on('connection', (ws, req) => {
   const who = visitor(req), pay = rupees => budget.pay(who, rupees), known = budget.refresh(who);
-  let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
+  let ear = null, lang = 'hi', spoken = 'hi', // the language they chose, and the one they last spoke
+    coach = 'josh', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
   const modeOf = m => ['call', 'vent', 'walk'].includes(m) ? m : 'workout', talking = () => mode === 'vent' || mode === 'walk';
   let planned = false; // a physio session was named, even if it is still being looked up
   // In a workout Josh chats too, but never during a physio's plan: there he only repeats the plan.
   const chatty = () => mode === 'workout' && !planned, setTalk = () => talking() || chatty() ? talk.setMode(mode) : talk.drop();
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   // What people tell Josh is held in memory for this connection only, and never logged.
-  const talk = new Talk({ tell, think: async o => { pay(sarvam.PRICE.answer); return sarvam.chat({ ...o, now }, lang); }, voice: async text => { pay(sarvam.PRICE.letter * text.length); return sarvam.speak(text, lang); } });
+  const talk = new Talk({ tell, think: async o => { pay(sarvam.PRICE.answer); return sarvam.chat({ ...o, now }, spoken, coach); }, voice: async (text, how) => { pay(sarvam.PRICE.letter * text.length); const voice = { coach, soft: talking() || how.mood === 'gentle' || how.mood === 'calm' }; return sarvam.speak(text, how.lang ?? spoken, voice, sound(how.mood, sarvam.manner(voice))); } });
   if (!sarvam.enabled()) { tell({ t: 'off', why: 'Voice is not set up on the server.' }); return ws.close(); }
   if (wss.clients.size > MAX_LISTENERS) { tell({ t: 'off', why: 'Too many people are talking to Josh right now.' }); return ws.close(); }
   const spent = () => { tell({ t: 'off', why: "Josh has used up today's talking time. Use the buttons, and talk to him again tomorrow." }); ws.close(); };
@@ -173,28 +176,40 @@ wss.on('connection', (ws, req) => {
   known.then(() => { if (!budget.left(who)) spent(); });
   const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
 
-  async function heard(text) {
-    if (!text.trim()) return;
-    if (talking()) return talk.heard(text);
-    if (!physio && isCrisis(text)) return talk.crisis();
-    let cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
+  // One sentence at a time, because some need translating first.
+  let queue = Promise.resolve();
+  const heardNext = (text, how) => queue = queue.then(() => heard(text, how)).catch(e => console.error(e.message));
+  // The orders and the self-harm check know English and Hindi. If a sentence is in another language, they get it in English.
+  async function plainly(text, language) {
+    const l = tongue(language); if (translated(lang) || !language || l === 'en' || l === 'hi') return text;
+    try { pay(sarvam.PRICE.letter * text.length); return await sarvam.inEnglish(text, l ? sarvam.CODES[l] : language); }
+    catch (e) { console.error(e.message); return text; }
+  }
+  async function heard(text, { language, confidence } = {}) {
+    if (!text.trim() || ws.readyState !== 1) return;
+    spoken = heardIn({ language, confidence, text }, spoken);
+    const plain = await plainly(text, language);
+    if (talking()) return talk.heard(text, plain, spoken);
+    if (isCrisis(text) || isCrisis(plain)) return talk.crisis(planned && [text, plain].some(s => parseCommand(s)?.action === 'hurt')); // "I hurt myself" in a physio's plan may be an injury too
+    const parse = mode === 'call' ? parseCall : parseCommand; let cmd = parse(text) ?? parse(plain);
     if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
-    tell({ t: 'heard', text, cmd });
+    if (cmd?.action === 'ask' && chatty() && plain !== text) cmd = { ...cmd, text }; // he answers their own words
+    tell({ t: 'heard', text, cmd, lang: spoken });
     if (chatty()) return cmd?.action === 'ask' ? talk.ask(cmd.text) : cmd && talk.drop();
     if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
     try {
       pay(sarvam.PRICE.answer);
-      const reply = await sarvam.askPhysio(cmd.text, lang, await plans.session(physio.key, physio.session));
+      const reply = await sarvam.askPhysio(cmd.text, spoken, await plans.session(physio.key, physio.session), coach);
       pay(sarvam.PRICE.letter * reply.length);
-      tell({ t: 'reply', text: reply, audio: (await sarvam.speak(reply, lang)).toString('base64') });
+      const l = writtenIn(reply, spoken); tell({ t: 'reply', text: reply, lang: l, audio: (await sarvam.speak(reply, l, { coach, soft: true })).toString('base64') });
     } catch (e) { console.error(e.message); tell({ t: 'reply_failed' }); }
     asking = false;
   }
 
-  ws.on('message', (data, binary) => {
+  const message = (data, binary) => {
     if (binary) { if (ear && heardBytes < 32000 * 20) { heardBytes += data.length; ear.audio(data); } return; } // a phone sends one second a second
-    let m; try { m = JSON.parse(data); } catch { return; }
+    const m = JSON.parse(data); if (!m || typeof m !== 'object') return;
     // A physio session is looked up here, so Josh's facts come from the saved plan and not from the phone.
     if (typeof m.key === 'string' && typeof m.session === 'string') { planned = true; (async () => { await plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; })().catch(() => {}); }
     if (m.t === 'mode') { mode = modeOf(m.mode); setTalk(); }
@@ -203,11 +218,13 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', name: cleanName(m.name) };
     if (m.t === 'hello' && !ear && budget.left(who)) {
-      lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
-      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
+      lang = cleanLang(m.lang); spoken = tongue(m.spoken) ?? lang; coach = cleanCoach(m.coach); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
+      ear = sarvam.listen(lang, { onFinal: heardNext, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
       listenFor();
     }
-  });
+  };
+  // An error in here would stop the server for everyone, so a message that makes no sense is left out.
+  ws.on('message', (data, binary) => { try { message(data, binary); } catch (e) { console.error('A message was left out:', e.name); } });
   ws.on('close', () => { clearTimeout(limit); clearInterval(meter); clearInterval(saver); budget.later(who); talk.stop(); ear?.end(); });
   ws.on('error', () => {});
 });
