@@ -25,9 +25,9 @@ export const VOICES = {
 export const manner = ({ coach = 'josh', soft = false } = {}) => { const v = VOICES[coach]; return { speaker: v.speaker, ...v[soft ? 'soft' : 'bright'] }; };
 export const isSoft = id => /^(vent|walk|help|hurt|decline|plan)/.test(id);
 
-async function post(route, body) {
+async function post(route, body, patience = 15000) {
   const r = await fetch(`${BASE}${route}`, {
-    method: 'POST', signal: AbortSignal.timeout(15000),
+    method: 'POST', signal: AbortSignal.timeout(patience),
     headers: { 'api-subscription-key': KEY, 'content-type': 'application/json' }, body: JSON.stringify(body)
   });
   if (!r.ok) throw new Error(`Sarvam ${route} answered ${r.status}: ${(await r.text()).slice(0, 200)}`);
@@ -71,7 +71,7 @@ export async function lineIn(line, lang, dir, pay = free, coach = 'josh') {
 }
 // What someone said, in English, so that orders and the self-harm check work in every language. Never kept on disk, unlike Josh's own lines.
 export async function inEnglish(text, code) {
-  const j = await post('/translate', { input: text.slice(0, 1500), source_language_code: code, target_language_code: 'en-IN', model: TRANSLATE });
+  const j = await post('/translate', { input: text.slice(0, 1500), source_language_code: code, target_language_code: 'en-IN', model: TRANSLATE }, 4000); // someone is waiting
   const said = j.translated_text?.trim(); if (!said) throw new Error('No translation came back');
   return said;
 }
