@@ -436,6 +436,7 @@ export const WORDS = {
   'Warms up your {muscles}': ['इनका वॉर्म-अप: {muscles}', 'यांचा वॉर्म-अप: {muscles}'],
   'Next, works your {muscles}': ['अब आगे इन पर असर: {muscles}', 'पुढे यांचा व्यायाम: {muscles}'],
   'Works your {muscles}': ['इन पर असर: {muscles}', 'यांचा व्यायाम: {muscles}'],
+  'Not in your week. You can add it by changing a day in the calendar.': ['यह आपके हफ़्ते में नहीं है। कैलेंडर में किसी दिन का वर्कआउट बदलकर इसे जोड़ सकते हैं।', 'हे तुमच्या आठवड्यात नाही. कॅलेंडरमध्ये एखाद्या दिवसाचा वर्कआउट बदलून ते जोडू शकता.'],
   'Works your {muscles}.': ['इन पर असर: {muscles}।', 'यांचा व्यायाम: {muscles}.'],
   'Workouts': ['वर्कआउट', 'वर्कआउट'],
   'Weight': ['वज़न', 'वजन'],
