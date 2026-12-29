@@ -9,6 +9,8 @@ import { LIBRARY } from '../public/library.js';
 import { DAYS, SHORT, WEEKDAYS } from '../public/routines.js';
 import { GROWTH, MUSCLES } from '../public/muscles.js';
 import { GOALS } from '../public/goals.js';
+import { readdirSync } from 'node:fs';
+import { FONTS } from '../public/langs.js';
 import { firstLang, t } from '../public/i18n.js';
 import { isCrisis, parseCommand } from '../public/commands.js';
 
@@ -18,6 +20,13 @@ const SAME = new Set(['FitBud', 'Fit', 'Bud', '0', '1', '3', '15:00', 'i']); // 
 
 test('every translation is complete', () => {
   for (const [en, both] of Object.entries(WORDS)) { assert.equal(both.length, 2, en); for (const s of both) { assert.match(s, DEVA, en); assert.equal(parts(s), parts(en), en); } }
+});
+const SCRIPT = { bn: /[\u0980-\u09ff]/, gu: /[\u0a80-\u0aff]/, kn: /[\u0c80-\u0cff]/, ml: /[\u0d00-\u0d7f]/, od: /[\u0b00-\u0b7f]/, pa: /[\u0a00-\u0a7f]/, ta: /[\u0b80-\u0bff]/, te: /[\u0c00-\u0c7f]/ };
+for (const f of readdirSync(new URL('../public/words/', import.meta.url))) test(`${f} has every word, in its own letters`, async () => {
+  const lang = f.slice(0, 2), book = (await import('../public/words/' + f)).default; assert.ok(FONTS[lang]);
+  for (const id of Object.values(DAYS).flatMap(d => [...(d.warm ?? []), ...(d.moves ?? []), ...(d.cool ?? [])])) for (const s of [LIBRARY[id].name.en, LIBRARY[id].how.en]) assert.match(book[s] ?? '', SCRIPT[lang], s);
+  for (const en of Object.keys(WORDS)) assert.ok(book[en], `"${en}" is missing`);
+  for (const [en, s] of Object.entries(book)) { assert.equal(parts(s), parts(en), en); if (!/^BMI|^[<\d]/.test(s)) assert.match(s, SCRIPT[lang], en); for (const [other, re] of Object.entries(SCRIPT)) if (other !== lang) assert.doesNotMatch(s, re, en); assert.doesNotMatch(s, /[\u0900-\u0963\u0966-\u097f]/, en); }
 });
 test('every word in the page is translated', () => {
   const html = read('index.html'), main = html.slice(html.indexOf('<main>'), html.indexOf('</body>'));
@@ -44,7 +53,7 @@ test('Josh has a Marathi line for everything outside a physio plan', () => {
 });
 test('the first language is the one chosen, then the phone\'s, then English', () => {
   assert.equal(firstLang('ta', ['hi-IN']), 'ta'); assert.equal(firstLang(undefined, ['mr-IN', 'en']), 'mr'); assert.equal(firstLang(null, ['fr', 'hi']), 'hi'); assert.equal(firstLang(null, ['en-IN', 'hi']), 'en');
-  assert.equal(firstLang(null, ['ta-IN']), 'en'); assert.equal(firstLang('nonsense', []), 'hi'); assert.equal(t('Move {n} of {all}', { n: 2, all: 5 }), 'Move 2 of 5');
+  assert.equal(firstLang(null, ['ta-IN']), 'ta'); assert.equal(firstLang(null, ['or-IN']), 'od'); assert.equal(firstLang('nonsense', []), 'hi'); assert.equal(t('Move {n} of {all}', { n: 2, all: 5 }), 'Move 2 of 5');
 });
 test('Marathi orders work with the backup ears', () => {
   for (const [said, action] of [['थांबा', 'pause'], ['सुरू करा', 'resume'], ['तयार आहे', 'resume'], ['पुढे चला', 'next'], ['मी दमलो', 'easier'], ['खूप अवघड आहे', 'easier'], ['गुडघा दुखतोय, दुखतंय', 'hurt'], ['किती वेळ राहिला?', 'time'], ['मला ब्रेक हवा', 'pause']]) assert.equal(parseCommand(said)?.action, action, said);

@@ -3,8 +3,8 @@
 import { BANDS, GOALS, LIMITS, goalWord, readBody, toCm, within } from './goals.js';
 import { cleanName } from './chat-lines.js';
 import { LIBRARY } from './library.js';
-import { moveName } from './easier.js';
-import { onLang, screen, t } from './i18n.js';
+import { moveHow, moveName } from './easier.js';
+import { onLang, t } from './i18n.js';
 import { hasFigure, mountFigure } from './figure.js';
 import { pill } from './ui.js';
 import { setBig } from './josh.js';
@@ -42,13 +42,13 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
     try {
       if (join) store.set('name', cleanName(who.value));
       const data = await account[join ? 'join' : 'login'](email.value.trim(), password.value);
-      password.value = ''; reread(); if ($('login').hidden) return;
+      password.value = ''; await reread(); if ($('login').hidden) return;
       // Someone who has been here before goes straight to today.
       if (store.get('met') || data?.body || data?.goal || data?.days?.length) { store.set('met', true); home(); toast(t(join ? 'Your account is ready.' : 'Welcome back.')); } else { store.set('hello', true); about(); }
     } catch (err) { bad(wrong, err.status === 400 || err.status === 401 || err.status === 409 ? email : null, err.message); if (err.status === 409) { const said = err.message; mode(false); bad(wrong, null, said); password.focus(); } else $('loginGo').textContent = label; }
     finally { busy = false; $('loginGo').removeAttribute('aria-busy'); }
   };
-  $('meetLang').onchange = () => { lang($('meetLang').value); mode(joining); }; // and lang() with nothing gives the current one
+  $('meetLang').onchange = async () => { await lang($('meetLang').value); mode(joining); }; // and lang() with nothing gives the current one
   const first = () => { const met = !!store.get('met'); for (const s of document.querySelectorAll('.steps')) s.hidden = met; return !met; };
   $('hiLang').onchange = () => lang($('hiLang').value);
   function hi() { $('hiLang').value = lang(); show('hi'); }
@@ -123,7 +123,7 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
   function moves() {
     const id = store.get('goal'), g = GOALS[id]; if (!g) return goal();
     $('movesTitle').textContent = t(g.title); $('movesNote').textContent = t(g.note);
-    $('ten').replaceChildren(...g.moves.map(m => make('li', '', picture(m), make('div', '', make('b', '', moveName(m)), LIBRARY[m].how[screen()]))));
+    $('ten').replaceChildren(...g.moves.map(m => make('li', '', picture(m), make('div', '', make('b', '', moveName(m)), moveHow(m)))));
     let at = 1; fig.set(g.moves[at]); clearInterval(turn);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) turn = setInterval(() => { if ($('moves').hidden) return clearInterval(turn); at = (at + 1) % g.moves.length; if (hasFigure(g.moves[at])) fig.set(g.moves[at]); }, 3900);
     show('moves');
