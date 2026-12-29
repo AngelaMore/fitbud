@@ -1,0 +1,57 @@
+/* The calendar, the sheet for each day, and the drawings of the muscles. */
+/* A shorter top on phones, so that the calendar and today's workout share the first screen */
+@media(max-width:599px) and (orientation:portrait){#home .hero{min-height:214px}#home #streak{height:104px;font-size:min(132px,calc(150px/(.6*var(--d,1))))}#home .hero h1{margin-top:6px}#home .hero>svg{width:min(172px,44vw)}#home .days{font-size:20px}}
+.month{padding:10px 8px}.month .pills{margin:8px 4px 4px}.month .small{padding:4px 6px 2px;text-align:center}
+.month h2{font-size:21px;color:var(--blue)}.month table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}.month th{padding:4px 0;font-size:14px;font-weight:600;color:var(--soft)}.month td{padding:2px 1px}
+button.date{display:grid;align-content:center;justify-items:center;gap:0;width:100%;min-height:46px;padding:2px 0;border-radius:14px;font-weight:600;line-height:1.05}
+.date b{font-size:17px;font-weight:700}.date span{font-size:11px;font-weight:600;color:var(--soft);min-height:12px;white-space:nowrap}
+.date.off{outline:1.5px dashed #6b7d9980;outline-offset:-2px}.date.off:focus-visible,.date.today:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.date.on{background:var(--blue);color:var(--on)}.date.on span{color:var(--on)}
+.date.on b::after{content:"\2713";margin-left:2px;font-size:12px}
+.date.today{box-shadow:inset 0 0 0 3px var(--text)}
+.date.weighed:not(.on) span{color:var(--blue);font-weight:800}.date.weighed.on span{font-weight:800}
+.weigh{display:grid;gap:10px;padding:14px 16px}.weigh p{line-height:1.3}.weigh p b{display:block;font-size:19px}.weigh button{font-size:18px;min-height:50px}
+
+.bodymap{display:block;overflow:visible}.skinny{fill:#33435e;stroke:none}.skinny .arms path{fill:none;stroke:#33435e;stroke-linecap:round;stroke-linejoin:round}
+.mus{fill:#4d6080}.mus.main{fill:var(--lit,var(--blue))}.mus.also{fill:color-mix(in srgb,var(--lit,var(--blue)) 52%,#33435e)}
+.mymuscles{display:flex;align-items:center;gap:16px;padding:16px}.mymuscles .two{display:flex;gap:4px;flex:none}.mymuscles .bodymap{width:58px;height:146px}.mymuscles h2{font-size:21px}.mymuscles p{margin:4px 0 10px;font-size:16px;line-height:1.3;color:var(--soft)}.mymuscles button{font-size:17px;min-height:46px;width:100%;padding-inline:10px}
+
+/* In a workout: what this move works, and a tap for more */
+button.works{justify-content:flex-start;align-self:flex-start;max-width:100%;gap:10px;min-height:48px;padding:4px 12px 4px 8px;border-radius:18px;background:#ffffff1f;font-size:18px;line-height:1.15;text-align:left}
+.works .bodymap{flex:none;width:28px;height:58px;--lit:var(--n)}.works .skinny{fill:#5b7093}.works .arms path{stroke:#5b7093}.works .mus:not(.main,.also){fill:#7389ad}.info{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;font:800 15px/1 var(--font)}
+[data-look=rest] .works{background:#04204599}[data-look=rest] .works .skinny{fill:#3a6db3}[data-look=rest] .works .arms path{stroke:#3a6db3}[data-look=rest] .works .mus:not(.main,.also){fill:#5684c2}[data-look=rest] .works .also{fill:#b9d5fb}
+@media(max-height:720px) and (orientation:portrait){.works .bodymap{width:20px;height:40px}button.works{min-height:44px;padding-block:2px;font-size:16px}}
+@media(max-height:600px) and (orientation:portrait),(max-height:480px){.works .bodymap{display:none}button.works{min-height:44px;font-size:15px;padding-left:12px}}
+@media(min-width:900px) and (min-height:700px) and (orientation:landscape){.date b{font-size:19px}.date span{font-size:13px}button.date{min-height:52px}}
+@media(min-width:600px) and (min-height:760px){.works .bodymap{width:52px;height:112px}button.works{font-size:22px;border-radius:24px;padding:8px 18px 8px 12px;gap:16px}}
+
+/* The muscles on the moving figure. His shirt goes darker, so that the light shows on it. */
+.glow{stroke-linecap:round;stroke:var(--blue)}.glow.main{stroke:#2f9bff;filter:drop-shadow(0 0 5px #4aa6ff)}.glow.also{stroke:#6f9fd2}.lit .top{stroke:#173f73}
+
+/* Sheets: they rise from the bottom on a phone and sit in the middle on anything wider */
+dialog.slip{width:min(100%,560px);max-width:none;max-height:min(88dvh,860px);margin:auto auto 0;padding:20px 20px var(--low);border:0;border-radius:28px 28px 0 0;background:var(--card);color:var(--text);box-shadow:inset 0 1px 0 #ffffff24,0 -10px 60px #000c;overflow-y:auto;overscroll-behavior:contain}
+dialog.slip[open]{animation:lift .28s cubic-bezier(.2,.9,.3,1)}dialog.slip::backdrop{background:#04060bcc}
+@media(min-width:600px){dialog.slip{margin:auto;padding:26px 28px 28px;border-radius:32px}}
+.slip>.row{align-items:flex-start;position:sticky;z-index:2;top:-20px;margin:-20px -20px 0;padding:18px 20px 10px;background:var(--card)}@media(min-width:600px){.slip>.row{top:-26px;margin:-26px -28px 0;padding:22px 28px 10px}}
+.slip h2{font-size:27px;line-height:1.1;padding-top:8px;outline:none}.slip h3{margin:20px 0 8px;font-size:20px;line-height:1.15;font-weight:800}.slip p{line-height:1.35}
+.shut{flex:none}button.shut::before{width:18px;height:18px;border:0;transform:rotate(45deg);background:linear-gradient(currentColor,currentColor) center/18px 3px no-repeat,linear-gradient(currentColor,currentColor) center/3px 18px no-repeat}
+.plan b{display:block;font-size:22px;line-height:1.2;color:var(--blue)}#dayMoves{margin-top:6px;color:var(--soft)}#dayStart{width:100%;margin-top:14px}.soft{color:var(--soft)}
+.part+.part{margin-top:18px;border-top:1px solid var(--faint)}
+.did{list-style:none;margin:0;padding:0}.did li{display:flex;align-items:center;gap:12px;padding:8px 0;line-height:1.25;color:var(--soft)}.did li+li{border-top:1px solid var(--faint)}.did li>div{flex:1;overflow-wrap:anywhere}
+.did b{display:block;font-size:18px;color:var(--text)}.did time{flex:none;width:46px;font-weight:700;font-variant-numeric:tabular-nums}.did .by{display:block;color:var(--blue);font-size:14px}
+button.bin{background:none;border-color:transparent;color:var(--soft)}button.bin::before{width:14px;height:14px;border:0;transform:rotate(45deg);background:linear-gradient(currentColor,currentColor) center/14px 2.5px no-repeat,linear-gradient(currentColor,currentColor) center/2.5px 14px no-repeat}
+.said1{font-weight:700;color:var(--blue)}.said1:not(:empty){margin:8px 0}
+#addForm{display:grid;gap:12px;padding:4px 0 8px}#addForm .asks .ask{flex-grow:1}#addForm .asks{gap:12px}
+#weighForm,#aimForm{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:8px 0}#weighForm .ask,#aimForm .ask{flex:1 1 150px}#weighForm button,#aimForm button{min-height:52px;font-size:18px}#aimForm p{flex-basis:100%}
+#dayChange{padding:0;margin-top:8px}
+.maps{display:flex;align-items:center;gap:10px}.maps figure{margin:0;flex:none;text-align:center;font-size:14px;color:var(--soft)}.maps .bodymap{width:92px;height:220px}
+.key{list-style:none;margin:0 0 0 6px;padding:0;display:grid;gap:8px;font-size:15px;line-height:1.2}.key li{display:flex;align-items:center;gap:8px}.key li::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:#4d6080}.key .main::before{background:var(--blue)}.key .also::before{background:color-mix(in srgb,var(--blue) 52%,#33435e)}
+.muscle{border-top:1px solid var(--faint)}.muscle summary{min-height:56px;padding:6px 0;font-size:16px;line-height:1.25}.muscle summary>span{color:var(--soft);font-weight:500}.muscle summary b{display:block;font-size:19px;color:var(--text)}.muscle p{margin-bottom:8px;color:var(--soft)}.muscle p b{color:var(--text)}.muscle .next{color:var(--blue);font-weight:700}
+.science{margin:0;padding:0;list-style:none;display:grid;gap:10px}.science li{position:relative;padding-left:20px;line-height:1.35;color:var(--soft)}.science li::before{content:"";position:absolute;left:2px;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--blue)}.science+p{margin-top:10px}.science b{display:block;color:var(--text);font-size:18px}
+.sources{margin-top:12px;color:var(--soft)}.sources a{display:inline-block;padding:4px 0}#careChoices{margin-top:18px}
+@media(max-width:350px){#addForm .asks{flex-wrap:wrap}#addForm .asks:first-of-type .ask{flex-basis:100%}.month{padding-inline:4px}.date span{font-size:10px}.maps .bodymap{width:70px;height:168px}.mymuscles{gap:10px;padding:12px}.mymuscles .bodymap{width:42px;height:108px}}
+/* "Paused: ..." often takes two lines, so the picture gives way and Resume stays on the screen */
+@media(orientation:portrait) and (max-width:599px){#work[data-look=paused] .figure{flex-basis:30px;min-height:30px}}
+@media(orientation:portrait) and (max-height:600px){#work[data-look=paused] .works{display:none}}
+@media(min-width:560px) and (max-height:480px) and (orientation:landscape){.mymuscles .two{display:none}.month{padding-inline:4px}.date b{font-size:15px}.date b::after{content:none}.month th{font-size:12px}}
+@media(prefers-reduced-motion:reduce){dialog.slip[open]{animation:none}}

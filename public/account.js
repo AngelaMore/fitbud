@@ -1,6 +1,7 @@
 // The login, and the copy of the streak and plan that goes with it. The browser stays the first place everything is kept,
 // so FitBud works the same without an account or without a connection.
-const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body'], MINE = [...SHARED, 'account', 'rang', 'cam'];
+import { joinLogs, joinScales } from './log.js';
+const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body', 'log', 'scale', 'aim', 'noscale'], MINE = [...SHARED, 'account', 'rang', 'cam', 'snoozed'];
 
 export function mountAccount(store, changed) {
   let timer, quiet = false;
@@ -11,10 +12,10 @@ export function mountAccount(store, changed) {
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status });
     return j;
   }
-  // The days of both places count. For the rest, the account wins.
+  // The days, workouts and weights of both places count. For the rest, the account wins.
   function take(data) {
     quiet = true;
-    for (const k of SHARED) if (data[k] != null && data[k] !== '') store.set(k, k === 'body' ? { ...data[k], shared: true } : k === 'days' || k === 'rested' ? [...new Set([...store.get(k, []), ...data[k]])].sort() : data[k]);
+    for (const k of SHARED) if (data[k] != null && data[k] !== '') store.set(k, k === 'body' ? { ...data[k], shared: true } : k === 'log' ? joinLogs(data[k], store.get(k)) : k === 'scale' ? joinScales(store.get(k), data[k]) : k === 'days' || k === 'rested' ? [...new Set([...store.get(k, []), ...data[k]])].sort() : data[k]);
     quiet = false;
   }
   async function push() { clearTimeout(timer); timer = null; if (api.email) await ask('PUT', '', mine()); }

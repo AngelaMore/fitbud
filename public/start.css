@@ -56,10 +56,6 @@
 .tip{padding:14px 18px;border-radius:24px;background:linear-gradient(90deg,#0f3a75,var(--card));font-weight:700;line-height:1.25}
 .more{font-size:24px;margin-top:4px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{font-size:16px;line-height:1.2;justify-content:flex-start;padding-top:16px;color:var(--soft)}.card b{line-height:1.1;color:var(--text)}
-.month{padding:12px}.month h2{font-size:21px;color:var(--blue)}
-.month table{width:100%;margin-top:6px;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}.month th{padding:4px 0;font-size:14px;font-weight:600;color:var(--soft)}.month td{padding:3px 0}
-.month td>span:first-child{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;font-weight:600}
-.month .on{background:var(--blue);color:var(--on);font-weight:800!important}.month .today:not(.on){box-shadow:inset 0 0 0 3px var(--blue)}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button.round{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--raise);border:2px solid var(--edge)}
 button.round::before{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 0 3px 3px;transform:translateX(2px) rotate(45deg)}#monthOn::before{transform:translateX(-2px) rotate(225deg)}
@@ -80,7 +76,7 @@ button.round::before{content:"";width:10px;height:10px;border:solid currentColor
 #moves .sheet,#home .sheet{justify-content:flex-start}.dock{margin:0 0 calc(clamp(18px,6dvh,72px)*-1);padding-inline:0}.grid{grid-template-columns:1fr 1fr}}
 @media(min-width:560px) and (max-height:480px) and (orientation:landscape){.steps{margin-top:12px}.fill{gap:8px}.fill .ask>:is(input,select),.joined>*{min-height:44px!important}:is(#login,#about) .panel .main{min-height:48px}.goals{gap:6px}.goals label{min-height:52px;padding-block:2px}.goals svg{display:none}.goals label{gap:10px;font-size:14px}.goalword{font-size:15px;min-height:0}.goals b{font-size:18px}#goal .sheet{gap:8px;padding-block:12px}#goalForm button.main{min-height:48px}#goalForm .stack{gap:2px}.open .stack{gap:6px}.open button{min-height:46px!important}.open .big{margin-bottom:10px}}
 @media(min-width:560px) and (max-width:700px) and (max-height:400px) and (orientation:landscape){.goals label{min-height:44px}.goals label>span{font-size:0}#goal .sheet{gap:6px;padding-block:8px}.ten svg{display:none}.card{padding-inline:10px}.card b{font-size:17px}}
-@media(max-width:340px){#week i{width:34px;height:34px}.goals svg,.ten svg{width:64px;height:48px}.goals b{font-size:18px!important}.goals label{padding-inline:12px 8px}.stats dt{font-size:13px}.month td>span:first-child{width:32px;height:32px}}
+@media(max-width:340px){.goals svg,.ten svg{width:64px;height:48px}.goals b{font-size:18px!important}.goals label{padding-inline:12px 8px}.stats dt{font-size:13px}}
 
 @media(orientation:portrait){:is(#login,#about) .stage{min-height:232px}#about .huge{font-size:min(140px,17dvh,calc(330px/(.56*var(--d,1))))}}
 /* Step 2: the BMI under the fields that make it */
@@ -98,3 +94,4 @@ fieldset.ask{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:4px}#gen
 @media(max-height:600px){:is(#loginForm,#aboutForm)>.stack{display:contents}:is(#loginForm,#aboutForm) button.main{position:sticky;z-index:2;bottom:12px;min-height:52px;box-shadow:0 0 0 12px var(--card)}:is(#loginForm,#aboutForm) :focus-visible{scroll-margin-bottom:110px}
 #todayText{overflow-wrap:anywhere}#todayPic{display:none}.range{min-height:0}}
 @media(max-width:700px) and (max-height:400px) and (orientation:landscape){.scale span{display:none}}
+#hiLang{display:block;width:min(100%,260px);margin:0 auto 14px;text-align-last:center}
