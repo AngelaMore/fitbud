@@ -115,7 +115,7 @@ def shirt(ctx):
         z = x[:, 2].copy()
         for j in np.nonzero(k > 0)[0]: g = np.exp(-((x[front, :2] - x[j, :2]) ** 2).sum(1) / 0.026 ** 2) * part[front]; z[j] = (g @ x[front, 2]) / g.sum() + 0.003
         x[:, 2] += (z - x[:, 2]) * k
-    e, _ = edges_of(t); wide = (ease(x[:, 1], top - 0.40, top - 0.30) * ease(x[:, 1], top + 0.02, top - 0.05) * ease(da, 0.25, 0.1))[:, None]; x = x + (smooth(x, e, 14, 0.5) - x) * wide
+    e, _ = edges_of(t); wide = (ease(x[:, 1], top - 0.40, top - 0.30) * ease(x[:, 1], top + 0.02, top - 0.05) * ease(da, 0.12, 0.02))[:, None]; wide[np.unique(rim)] = 0; x = x + (smooth(x, e, 14, 0.5) - x) * wide
     x, q, w = hem(x, q, w, rim, 0.02); return x, tri(q), w, None
 
 
