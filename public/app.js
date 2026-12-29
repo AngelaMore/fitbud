@@ -3,7 +3,6 @@ import { Session, streakOf, dayKey } from './workout.js';
 import { DAYS, FIRST, WEEKDAYS, cleanWeek, dayFor, goalWeek, minutes, pastDates, routine, tooMuch } from './routines.js';
 import { mountCalendar, workingLine } from './calendar.js';
 import { joinLogs, shift } from './log.js';
-import { worksOf } from './muscles.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName, moveName } from './easier.js';
 import { firstLang, onLang, screen, setScreen, t } from './i18n.js';
@@ -30,7 +29,7 @@ const store = {
 };
 let account = null;
 let lang = firstLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
-const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
+const fig = mountFigure($('workFig'), { muscles: true }), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 const avatar = mountAvatar($('face'), $('caption'), $('sub'), () => voice?.level() ?? 0);
 const me = () => ({ name: store.get('name', '') });
 // Two sentences, for with and without a name, because a name sits in a different place in each language.
@@ -198,8 +197,7 @@ function tick() {
 // The muscles of this move, or of the next one during a rest. The clock waits while someone reads about them.
 let shownWorks = '', waiting = null;
 function showWorks(move, isNext) {
-  const now = screen() + move + !!isNext; if (shownWorks === now) return; shownWorks = now; const line = workingLine(move, isNext); $('works').hidden = !line;
-  const w = line && worksOf(move); $('workFig').dataset.main = w ? w.main.join(' ') : ''; $('workFig').dataset.also = w ? w.also.join(' ') : ''; if (!w) return; // the 3D body can light these up
+  const now = screen() + move + !!isNext; if (shownWorks === now) return; shownWorks = now; const line = workingLine(move, isNext); $('works').hidden = !line; if (!line) return;
   $('worksText').textContent = line; $('works').dataset.move = move; calendar.mini($('workMap'), move);
 }
 $('works').onclick = () => { if (session?.pause()) { waiting = session; tick(); paused(true); tellServer(); } calendar.openMuscles($('works').dataset.move); };

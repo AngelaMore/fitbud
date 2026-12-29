@@ -71,7 +71,7 @@ export function mountCalendar({ store, days, week, setWeek, finished, home, toas
   function openDay(key, focus) {
     day = key; const is = today(), later = key > is, id = dayFor(week(), dateOf(key)), hard = hardOn(id);
     $('dayName').textContent = long(key); $('dayStart').hidden = key !== is; $('dayStart').textContent = id === 'rest' ? t('Start a stretch') : t('Start {what}', { what: t(DAYS[id].name).toLowerCase() });
-    $('dayPlan').hidden = key < is; $('dayPlan').replaceChildren(make('b', '', t(DAYS[id].name)), id === 'rest' ? t('Your muscles grow while you rest.') : hard.length ? t('Works your {muscles}', { muscles: nameList(hard) }) + '.' : t('Easy on every muscle.'));
+    $('dayPlan').hidden = key < is; $('dayPlan').replaceChildren(make('b', '', t(DAYS[id].name)), id === 'rest' ? t('Your muscles grow while you rest.') : hard.length ? t('Works your {muscles}.', { muscles: nameList(hard) }) : t('Easy on every muscle.'));
     $('dayMoves').hidden = !later || id === 'rest'; $('dayMoves').textContent = later && id !== 'rest' ? DAYS[id].moves.map(moveName).join(', ') : '';
     $('dayChange').hidden = key < is; $('dayChange').textContent = t('Change every {day}', { day: t(WEEKDAYS[(dateOf(key).getDay() + 6) % 7]) });
     $('dayLog').hidden = later; $('dayAdd').open = false; $('addForm').reset(); $('addNameAsk').hidden = true; $('addSaid').textContent = ''; $('weighSaid').textContent = ''; wrong($('weighError'), $('weighKg')); wrong($('aimError'), $('aimKg')); wrong($('addError'), $('addName'));

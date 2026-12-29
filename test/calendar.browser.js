@@ -47,5 +47,11 @@ try {
     await l.click('#muscleMore'); await fits(l, 'muscleSheet', lang + '-week'); assert.deepEqual(await english('muscleSheet'), []); await shut(l, 'muscleSheet');
     assert.deepEqual(await l.evaluate(() => [...document.querySelectorAll('.date span')].filter(e => e.offsetWidth > e.parentElement.clientWidth + 1).map(e => e.textContent)), [], 'the words fit in their squares');
   }
+  step = 'glow'; const g = await open({}), dark = await g.evaluate(async () => {
+    const { mountFigure } = await import('/figure.js'), { WORKS, worksOf } = await import('/muscles.js'), v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); document.body.append(v);
+    const f = mountFigure(v, { still: true, muscles: true }), bad = [];
+    for (const m of [...Object.keys(WORKS), 'easy_pushups', 'rest']) { f.set(m); const w = worksOf(m.replace('easy_', '')), on = [...v.querySelectorAll('.glow.main')]; if (w ? !w.main.length || v.dataset.main !== w.main.join(' ') || on.length < w.main.length || on.some(e => !(e.getTotalLength() > 1)) : on.length || v.classList.contains('lit')) bad.push(m); }
+    return bad;
+  }); assert.deepEqual(dark, [], 'moves with no lit muscle');
   assert.deepEqual(errors, []); console.log('PASS: the calendar, the log, weights, muscles and rest.');
 } catch (e) { console.error(`FAIL at "${step}":`, e.message, errors); process.exitCode = 1; } finally { await t.close(); }
