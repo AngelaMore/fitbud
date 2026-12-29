@@ -509,7 +509,6 @@ export default {
   "Pick from {lo} to {hi} kg. Below {lo} kg isn't healthy for your height, so FitBud won't plan for it.": '{lo} ରୁ {hi} କିଲୋ ମଧ୍ୟରେ ବାଛନ୍ତୁ। {lo} କିଲୋରୁ କମ୍ ଆପଣଙ୍କ ଉଚ୍ଚତା ପାଇଁ ସୁସ୍ଥ ନୁହେଁ, ତେଣୁ FitBud ତାହାର ପ୍ଲାନ୍ କରିବ ନାହିଁ।',
   'Enter a target from {lo} to {hi} kg.': '{lo} ରୁ {hi} କିଲୋ ମଧ୍ୟରେ ଲକ୍ଷ୍ୟ ଲେଖନ୍ତୁ।',
   'Your target is saved.': 'ଆପଣଙ୍କ ଲକ୍ଷ୍ୟ ସେଭ୍ ହେଲା।',
-  'Weight is hidden. You can turn it on again on the home screen.': 'ଓଜନ ଲୁଚାଗଲା। ହୋମ ସ୍କ୍ରିନରେ ପୁଣି ଚାଲୁ କରିପାରିବେ।',
   'Weight is back in your calendar.': 'ଓଜନ ପୁଣି କ୍ୟାଲେଣ୍ଡରରେ ଅଛି।',
   '{n} of {all} sets in the last 7 days': 'ଗତ 7 ଦିନରେ {all} ରୁ {n} ସେଟ୍',
   "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull.": 'ଆପଣଙ୍କ ସପ୍ତାହରେ ନାହିଁ। FitBud ବ୍ୟାୟାମରେ ଉପକରଣ ଲାଗେ ନାହିଁ, କିନ୍ତୁ ଏହି ମାଂସପେଶୀକୁ ଟାଣିବାକୁ କିଛି ଦରକାର।',
@@ -579,5 +578,20 @@ export default {
   'Reps': 'ରେପ୍',
   'Steps': 'ପାହୁଣ୍ଡ',
   'Seconds held': 'ଧରିଥିବା ସେକେଣ୍ଡ',
-  'Motivate me': 'ଉତ୍ସାହ ଦିଅ'
+  'Motivate me': 'ଉତ୍ସାହ ଦିଅ',
+  // The sections of the home screen
+  'Sections': 'ବିଭାଗ',
+  'Today': 'ଆଜି',
+  'Coach': 'କୋଚ୍',
+  'Me': 'ମୋର',
+  'Move with Josh': 'ଜୋଶ୍ ସହ ବ୍ୟାୟାମ',
+  'Your week': 'ଆପଣଙ୍କ ସପ୍ତାହ',
+  'Pain and physio': 'ଯନ୍ତ୍ରଣା ଓ ଫିଜିଓ',
+  'Talk and call': 'କଥା ଓ କଲ୍',
+  'Your daily call': 'ଆପଣଙ୍କ ଦୈନିକ କଲ୍',
+  'Your progress': 'ଆପଣଙ୍କ ପ୍ରଗତି',
+  'Your details': 'ଆପଣଙ୍କ ତଥ୍ୟ',
+  'Settings': 'ସେଟିଂ',
+  'Privacy and safety': 'ଗୋପନୀୟତା ଓ ସୁରକ୍ଷା',
+  'Weight is hidden. You can turn it on again under Me.': 'ଓଜନ ଲୁଚାଯାଇଛି। "ମୋର" ବିଭାଗରୁ ପୁଣି ଚାଲୁ କରିପାରିବେ।'
 };

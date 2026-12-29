@@ -12,7 +12,7 @@ try {
   const page = await c.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(`http://localhost:${port}/?demo`);
   const open = () => page.evaluate(() => window.lines.filter(l => l.readyState === 1).length), made = () => page.evaluate(() => window.lines.length);
   await page.evaluate(async () => { const { Voice } = await import('/voice.js'); Object.assign(Voice.times, { roll: 6000, tail: 800 }); });
-  step = 'talk'; await page.click('#badDay'); await t.until(page, 'ventEars', 'Listening'); await wait(1500);
+  step = 'talk'; await page.click('[data-tab=tabCoach]'); await page.click('#badDay'); await t.until(page, 'ventEars', 'Listening'); await wait(1500);
   t.answer = 'That sounds rough.'; t.say('my boss shouted at me'); await t.until(page, 'ventCaption', 'rough');
   step = 'a new line takes over'; const first = t.ear; await page.waitForFunction(() => window.lines.length === 2, null, { timeout: 9000 }); await wait(1500);
   assert.equal(await open(), 1); assert.notEqual(t.ear, first); assert.equal(await page.evaluate(() => window.mics), 1);

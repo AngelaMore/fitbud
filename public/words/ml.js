@@ -509,7 +509,6 @@ export default {
   "Pick from {lo} to {hi} kg. Below {lo} kg isn't healthy for your height, so FitBud won't plan for it.": '{lo} മുതൽ {hi} കിലോ വരെ തിരഞ്ഞെടുക്കൂ. {lo} കിലോയിൽ താഴെ നിങ്ങളുടെ ഉയരത്തിന് ആരോഗ്യകരമല്ല, അതിനാൽ FitBud അതിന് പ്ലാൻ ചെയ്യില്ല.',
   'Enter a target from {lo} to {hi} kg.': '{lo} മുതൽ {hi} കിലോ വരെയുള്ള ലക്ഷ്യം എഴുതൂ.',
   'Your target is saved.': 'നിങ്ങളുടെ ലക്ഷ്യം സേവ് ആയി.',
-  'Weight is hidden. You can turn it on again on the home screen.': 'ഭാരം മറച്ചു. ഹോം സ്ക്രീനിൽ വീണ്ടും ഓണാക്കാം.',
   'Weight is back in your calendar.': 'ഭാരം വീണ്ടും കലണ്ടറിലുണ്ട്.',
   '{n} of {all} sets in the last 7 days': 'കഴിഞ്ഞ 7 ദിവസത്തിൽ {all} ൽ {n} സെറ്റ്',
   "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull.": 'നിങ്ങളുടെ ആഴ്ചയിലില്ല. FitBud വ്യായാമങ്ങൾക്ക് ഉപകരണം വേണ്ട, പക്ഷേ ഈ പേശിക്ക് വലിക്കാൻ എന്തെങ്കിലും വേണം.',
@@ -579,5 +578,20 @@ export default {
   'Reps': 'റെപ്സ്',
   'Steps': 'ചുവട്',
   'Seconds held': 'പിടിച്ച സെക്കൻഡ്',
-  'Motivate me': 'ഉത്സാഹം തരൂ'
+  'Motivate me': 'ഉത്സാഹം തരൂ',
+  // The sections of the home screen
+  'Sections': 'വിഭാഗങ്ങൾ',
+  'Today': 'ഇന്ന്',
+  'Coach': 'കോച്ച്',
+  'Me': 'എന്റേത്',
+  'Move with Josh': 'ജോഷിനൊപ്പം വ്യായാമം',
+  'Your week': 'നിങ്ങളുടെ ആഴ്ച',
+  'Pain and physio': 'വേദനയും ഫിസിയോയും',
+  'Talk and call': 'സംസാരവും കോളും',
+  'Your daily call': 'നിങ്ങളുടെ ദിവസേനയുള്ള കോൾ',
+  'Your progress': 'നിങ്ങളുടെ പുരോഗതി',
+  'Your details': 'നിങ്ങളുടെ വിവരങ്ങൾ',
+  'Settings': 'ക്രമീകരണങ്ങൾ',
+  'Privacy and safety': 'സ്വകാര്യതയും സുരക്ഷയും',
+  'Weight is hidden. You can turn it on again under Me.': 'ഭാരം മറച്ചു. "എന്റേത്" വിഭാഗത്തിൽ വീണ്ടും ഓണാക്കാം.'
 };

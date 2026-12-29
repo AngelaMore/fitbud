@@ -12,8 +12,8 @@ const chip = (p, text) => p.click(`#quick button:has-text("${text}")`), face = (
 const state = p => p.getAttribute('#work', 'data-look'), count = async p => Number(await p.innerText('#count'));
 try {
   step = 'hello'; let p = await open({ first: true }); await p.goto(url); await p.click('#hiGuest'); await p.waitForSelector('#about:not([hidden])'); await wait(1300); await p.screenshot({ path: shots + '/josh-1-meet.png' });
-  await p.click('#aboutSkip'); await p.fill('#myName', 'Asha<3 '); await p.locator('#myName').blur(); await p.reload(); await t.until(p, 'ready', '^Ready to move with Josh, Asha\\?$'); await p.screenshot({ path: shots + '/josh-2-today.png' });
-  step = 'camera check'; await p.click('#goFull'); await p.waitForSelector('#cam:not([hidden])'); await t.until(p, 'camCaption', 'Ready to move with Josh, Asha'); await p.click('#camGo'); await p.waitForSelector('#camView:not([hidden])'); await t.until(p, 'camGo', 'Start with Josh'); await wait(500); await p.screenshot({ path: shots + '/josh-3-camera.png' });
+  await p.click('#aboutSkip'); await p.click('[data-tab=tabCoach]'); await p.fill('#myName', 'Asha<3 '); await p.locator('#myName').blur(); await p.reload(); await t.until(p, 'ready', '^Ready to move with Josh, Asha\\?$'); await p.screenshot({ path: shots + '/josh-2-today.png' });
+  step = 'camera check'; await p.click('[data-tab=tabToday]'); await p.click('#goFull'); await p.waitForSelector('#cam:not([hidden])'); await t.until(p, 'camCaption', 'Ready to move with Josh, Asha'); await p.click('#camGo'); await p.waitForSelector('#camView:not([hidden])'); await t.until(p, 'camGo', 'Start with Josh'); await wait(500); await p.screenshot({ path: shots + '/josh-3-camera.png' });
   await p.click('#camGo'); await p.waitForSelector('#work:not([hidden])'); await p.waitForSelector('#mirror:not([hidden])'); assert.equal(await p.getAttribute('#mic', 'aria-pressed'), 'true'); await t.until(p, 'move', 'March'); await t.until(p, 'ears', 'Mic is on');
 
   step = 'time left, by name'; await wait(1500); const secs = t.spoken.length; await chip(p, 'How much time left?'); await face(p, 'listening'); await t.until(p, 'ears', '^Listening'); await wait(150); assert.ok(await p.evaluate(() => window.gains[0].gain.value) < 0.5, 'the chimes go down'); await p.screenshot({ path: shots + '/josh-4-listening.png' });
@@ -31,7 +31,7 @@ try {
   step = 'mute'; await wait(1000); await p.click('#mic'); assert.equal(await p.getAttribute('#mic', 'aria-pressed'), 'false'); await t.until(p, 'ears', 'Mic is off'); await wait(300); let bytes = 0; t.onAudio = d => { if (d.some(Boolean)) bytes++; }; await wait(600); assert.equal(bytes, 0);
   await chip(p, 'How much time left?'); await t.until(p, 'caption', 'seconds left, Asha'); await p.click('#mic'); await t.until(p, 'ears', 'Mic is on'); await wait(600); assert.ok(bytes > 2, 'he hears again');
   step = 'leaving'; await p.evaluate(() => { window.cam = document.getElementById('mirror').srcObject; }); await p.click('#quit'); assert.ok(await p.evaluate(() => window.cam.getTracks().every(x => x.readyState === 'ended')), 'the camera is off');
-  await p.reload(); await p.waitForSelector('#home:not([hidden])'); await p.click('#goShort'); await p.waitForSelector('#work:not([hidden])'); await p.context().close();
+  await p.reload(); await p.waitForSelector('#home:not([hidden])'); await p.click('[data-tab=tabToday]'); await p.click('#goShort'); await p.waitForSelector('#work:not([hidden])'); await p.context().close();
 
   step = 'talking never moves the clock'; const [quiet, chatty] = await Promise.all([open(), open()]); await Promise.all([quiet, chatty].map(q => q.goto(url)));
   const at = q => q.evaluate(() => { document.getElementById('goShort').click(); return performance.now(); }), tr = q => q.evaluate(() => { window.log = []; let last = ''; setInterval(() => { const m = document.getElementById('move').textContent + document.getElementById('work').dataset.look; if (m !== last) { last = m; window.log.push(performance.now()); } }, 20); });
@@ -48,13 +48,13 @@ try {
     window.SpeechRecognition = class { start() { window.ear = this; window.starts = (window.starts || 0) + 1; setTimeout(() => this.onstart?.(), 20); } abort() { setTimeout(() => this.onend?.(), 5); } };
     window.hears = (text, isFinal = true) => window.ear.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal })] });
   };
-  p = await open({}, web); await p.goto(url + '/?voice=browser'); const paid = t.spoken.length; await p.click('#goFull'); await t.until(p, 'move', 'March'); await t.until(p, 'ears', 'Mic is on'); await wait(1500);
+  p = await open({}, web); await p.goto(url + '/?voice=browser'); const paid = t.spoken.length; await p.click('[data-tab=tabToday]'); await p.click('#goFull'); await t.until(p, 'move', 'March'); await t.until(p, 'ears', 'Mic is on'); await wait(1500);
   await p.evaluate(() => window.hears('how much', false)); await face(p, 'listening'); await p.evaluate(() => window.hears('how much time is left')); await face(p, 'speaking'); await t.until(p, 'caption', '^Just \\d+ seconds left\\. Hang'); await wait(1600);
   await p.evaluate(() => window.hears('the neighbours are so loud today')); await t.until(p, 'caption', 'I hear you'); await wait(1600);
   await p.evaluate(() => window.ear.onend()); await p.waitForFunction(() => window.starts === 2); await p.evaluate(() => window.hears('pause')); await t.until(p, 'pause', 'Resume'); await wait(1600); await p.evaluate(() => window.hears('ready')); await t.until(p, 'pause', '^Pause');
   assert.equal(t.spoken.length, paid, 'Sarvam was used'); await wait(1600); await p.evaluate(() => window.hears('I want to die')); await p.waitForSelector('#help:not([hidden])'); await p.context().close();
 
-  step = 'no microphone at all'; p = await open({ permissions: [] }, () => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; }); await p.goto(url); await p.click('#goFull'); await t.until(p, 'move', 'March'); await t.until(p, 'ears', 'Microphone is off'); assert.equal(await p.getAttribute('#mic', 'aria-pressed'), 'false');
+  step = 'no microphone at all'; p = await open({ permissions: [] }, () => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; }); await p.goto(url); await p.click('[data-tab=tabToday]'); await p.click('#goFull'); await t.until(p, 'move', 'March'); await t.until(p, 'ears', 'Microphone is off'); assert.equal(await p.getAttribute('#mic', 'aria-pressed'), 'false');
   await chip(p, 'Pause'); await t.until(p, 'pause', 'Resume'); await chip(p, "I'm ready"); await t.until(p, 'pause', '^Pause'); await p.context().close();
   assert.deepEqual(errors, []); console.log(`PASS (talk with Josh). Screens: ${shots}`);
 } catch (e) { console.error(`FAIL at "${step}":`, e.message); process.exitCode = 1; }

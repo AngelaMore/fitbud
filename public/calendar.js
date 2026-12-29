@@ -143,7 +143,7 @@ export function mountCalendar({ store, days, week, setWeek, finished, home, toas
     if (!(kg >= lo && kg <= hi)) return wrong($('aimError'), $('aimKg'), t('Enter a target from {lo} to {hi} kg.', { lo, hi }));
     store.set('aim', { day: today(), from: nowKg(), kg, own: true }); $('aimForm').hidden = true; drawWeight(); home(); $('weighSaid').textContent = t('Your target is saved.'); $('setAim').focus();
   };
-  $('noScale').onclick = () => { store.set('noscale', true); $('daySheet').close(); home(); toast(t('Weight is hidden. You can turn it on again on the home screen.')); };
+  $('noScale').onclick = () => { store.set('noscale', true); $('daySheet').close(); home(); toast(t('Weight is hidden. You can turn it on again under Me.')); };
   $('scaleOn').onclick = () => { store.set('noscale', false); home(); toast(t('Weight is back in your calendar.')); };
   $('weighNow').onclick = () => openDay(today(), 'weighKg'); $('weighLater').onclick = () => { store.set('snoozed', today()); drawHome(); $('monthName').tabIndex = -1; $('monthName').focus({ preventScroll: true }); };
 

@@ -12,9 +12,9 @@ try {
 
   step = 'pick a day'; await phone.goto(url + '/?demo'); await shot(phone, '01-home');
   const today = (new Date().getDay() + 6) % 7, pick = id => phone.locator(`#dayPlans input[value=${id}]`).check();
-  await phone.click('#myWeek summary'); assert.ok(await phone.locator('#dayPills input').nth(today).isChecked()); await pick('rest'); await sees(phone, 'todayTitle', 'rest day'); await pick('legs'); await sees(phone, 'toast', 'leg day'); await phone.click('#callNow'); assert.equal((await phone.locator('#toast').innerText()).trim(), ''); await phone.click('#later'); await sees(phone, 'todayTitle', 'leg day');
+  await phone.click('[data-tab=tabWorkouts]'); await phone.click('#myWeek summary'); assert.ok(await phone.locator('#dayPills input').nth(today).isChecked()); await pick('rest'); await sees(phone, 'todayTitle', 'rest day'); await pick('legs'); await sees(phone, 'toast', 'leg day'); await phone.click('[data-tab=tabCoach]'); await phone.click('#callNow'); assert.equal((await phone.locator('#toast').innerText()).trim(), ''); await phone.click('#later'); await sees(phone, 'todayTitle', 'leg day');
   await shot(phone, '02-week'); await phone.reload(); await sees(phone, 'todayTitle', 'leg day');
-  step = 'do the routine'; await phone.click('#goFull'); await sees(phone, 'move', 'March'); await sees(phone, 'move', '^Squats'); await wait(300); await shot(phone, '03-legs');
+  step = 'do the routine'; await phone.click('[data-tab=tabToday]'); await phone.click('#goFull'); await sees(phone, 'move', 'March'); await sees(phone, 'move', '^Squats'); await wait(300); await shot(phone, '03-legs');
   for (let i = 0; i < 6 && await phone.isVisible('#work'); i++) { await phone.click('#next', { timeout: 1000 }).catch(() => {}); await wait(200); }
   await phone.waitForSelector('#done:not([hidden])', { timeout: 15000 }); assert.equal(await text(phone, 'doneStreak'), '1');
 

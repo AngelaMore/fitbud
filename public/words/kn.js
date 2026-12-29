@@ -509,7 +509,6 @@ export default {
   "Pick from {lo} to {hi} kg. Below {lo} kg isn't healthy for your height, so FitBud won't plan for it.": '{lo} ರಿಂದ {hi} ಕೆಜಿ ನಡುವೆ ಆರಿಸಿ. {lo} ಕೆಜಿಗಿಂತ ಕಡಿಮೆ ನಿಮ್ಮ ಎತ್ತರಕ್ಕೆ ಆರೋಗ್ಯಕರವಲ್ಲ, ಹಾಗಾಗಿ FitBud ಅದಕ್ಕೆ ಪ್ಲಾನ್ ಮಾಡುವುದಿಲ್ಲ.',
   'Enter a target from {lo} to {hi} kg.': '{lo} ರಿಂದ {hi} ಕೆಜಿ ನಡುವಿನ ಗುರಿ ಬರೆಯಿರಿ.',
   'Your target is saved.': 'ನಿಮ್ಮ ಗುರಿ ಸೇವ್ ಆಯಿತು.',
-  'Weight is hidden. You can turn it on again on the home screen.': 'ತೂಕ ಮರೆಮಾಡಲಾಗಿದೆ. ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಮತ್ತೆ ಆನ್ ಮಾಡಬಹುದು.',
   'Weight is back in your calendar.': 'ತೂಕ ಮತ್ತೆ ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿದೆ.',
   '{n} of {all} sets in the last 7 days': 'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ {all} ರಲ್ಲಿ {n} ಸೆಟ್',
   "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull.": 'ನಿಮ್ಮ ವಾರದಲ್ಲಿ ಇಲ್ಲ. FitBud ವ್ಯಾಯಾಮಗಳಿಗೆ ಸಲಕರಣೆ ಬೇಡ, ಆದರೆ ಈ ಸ್ನಾಯುವಿಗೆ ಎಳೆಯಲು ಏನಾದರೂ ಬೇಕು.',
@@ -579,5 +578,20 @@ export default {
   'Reps': 'ರೆಪ್ಸ್',
   'Steps': 'ಹೆಜ್ಜೆಗಳು',
   'Seconds held': 'ಹಿಡಿದ ಸೆಕೆಂಡು',
-  'Motivate me': 'ಹುರಿದುಂಬಿಸು'
+  'Motivate me': 'ಹುರಿದುಂಬಿಸು',
+  // The sections of the home screen
+  'Sections': 'ವಿಭಾಗಗಳು',
+  'Today': 'ಇಂದು',
+  'Coach': 'ಕೋಚ್',
+  'Me': 'ನನ್ನದು',
+  'Move with Josh': 'ಜೋಶ್ ಜೊತೆ ವ್ಯಾಯಾಮ',
+  'Your week': 'ನಿಮ್ಮ ವಾರ',
+  'Pain and physio': 'ನೋವು ಮತ್ತು ಫಿಸಿಯೊ',
+  'Talk and call': 'ಮಾತು ಮತ್ತು ಕರೆ',
+  'Your daily call': 'ನಿಮ್ಮ ದಿನದ ಕರೆ',
+  'Your progress': 'ನಿಮ್ಮ ಪ್ರಗತಿ',
+  'Your details': 'ನಿಮ್ಮ ವಿವರಗಳು',
+  'Settings': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+  'Privacy and safety': 'ಗೌಪ್ಯತೆ ಮತ್ತು ಸುರಕ್ಷತೆ',
+  'Weight is hidden. You can turn it on again under Me.': 'ತೂಕ ಮರೆಮಾಡಲಾಗಿದೆ. "ನನ್ನದು" ವಿಭಾಗದಲ್ಲಿ ಮತ್ತೆ ಆನ್ ಮಾಡಬಹುದು.'
 };

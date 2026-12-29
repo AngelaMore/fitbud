@@ -509,7 +509,6 @@ export default {
   "Pick from {lo} to {hi} kg. Below {lo} kg isn't healthy for your height, so FitBud won't plan for it.": '{lo} నుంచి {hi} కిలోల మధ్య ఎంచుకోండి. {lo} కిలోల కన్నా తక్కువ మీ ఎత్తుకు ఆరోగ్యకరం కాదు, అందుకే FitBud దానికి ప్లాన్ చేయదు.',
   'Enter a target from {lo} to {hi} kg.': '{lo} నుంచి {hi} కిలోల మధ్య లక్ష్యం రాయండి.',
   'Your target is saved.': 'మీ లక్ష్యం సేవ్ అయింది.',
-  'Weight is hidden. You can turn it on again on the home screen.': 'బరువు దాచాం. హోమ్ స్క్రీన్‌లో మళ్లీ ఆన్ చేయవచ్చు.',
   'Weight is back in your calendar.': 'బరువు మళ్లీ మీ క్యాలెండర్‌లో ఉంది.',
   '{n} of {all} sets in the last 7 days': 'గత 7 రోజుల్లో {all} లో {n} సెట్లు',
   "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull.": 'మీ వారంలో లేదు. FitBud వ్యాయామాలకు పరికరాలు అక్కర్లేదు, కానీ ఈ కండరానికి లాగడానికి ఏదైనా కావాలి.',
@@ -579,5 +578,20 @@ export default {
   'Reps': 'రెప్స్',
   'Steps': 'అడుగులు',
   'Seconds held': 'ఆపిన సెకన్లు',
-  'Motivate me': 'ఉత్సాహపరచు'
+  'Motivate me': 'ఉత్సాహపరచు',
+  // The sections of the home screen
+  'Sections': 'విభాగాలు',
+  'Today': 'ఈరోజు',
+  'Coach': 'కోచ్',
+  'Me': 'నాది',
+  'Move with Josh': 'జోష్‌తో వ్యాయామం',
+  'Your week': 'మీ వారం',
+  'Pain and physio': 'నొప్పి, ఫిజియో',
+  'Talk and call': 'మాటలు, కాల్',
+  'Your daily call': 'మీ రోజువారీ కాల్',
+  'Your progress': 'మీ పురోగతి',
+  'Your details': 'మీ వివరాలు',
+  'Settings': 'సెట్టింగ్‌లు',
+  'Privacy and safety': 'గోప్యత, భద్రత',
+  'Weight is hidden. You can turn it on again under Me.': 'బరువు దాచాం. "నాది" విభాగంలో మళ్లీ ఆన్ చేయవచ్చు.'
 };
