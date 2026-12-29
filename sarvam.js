@@ -15,12 +15,12 @@ export const enabled = () => Boolean(KEY);
 // Rupees, from docs.sarvam.ai/api/getting-started/pricing in December 2026, with 18% GST. A letter costs the same to speak and to translate.
 export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02 };
 export const CODES = Object.fromEntries(Object.keys(LANGS).map(l => [l, l + '-IN']));
-// Each coach has one voice for every language, so they stay one person. The voices were made for Hindi and English, so listen to the others before relying on them.
+// Each coach has one voice for every language, so they stay one person. Both are companion voices, made for talking with someone: the ads voice Josh had before sounded like an announcer. The voices were made for Hindi and English, so listen to the others before relying on them.
 const VOICE = process.env.SARVAM_VOICE || 'bulbul:v4-flash';
 // pace is 0.5 to 2 and temperature, how lively it is, 0.01 to 1. soft is for bad days, walks and pain, where nobody wants to be cheered at.
 export const VOICES = {
-  josh: { speaker: process.env.SARVAM_SPEAKER || 'shubh_enhi_ads', bright: { pace: 1.1, temperature: 0.9 }, soft: {} },
-  her: { speaker: process.env.SARVAM_SPEAKER_HER || 'roopa_hi_companion', bright: { pace: 0.92, temperature: 0.5 }, soft: { pace: 0.88, temperature: 0.4 } }
+  josh: { speaker: process.env.SARVAM_SPEAKER || 'shubh_enhi_companion', bright: { pace: 1.12, temperature: 0.9 }, soft: { pace: 1, temperature: 0.7 } },
+  her: { speaker: process.env.SARVAM_SPEAKER_HER || 'ishita_enhi_companion', bright: { pace: 0.93, temperature: 0.7 }, soft: { pace: 0.88, temperature: 0.6 } }
 };
 export const manner = ({ coach = 'josh', soft = false } = {}) => { const v = VOICES[coach]; return { speaker: v.speaker, ...v[soft ? 'soft' : 'bright'] }; };
 export const isSoft = id => /^(vent|walk|help|hurt|decline|plan)/.test(id);
@@ -113,7 +113,7 @@ export async function chat({ mode, history, offer, minutesLeft, now }, lang, coa
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 200, temperature: 0.5, reasoning_effort: null,
     messages: [
-      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft, now, coach })} ${FOLLOW(lang, coach)} Keep the answer to ${mode === 'workout' && (now.resting || now.paused) ? 'one or two short sentences, at most 24 words. They are resting, so be a little warmer and more curious' : mode === 'workout' ? 'one short sentence, at most 16 words, because they are out of breath' : 'one or two short sentences, at most 30 words'}. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
+      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft, now, coach })} ${FOLLOW(lang, coach)} Keep the answer to ${mode === 'workout' && (now.resting || now.paused) ? 'one or two short sentences, at most 24 words. They are resting, so be a little warmer and more curious' : mode === 'workout' ? 'one short sentence, at most 16 words, because they are out of breath' : 'one or two short sentences, at most 30 words'}. Your answer is read aloud, so write the way people really talk: everyday words, contractions, commas where you would pause, and a small "oh" or "hmm" when it comes naturally, not every time, in the same script as the rest. No emoji, lists or stage directions. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
       ...history
     ]
   });
