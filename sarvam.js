@@ -12,15 +12,15 @@ const KEY = process.env.SARVAM_API_KEY || '';
 const BASE = process.env.SARVAM_BASE || 'https://api.sarvam.ai';
 export const enabled = () => Boolean(KEY);
 // Rupees, from docs.sarvam.ai/api/getting-started/pricing in December 2026, with 18% GST. A letter costs the same to speak and to translate.
-export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02 };
+export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02, meaning: 0.003, page: 1 * 1.18 };
 export const CODES = Object.fromEntries(Object.keys(LANGS).map(l => [l, l + '-IN']));
 // One voice for every language, so Josh stays one person. It was made for Hindi and English, so listen to the others before relying on them.
 const VOICE = process.env.SARVAM_VOICE || 'bulbul:v4-flash';
 const SPEAKER = process.env.SARVAM_SPEAKER || 'shubh_enhi_ads';
 
-async function post(route, body) {
+async function post(route, body, ms = 15000) {
   const r = await fetch(`${BASE}${route}`, {
-    method: 'POST', signal: AbortSignal.timeout(15000),
+    method: 'POST', signal: AbortSignal.timeout(ms),
     headers: { 'api-subscription-key': KEY, 'content-type': 'application/json' }, body: JSON.stringify(body)
   });
   if (!r.ok) throw new Error(`Sarvam ${route} answered ${r.status}: ${(await r.text()).slice(0, 200)}`);
@@ -97,6 +97,31 @@ export async function chat({ mode, history, offer, minutesLeft, now }, lang) {
   const said = j.choices?.[0]?.message?.content?.trim();
   if (!said) throw new Error('Josh had no answer');
   return said.slice(0, 400);
+}
+
+// What someone meant, as odds for each answer. Josh is waiting, so a slow answer is no answer.
+export const decide = async (state, questions) => (await post('/v2/systemone', { model: 'sarvam-prism', state, questions }, 2500)).answers;
+
+// Reads one photo with Document AI. It works in the background there, so we ask until it is done. gone() is true once nobody is waiting.
+const DOC_WAIT = Number(process.env.DOC_WAIT_MS || 2000);
+export async function readPaper(photo, type, schema, instructions, lang, gone = () => false) {
+  const ask = async (route, options = {}) => {
+    const r = await fetch(`${BASE}/doc-ai/v1/job/${route}`, { ...options, headers: { 'api-subscription-key': KEY }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error(`Sarvam Document AI answered ${r.status}`); // its message could repeat what is on the paper
+    return r.json();
+  };
+  const form = new FormData();
+  form.set('file', new Blob([photo], { type: `image/${type}` }), `plan.${type === 'png' ? 'png' : 'jpg'}`);
+  form.set('schema', JSON.stringify(schema)); form.set('instructions', instructions); form.set('language', CODES[lang]); form.set('mode', 'basic'); form.set('auto_orient', 'true');
+  const { job_id } = await ask('extract', { method: 'POST', body: form }), until = Date.now() + 100000;
+  if (!/^[\w-]+$/.test(job_id ?? '')) throw new Error('Sarvam Document AI gave no job');
+  while (Date.now() < until && !gone()) {
+    await new Promise(r => setTimeout(r, DOC_WAIT));
+    const { status } = await ask(`${job_id}/status`);
+    if (status === 'completed' || status === 'partially_completed') return ask(`${job_id}/results`);
+    if (status === 'failed' || status === 'rejected') return null;
+  }
+  throw new Error('Sarvam Document AI took too long');
 }
 
 const KEYTERMS = {

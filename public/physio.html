@@ -42,6 +42,13 @@
   <label class="field">Note to this person (optional)<textarea id="planNote" maxlength="300"></textarea></label>
   <div class="cols">
     <div>
+      <h2>Start from a paper plan</h2>
+      <p class="small">Take a photo of a printed plan and its exercises are filled in for you to check. Cover the person's name and details first: the photo is sent to Sarvam AI to be read, and FitBud doesn't keep it.</p>
+      <div class="fields"><label class="field">Language on the paper<select id="paperLang"><option value="en">English</option><option value="hi">Hindi, or Hindi and English</option></select></label></div>
+      <input type="file" id="photo" accept="image/jpeg,image/png" hidden>
+      <button class="line" id="pickPhoto">Choose a photo</button>
+      <p id="paperStatus" class="small" role="status"></p>
+      <p class="error" id="paperError" role="alert"></p>
       <h2>Exercise library</h2>
       <div class="fields"><label class="field">Search<input id="search" type="search" autocomplete="off"></label><label class="field">Body area<select id="area"><option value="">All areas</option></select></label></div>
       <label class="check"><input type="checkbox" id="gentle">Only gentle rehab and older-adult moves</label>
@@ -57,6 +64,7 @@
       <h2>This plan</h2>
       <p id="time" role="status"></p>
       <ol id="chosen" class="cards"></ol>
+      <label class="check" id="checkedRow" hidden><input type="checkbox" id="checked">I have checked every exercise and number against the paper</label>
       <p class="error" id="editError" role="alert"></p>
       <button class="main" id="save">Save plan</button>
     </div>

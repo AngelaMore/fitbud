@@ -108,6 +108,8 @@ Physio plans and accounts need a database there, because Vercel keeps no files. 
 | Saaras v4, realtime | Hears commands during calls and workouts |
 | Bulbul v4 Flash | Josh's voice |
 | Sarvam Translate v1 | Puts Josh's lines and the workout instructions into nine more languages |
+| Sarvam Prism | Works out what you meant when your words aren't a known command, such as "my legs are dying", and is a second check for words that point to self-harm |
+| Document AI | Reads a photo of a physio's paper plan into the plan builder, for the physio to check |
 | Sarvam 105B | Answers questions that start with "Josh", and talks with you on bad days and walks |
 
 ## Interface

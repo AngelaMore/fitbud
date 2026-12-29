@@ -180,7 +180,7 @@ export class Voice {
       const m = JSON.parse(e.data);
       if (this.ws !== ws && this.old !== ws) return;
       if (m.t === 'off') { if (this.ws !== ws) return; refused = true; if (this.listenHere()) return; this.on.ears(false, m.why); }
-      if (m.t === 'heard' && !this.isEcho(m.text)) { this.drops = 0; if (m.cmd) this.pending = m.cmd.action === 'ask' ? m.cmd.text : ''; else if (this.mode !== 'workout') this.keep(m.text); this.on.heard(m.text, m.cmd); }
+      if (m.t === 'heard' && !this.isEcho(m.text) && !(m.guess && this.isLeak(m.text))) { this.drops = 0; if (m.cmd) this.pending = m.cmd.action === 'ask' ? m.cmd.text : ''; else if (this.mode !== 'workout') this.keep(m.text); this.on.heard(m.text, m.cmd); }
       if (m.t === 'reply' && 'offer' in m) { // a conversation, kept only while the microphone is on
         if (this.pending) this.said = [...this.said, { role: 'user', content: this.pending }, { role: 'assistant', content: m.text }].slice(-12);
         this.pending = ''; this.offered ||= m.offer;

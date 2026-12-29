@@ -6,9 +6,11 @@ import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
 import { CHAT, chatLine, cleanName, cleanSecs } from './public/chat-lines.js';
 import { cleanLang, translated } from './public/langs.js';
-import { isCrisis, parseCommand, parseCall } from './commands.js';
+import { isCrisis, parseCommand, parseCall, parseWalk } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
+import { meaning, questions } from './understand.js';
+import { INSTRUCTIONS, SCHEMA, fromPaper, pictureType } from './paper.js';
 import { openPlans } from './store.js';
 import { openAccounts } from './accounts.js';
 import { allowed, gate } from './gate.js';
@@ -35,6 +37,33 @@ async function readJson(req) {
   const parts = []; let size = 0;
   for await (const c of req) { if ((size += c.length) > 64 * 1024) throw Object.assign(new Error('That is too long.'), { status: 413 }); parts.push(c); }
   try { return JSON.parse(Buffer.concat(parts)); } catch { throw Object.assign(new Error('That is not JSON.'), { status: 400 }); }
+}
+
+// A photo of a paper plan. Vercel takes at most 4.5 MB, and the page makes photos smaller than that before sending them.
+const MAX_PHOTO = 4 * 1024 * 1024, MAX_READING = 4;
+let reading = 0;
+async function readPhoto(req) {
+  if (!/^image\/(jpeg|png)$/.test(req.headers['content-type'] || '')) throw Object.assign(new Error('Choose a JPEG or PNG photo.'), { status: 415 });
+  const parts = []; let size = 0;
+  for await (const c of req) { if ((size += c.length) > MAX_PHOTO) throw Object.assign(new Error('That photo is too big. Choose a smaller one.'), { status: 413 }); parts.push(c); }
+  const photo = Buffer.concat(parts), type = pictureType(photo);
+  if (!type) throw Object.assign(new Error('Choose a JPEG or PNG photo.'), { status: 415 });
+  return { photo, type };
+}
+async function paperPlan(req, url, res, pay) {
+  const no = (why, status) => Object.assign(new Error(why), { status });
+  if (!sarvam.enabled()) throw no("Reading photos isn't set up here yet. Add the exercises by hand.", 503);
+  if (reading >= MAX_READING) throw no('Too many plans are being read right now. Try again in a minute.', 429);
+  reading++;
+  try {
+    const { photo, type } = await readPhoto(req);
+    try { pay(sarvam.PRICE.page); } catch { throw no("Today's limit for reading photos is used up. Add the exercises by hand, or try again tomorrow.", 429); }
+    let read; try { read = await sarvam.readPaper(photo, type, SCHEMA, INSTRUCTIONS, url.searchParams.get('lang') === 'hi' ? 'hi' : 'en', () => res.destroyed); }
+    catch (e) { console.error(e.message); throw no("The photo couldn't be read just now. Try again, or add the exercises by hand.", 502); }
+    const plan = fromPaper(read?.result, read?.annotations);
+    if (!plan.items.length) throw no('No exercises were found in that photo. Try a sharper one, taken straight from above in good light.', 422);
+    return plan;
+  } finally { reading--; }
 }
 
 let customDay = '', customSaid = new Set();
@@ -84,6 +113,7 @@ async function planApi(req, url, send, res, pay) {
   let m;
   if (route === 'POST /api/physio') { await readJson(req); return json({ key: await plans.createPhysio() }, 201); }
   if (route === 'GET /api/physio') return json({ people: await plans.list(key) });
+  if (route === 'POST /api/physio/read') { await plans.list(key); return json(await paperPlan(req, url, res, pay)); }
   if (route === 'POST /api/physio/people') return json(await plans.addPerson(key, await readJson(req)), 201);
   if (route === 'GET /api/physio/live') {
     const stop = await plans.watch(key, news => res.write(JSON.stringify(news) + '\n'));
@@ -117,7 +147,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (await gate(req, res)) return;
     const url = new URL(req.url, 'http://x'), who = visitor(req), pay = rupees => budget.pay(who, rupees);
-    if (/\/(say|line|chat-line)$/.test(url.pathname)) { await budget.refresh(who); res.on('finish', () => budget.later(who)); }
+    if (/\/(say|line|chat-line|read)$/.test(url.pathname)) { await budget.refresh(who); res.on('finish', () => budget.later(who)); }
     if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res, pay);
     if (/^\/api\/account(\/|$)/.test(url.pathname)) return await accountApi(req, url, send);
     if (url.pathname === '/api/chat-line' && req.method === 'POST') return await chatSay(req, send, pay);
@@ -172,13 +202,28 @@ wss.on('connection', (ws, req) => {
   known.then(() => { if (!budget.left(who)) spent(); });
   const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
 
+  // For words that no list knows. Josh gets ready to chat meanwhile, so nobody waits longer. Never during a physio's plan.
+  async function understand(text) {
+    const at = mode; if (planned || !text.trim()) return;
+    try {
+      pay(sarvam.PRICE.meaning);
+      const m = meaning(at, await sarvam.decide(text.slice(0, 500), questions(at)));
+      if (!m || planned || at !== mode || talk.over) return;
+      if (m.crisis) return talk.crisis();
+      if (at === 'workout' && !talk.pending && m.cmd.action !== 'hurt') return; // Josh is already answering
+      if (at !== 'call') talk.drop();
+      tell({ t: 'heard', text, cmd: m.cmd, guess: true });
+    } catch (e) { if (e.status !== 429) console.error(e.message); }
+  }
+
   async function heard(text) {
     if (!text.trim()) return;
-    if (talking()) return talk.heard(text);
+    if (talking()) { const known = isCrisis(text) || (mode === 'walk' && parseWalk(text)); talk.heard(text); return known ? undefined : understand(text); }
     if (!physio && isCrisis(text)) return talk.crisis();
     let cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
     if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
     tell({ t: 'heard', text, cmd });
+    if (mode === 'call' && !cmd) return understand(text);
     if (chatty()) return cmd?.action === 'ask' ? talk.ask(cmd.text) : cmd && talk.drop();
     if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
@@ -198,7 +243,7 @@ wss.on('connection', (ws, req) => {
     if (typeof m.key === 'string' && typeof m.session === 'string') { planned = true; (async () => { await plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; })().catch(() => {}); }
     if (m.t === 'mode') { mode = modeOf(m.mode); setTalk(); }
     // The phone knows what Josh is saying right now, so it leaves out his own echo before passing chat on.
-    if (m.t === 'chat' && chatty() && typeof m.text === 'string') talk.heard(m.text.slice(0, 500));
+    if (m.t === 'chat' && chatty() && typeof m.text === 'string') { const said = m.text.slice(0, 500); talk.heard(said); if (!talk.over) understand(said); }
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', name: cleanName(m.name) };
     if (m.t === 'hello' && !ear && budget.left(who)) {

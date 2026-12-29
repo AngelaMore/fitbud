@@ -98,7 +98,8 @@ setInterval(() => { if (!$('people').hidden) drawPeople(); if (!$('person').hidd
 function edit(p) {
   editing = p?.id ?? null; items = structuredClone(p?.plan.items ?? []);
   $('editTitle').textContent = p ? 'Change plan' : 'New plan'; $('name').value = p?.name ?? ''; $('planTitle').value = p?.plan.title ?? ''; $('planNote').value = p?.plan.note ?? '';
-  for (const id of ['search', 'ownName', 'ownHow']) $(id).value = ''; $('editError').textContent = $('ownError').textContent = '';
+  for (const id of ['search', 'ownName', 'ownHow']) $(id).value = ''; $('editError').textContent = $('ownError').textContent = $('paperStatus').textContent = $('paperError').textContent = '';
+  reading++; $('pickPhoto').disabled = false; $('checkedRow').hidden = true; $('checked').checked = false;
   drawLibrary(); drawChosen(); show('edit');
 }
 function drawLibrary() {
@@ -109,6 +110,32 @@ function drawLibrary() {
     el('button', { className: 'mini', textContent: 'Add', ariaLabel: `Add ${e.name.en}`, onclick: () => put({ ex: id, name: e.name.en, how: '', kind: e.kind, amount: e.amount }) })); }));
 }
 function put(it) { if (items.length >= LIMITS.items) { $('editError').textContent = `A plan can have ${LIMITS.items} exercises at most.`; return; } items.push({ sets: 2, rest: 30, note: '', ...it }); drawChosen(); }
+// A photo of a paper plan. It is made smaller here first. Numbers that the paper doesn't give stay empty for the physio to fill in.
+let reading = 0;
+async function smaller(file) {
+  let pic; try { pic = await createImageBitmap(file); } catch { throw new Error("That file isn't a photo this browser can open. Choose a JPEG or PNG."); }
+  const by = Math.min(1, 2200 / Math.max(pic.width, pic.height)), c = el('canvas', { width: Math.max(1, Math.round(pic.width * by)), height: Math.max(1, Math.round(pic.height * by)) }), g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); pic.close();
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("That photo couldn't be opened. Try another one.")), 'image/jpeg', 0.85));
+}
+$('pickPhoto').onclick = () => $('photo').click();
+$('photo').onchange = async () => {
+  const file = $('photo').files[0]; $('photo').value = ''; if (!file) return;
+  const mine = ++reading, current = () => mine === reading && !$('edit').hidden;
+  $('paperError').textContent = ''; $('paperStatus').textContent = 'Reading the plan. This can take up to a minute.'; $('pickPhoto').disabled = true;
+  try {
+    const body = await smaller(file);
+    let r; try { r = await fetch('/api/physio/read?lang=' + $('paperLang').value, { method: 'POST', headers: { 'x-key': key, 'content-type': 'image/jpeg' }, body }); } catch { throw new Error("Can't reach FitBud. Check your internet, then try again."); }
+    const plan = await r.json().catch(() => ({})); if (!r.ok) throw new Error(plan.error || "The photo couldn't be read. Try again.");
+    if (!current()) return;
+    const room = LIMITS.items - items.length, added = plan.items.slice(0, room), left = plan.more + plan.items.length - added.length;
+    items.push(...added.map(i => ({ ...i, amount: i.amount ?? NaN, sets: i.sets ?? NaN, rest: i.rest ?? 30, paper: true })));
+    if (!$('planTitle').value) $('planTitle').value = plan.title; if (!$('planNote').value) $('planNote').value = plan.note;
+    $('checkedRow').hidden = false; $('checked').checked = false; drawChosen();
+    $('paperStatus').textContent = `Found ${count(added.length, 'exercise')}. Check each one against the paper and fill in anything empty. Rest is set to 30 seconds where the paper doesn't say.${left ? ` ${count(left, 'exercise')} didn't fit, because a plan can have ${LIMITS.items}.` : ''}`;
+  } catch (e) { if (current()) { $('paperStatus').textContent = ''; $('paperError').textContent = e.message; } }
+  if (mine === reading) $('pickPhoto').disabled = false;
+};
 function drawTime() {
   $('editError').textContent = '';
   const ok = items.length && items.every(i => [i.amount, i.sets, i.rest].every(Number.isFinite));
@@ -117,10 +144,11 @@ function drawTime() {
 function drawChosen() {
   drawTime();
   $('chosen').replaceChildren(...items.map((it, i) => {
-    const number = (label, field, min, max) => el('label', { className: 'field' }, label, el('input', { type: 'number', inputMode: 'numeric', min, max, value: it[field], oninput: e => { it[field] = e.target.value === '' ? NaN : Number(e.target.value); drawTime(); } }));
+    const number = (label, field, min, max) => el('label', { className: 'field' }, label, el('input', { type: 'number', inputMode: 'numeric', min, max, value: Number.isFinite(it[field]) ? it[field] : '', oninput: e => { it[field] = e.target.value === '' ? NaN : Number(e.target.value); drawTime(); } }));
     const kind = el('select', { onchange: e => { it.kind = e.target.value; it.amount = it.kind === 'hold' ? 20 : 10; drawChosen(); } }, new Option('Reps', 'reps', false, it.kind === 'reps'), new Option('Hold', 'hold', false, it.kind === 'hold'));
     const move = by => { [items[i], items[i + by]] = [items[i + by], items[i]]; drawChosen(); };
-    return el('li', {}, el('b', { textContent: it.name }), it.how ? el('p', { className: 'small', textContent: it.how }) : '',
+    return el('li', {}, el('b', { textContent: it.name }), it.unsure ? el('p', { className: 'small', textContent: 'Hard to read in the photo. Check this one carefully.' }) : '',
+      it.paper && !it.ex ? el('label', { className: 'field' }, 'Instructions, read aloud by Josh', el('textarea', { value: it.how, maxLength: 300, oninput: e => { it.how = e.target.value; } })) : it.how ? el('p', { className: 'small', textContent: it.how }) : '',
       el('div', { className: 'fields' }, el('label', { className: 'field' }, 'Count by', kind), it.kind === 'hold' ? number('Seconds to hold', 'amount', 3, LIMITS.hold) : number('Reps', 'amount', 1, LIMITS.reps), number('Sets', 'sets', 1, LIMITS.sets), number('Rest, seconds', 'rest', 0, LIMITS.rest)),
       el('label', { className: 'field' }, 'Note, read aloud (optional)', el('input', { value: it.note, maxLength: 200, oninput: e => { it.note = e.target.value; } })),
       el('div', { className: 'tools' }, el('button', { className: 'mini', textContent: 'Move up', disabled: !i, onclick: () => move(-1) }), el('button', { className: 'mini', textContent: 'Move down', disabled: i === items.length - 1, onclick: () => move(1) }), el('button', { className: 'mini', textContent: 'Take out', onclick: () => { items.splice(i, 1); drawChosen(); } })));
@@ -136,6 +164,7 @@ $('save').onclick = async () => {
   $('editError').textContent = '';
   try {
     const body = { name: personName($('name').value), plan: checkPlan({ title: $('planTitle').value, note: $('planNote').value, items }) };
+    if (!$('checkedRow').hidden && items.some(i => i.paper) && !$('checked').checked) throw new Error('Check the exercises against the paper, then tick the box above.');
     $('save').disabled = true;
     const p = await api(editing ? 'PUT' : 'POST', '/people' + (editing ? '/' + editing : ''), body);
     people = editing ? people.map(x => x.id === p.id ? p : x) : [...people.filter(x => x.id !== p.id), p]; openPerson(p.id);
