@@ -3,7 +3,7 @@ import { isCrisis, parseVent, parseWalk } from './commands.js';
 
 const MAX_TALKS = 40; // answers per connection, so an open microphone can't use up the credits
 export class Talk {
-  // think({ mode, history, offer, minutesLeft }) gives Josh's words, voice(text) gives their audio, tell(message) reaches the phone.
+  // think({ mode, history, offer, minutesLeft }) gives Josh's words, or { text, lang, mood }, voice(text, { lang, mood }) gives their audio, tell(message) reaches the phone.
   constructor({ think, voice, tell, wait = 1500, clock = Date.now }) {
     Object.assign(this, { think, voice, tell, wait, clock });
     this.mode = 'vent'; this.minutesLeft = 15; this.history = []; this.pending = ''; this.offered = false; this.over = false;
@@ -26,13 +26,14 @@ export class Talk {
   // Someone said "Josh" and then a question: no need to wait for more.
   ask(text) { if (this.over) return; this.moved++; this.pending = `${this.pending} ${text}`.trim().slice(-1500); clearTimeout(this.timer); return this.answer(); }
   nudge() { if (this.pending && !this.over) this.arm(); }
-  heard(text) {
+  // plain is the same in English, for the checks, when text is in a language they don't know.
+  heard(text, plain = text, lang) {
     if (this.over || !text.trim()) return;
     this.began ??= this.clock();
-    if (isCrisis(text)) return this.crisis();
+    if (isCrisis(text) || isCrisis(plain)) return this.crisis();
     if (this.mode !== 'workout') { // workout commands were already taken out before this
-      const cmd = this.mode === 'walk' ? parseWalk(text) : parseVent(text, this.offered);
-      this.tell({ t: 'heard', text, cmd });
+      const cmd = this.mode === 'walk' ? parseWalk(plain) : parseVent(plain, this.offered);
+      this.tell({ t: 'heard', text, cmd, lang });
       if (cmd) return this.drop();
     }
     this.moved++; this.pending = `${this.pending} ${text}`.trim().slice(-1500); this.arm();
@@ -47,11 +48,11 @@ export class Talk {
     // The second answer, or the first after a minute and a half, leads into the walk.
     const offer = mode === 'vent' && !this.offered && (turns >= 1 || this.clock() - this.began > 90000);
     const history = [...this.history, { role: 'user', content: text }];
-    let said = null, audio = null;
+    let said = null, audio = null, how = {};
     try {
-      said = await this.think({ mode, history, offer, minutesLeft: this.minutesLeft });
+      const got = await this.think({ mode, history, offer, minutesLeft: this.minutesLeft }); said = got.text ?? got; if (got.text) how = { lang: got.lang, mood: got.mood };
       if (/^\W*help\W*$/i.test(said)) { this.busy = false; if (!this.over) this.crisis(); return; }
-      audio = (await this.voice(said)).toString('base64');
+      audio = (await this.voice(said, how)).toString('base64');
     } catch (e) { console.error(e.message); }
     this.busy = false;
     if (this.over || mode !== this.mode) return;
@@ -59,7 +60,7 @@ export class Talk {
     if (moved !== this.moved && !this.retried) { this.retried = true; this.pending = `${text} ${this.pending}`.trim(); return this.arm(); }
     this.retried = false;
     if (offer) this.offered = true;
-    if (said) { this.history = [...history, { role: 'assistant', content: said }].slice(-12); this.tell({ t: 'reply', text: said, audio, offer }); }
+    if (said) { this.history = [...history, { role: 'assistant', content: said }].slice(-12); this.tell({ t: 'reply', text: said, audio, offer, ...how }); }
     else this.tell({ t: 'reply_failed', offer });
     if (this.pending) this.arm();
   }

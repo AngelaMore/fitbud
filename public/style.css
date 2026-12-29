@@ -1,6 +1,6 @@
 /* Dark, with one blue light. Blue means "do this" or "done"; amber means paused, and coral means pain or a mistake.
    Text is at least 4.5:1 on what it sits on, and the edges of controls at least 3:1 (WCAG 2.2 AA). test/access.browser.js measures it. */
-:root{color-scheme:dark;--bg:#07090e;--card:#121823;--raise:#1d2635;--edge:#6b7d99;--faint:#ffffff1f;--text:#f3f7fc;--soft:#b3c0d2;--blue:#4aa6ff;--deep:#0b3a75;--on:#03101f;--amber:#ffc24b;--coral:#ff8d7d;--glow:#1f7dff;--shirt:var(--blue);--track:#2a374c;--fill:var(--blue);--font:"Baloo 2",system-ui,sans-serif;--low:max(24px,env(safe-area-inset-bottom));--full:100dvh}
+:root{color-scheme:dark;--bg:#07090e;--card:#121823;--raise:#1d2635;--edge:#6b7d99;--faint:#ffffff1f;--text:#f3f7fc;--soft:#b3c0d2;--blue:#4aa6ff;--deep:#0b3a75;--on:#03101f;--amber:#ffc24b;--coral:#ff8d7d;--glow:#1f7dff;--shirt:var(--blue);--track:#2a374c;--fill:var(--blue);--font:"Baloo 2","Baloo Da 2","Baloo Bhai 2","Baloo Tamma 2","Baloo Chettan 2","Baloo Bhaina 2","Baloo Paaji 2","Baloo Thambi 2","Baloo Tammudu 2",system-ui,sans-serif;--low:max(24px,env(safe-area-inset-bottom));--full:100dvh}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:500 17px/1.35 var(--font);-webkit-tap-highlight-color:transparent}
@@ -222,16 +222,16 @@ main:not(.wide) .stage.words{padding:24px calc(var(--side) + 40px) 24px max(var(
 .sheet{justify-content:flex-start}.hero>svg{width:min(52cqw,64dvh)}#myWeek{padding-inline:12px 10px}.plans label{padding-inline:8px 26px}.days{max-width:150px}
 .move h1{font-size:24px}.move .quote{display:none}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}#splash{display:none}}
-/* Hindi and Marathi letters reach higher and lower than English ones, so their lines need more room. */
-:is(:lang(hi),:lang(mr)):is(h1,h2,.big,.caption,.goalword,.word,.tip,.days,button,.button,label,legend){line-height:1.25}:is(:lang(hi),:lang(mr)) .name h1{line-height:1.15}:is(:lang(hi),:lang(mr)):is(.small,.card,.ears){line-height:1.45}
-@media(max-width:340px),(max-height:340px){:is(:lang(hi),:lang(mr)) .open .big{font-size:17px;line-height:1.15;margin-bottom:8px}:is(:lang(hi),:lang(mr)) .plans b{font-size:15px;overflow-wrap:anywhere}}
+/* The letters of the Indian languages reach higher and lower than English ones, so their lines need more room. */
+:not(:lang(en)):is(h1,h2,.big,.caption,.goalword,.word,.tip,.days,button,.button,label,legend){line-height:1.25}:not(:lang(en)) .name h1{line-height:1.15}:not(:lang(en)):is(.small,.card,.ears){line-height:1.45}
+@media(max-width:340px),(max-height:340px){:not(:lang(en)) .open .big{font-size:17px;line-height:1.15;margin-bottom:8px}:not(:lang(en)) .plans b{font-size:15px;overflow-wrap:anywhere}}
 /* The coach picker: a portrait on the left, the name and manner beside it */
 .coaches{padding-bottom:0}.coaches label{grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;padding-left:10px;background:var(--card);overflow:hidden}.coaches svg{grid-area:1/1/3/2;width:64px;height:64px;border-radius:50%;background:#12498f}.coaches b{grid-area:1/2;align-self:end}.coaches span{grid-area:2/2}
 .coaches label{padding-right:8px}.coaches label:has(:checked)::after{right:auto;top:auto;left:56px;bottom:8px;box-shadow:0 0 0 3px #0d2444}
 [data-coach=her] .figure{--shirt:#2fc0ae}[data-coach=her] .figure .band{fill:#4a2c3f}
 .coaches{container-type:inline-size}@container (max-width:320px){.coaches label{column-gap:8px;padding-inline:8px 4px}.coaches svg{width:44px;height:44px}.coaches label:has(:checked)::after{left:36px;bottom:10px}}
 @container (max-width:270px){.coaches label{grid-column:1/-1}}
-:is(:lang(hi),:lang(mr)) .slip :is(h2,h3,b,p,summary,li){line-height:1.4}:is(:lang(hi),:lang(mr)) :is(.date span,.works,.month th){line-height:1.3}
+:not(:lang(en)) .slip :is(h2,h3,b,p,summary,li){line-height:1.4}:not(:lang(en)) :is(.date span,.works,.month th){line-height:1.3}
 
 /* Home has four sections, with a bar at the bottom to move between them */
 #home .sheet{padding-bottom:0}.tab{display:flex;flex-direction:column;gap:14px}.tab[hidden]{display:none}.tab .more{margin:14px 0 -4px;font-size:22px}.tab>.more:first-child{margin-top:0}
