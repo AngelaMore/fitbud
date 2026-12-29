@@ -1,7 +1,7 @@
 // The login, and the copy of the streak and plan that goes with it. The browser stays the first place everything is kept,
 // so FitBud works the same without an account or without a connection.
 import { joinLogs, joinScales } from './log.js';
-const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body', 'coach', 'log', 'scale', 'aim', 'noscale'], MINE = [...SHARED, 'account', 'rang', 'cam', 'snoozed'];
+const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body', 'coach', 'log', 'scale', 'aim', 'noscale'], MINE = [...SHARED, 'account', 'rang', 'cam', 'snoozed', 'skipped'];
 
 export function mountAccount(store, changed) {
   let timer, quiet = false;
