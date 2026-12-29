@@ -102,7 +102,8 @@ ctx = dict(V=V, N=bodyN, W=W, W2=W2, NAMES=NAMES, J=J, JT=JT, downarm=downarm, a
 collar = lambda m: m[1] - (neck[1] - 0.012) - 0.62 * np.clip(neck[2] - m[2], -0.2, 0.2)  # above 0 is outside his shirt
 headf = [f for f in h.groups['body'] if collar(np.mean([V[a] for a, _ in f], 0)) > -0.035 and np.mean([V[a][1] for a, _ in f]) > neck[1] - (0.13 if HER else 0.075) and np.mean([armw[a] for a, _ in f]) < 0.6 and abs(np.mean([V[a][0] for a, _ in f])) < (0.2 if HER else 0.15)]
 vi, ti, tris = cut(headf, True); uv = skin.unwrap(h.vt[ti]); uv[(h.vt[ti][:, 0] < 0.64) | (h.vt[ti][:, 1] > 0.83)] = skin.PLAIN  # the base of the neck has no place in the picture, so it takes plain skin
-piece('head', V[vi], tris, W[vi], uv, None, {n: d[vi] for n, d in moved.items()}, bodyN[vi])
+under = cloth.ease(collar(V[vi].T), 0.05, 0.02)[:, None]; piece('head', V[vi], tris, W[vi] + (W2[vi] - W[vi]) * under, uv,  # skin by the collar moves as the cloth does
+      None, {n: d[vi] for n, d in moved.items()}, bodyN[vi])
 sock = [f for f in h.groups['body'] if J('foot.L')[1] + 0.012 < np.mean([V[a][1] for a, _ in f]) < J('foot.L')[1] + 0.09]
 handf = [f for f in h.groups['body'] if np.mean([downarm[a] for a, _ in f]) > 0.38]
 vi, ti, tris = cut(handf + sock, True); piece('hands', V[vi], tris, W[vi], None, skin.arms(V[vi], bodyN[vi], h.vt[ti], masks, ctx), None, bodyN[vi])

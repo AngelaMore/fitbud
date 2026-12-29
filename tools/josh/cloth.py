@@ -59,6 +59,22 @@ def hang(x, tris, body, bodyN, gap, pinned, slack, steps=130, pull=0.9, stiff=0.
     return x
 
 
+def surface(ctx, want):
+    """Points all over the skin, not only at its corners, each with the way out."""
+    P, M, W = [], [], []; u = np.linspace(0, 1, 7)
+    for f in ctx['faces']:
+        ids = [a for a, _ in f]; c, cw = ctx['V'][ids], ctx['W2'][ids]
+        if len(c) != 4 or not want(c.mean(0)): continue
+        n = np.cross(c[2] - c[0], c[3] - c[1]); n = n / np.linalg.norm(n); mix = np.array([[(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b] for a in u for b in u])
+        P.append(mix @ c); M.append(np.repeat(n[None], len(mix), 0)); W.append(mix @ cw)
+    P = np.concatenate(P); return cKDTree(P), P, np.concatenate(M), np.concatenate(W)
+
+
+def off(x, tree, P, M, W):
+    """How far each point is off the skin, and which way is out."""
+    i = tree.query(x, k=9)[1]; m = M[i].mean(1); m /= np.linalg.norm(m, axis=1, keepdims=True); return ((x - P[i[:, 0]]) * m).sum(1), m
+
+
 def garment(ctx, want, gap, pin, slack, trim, pull=0.9, stiff=0.3, rounds=16):
     V, N, W = ctx['V'], ctx['N'], ctx['W']; faces = [f for f in ctx['faces'] if want(np.mean([V[a] for a, _ in f], 0), np.array([a for a, _ in f]))]
     ids = np.unique([a for f in faces for a, _ in f]); at = {a: i for i, a in enumerate(ids)}; quads = [list(dict.fromkeys(at[a] for a, _ in f)) for f in faces]
@@ -94,7 +110,7 @@ def shirt(ctx):
     collar = lambda p: (p[..., 1] - (neck[1] - 0.012)) + 0.0 * p[..., 0] - 0.62 * np.clip(-(p[..., 2] - neck[2]) , -0.2, 0.2) * 1.0  # it is lower in front
     want = lambda m, a: da0[a].mean() < end and m[1] > low and collar(m) < 0 and (ctx['armw'][a].mean() > 0.4 or m[1] > low)
     def gap(p, da):
-        body = np.where(collar(p) > -0.02, 0.0075, 0.010) + (0.010 if her else 0.018) * ease(p[:, 1], hips + 0.32, hips + 0.05); return np.where(da > 0.12, 0.009 + (0.006 if her else 0.013) * ease(da, 0.12, 0.6), body)
+        body = np.where(collar(p) > -0.02, 0.0075, 0.010) + (0.015 if her else 0.018) * ease(p[:, 1], hips + 0.32, hips + 0.05); return np.where(da > 0.12, 0.009 + (0.006 if her else 0.013) * ease(da, 0.12, 0.6), body)
     near = cKDTree(V[ctx['bodyids']])
     def trim(p, da, rim):
         p = p.copy()
@@ -107,16 +123,22 @@ def shirt(ctx):
     pin = lambda x, da: np.where(collar(x) > -0.03, 1.0, 0.0)
     slack = lambda x, da: 1.0 + 0.035 * ease(x[:, 1], neck[1] - 0.1, hips + 0.1) + 0.03 * (da > 0.2)
     x, q, w, rim, da = garment(ctx, want, gap, pin, slack, trim); uv = np.stack([np.arctan2(x[:, 0], x[:, 2]) / 6.283 + 0.5, x[:, 1] / 2], 1)
-    # Cloth spans the chest instead of following it: each point in front takes the average depth of the cloth around it.
+    # Cloth spans the chest instead of following it.
     t = tri(q); part = np.zeros(len(x)); area = np.linalg.norm(np.cross(x[t[:, 1]] - x[t[:, 0]], x[t[:, 2]] - x[t[:, 0]]), axis=1)
     for i in range(3): np.add.at(part, t[:, i], area)
-    top = ctx['J']('upperarm01.L')[1]; k = ease(x[:, 1], top - 0.36, top - 0.22) * ease(x[:, 1], top, top - 0.06) * ease(normals(smooth(x, edges_of(t)[0], 40, 0.5), t)[:, 2], 0.45, 0.8) * (x[:, 2] > 0); front = np.nonzero((x[:, 2] > -0.02) & (da < 0.2))[0]
-    for i in range(3):
-        z = x[:, 2].copy()
-        for j in np.nonzero(k > 0)[0]: g = np.exp(-((x[front, :2] - x[j, :2]) ** 2).sum(1) / 0.026 ** 2) * part[front]; z[j] = (g @ x[front, 2]) / g.sum() + 0.003
-        x[:, 2] += (z - x[:, 2]) * k
-    e, _ = edges_of(t); wide = (ease(x[:, 1], top - 0.40, top - 0.30) * ease(x[:, 1], top + 0.02, top - 0.05) * ease(da, 0.12, 0.02))[:, None]; wide[np.unique(rim)] = 0; x = x + (smooth(x, e, 14, 0.5) - x) * wide
-    x, q, w = hem(x, q, w, rim, 0.02); return x, tri(q), w, None
+    top = ctx['J']('upperarm01.L')[1]
+    e, _ = edges_of(t); wide = (ease(x[:, 1], hips + 0.06, hips + 0.2) * ease(x[:, 1], top + 0.02, top - 0.05) * ease(w[:, [i for i, b in enumerate(ctx['NAMES']) if 'arm' in b]].sum(1), 0.45, 0.15))[:, None]; wide[np.unique(rim)] = 0; body = np.nonzero(w[:, [i for i, b in enumerate(ctx['NAMES']) if 'arm' in b]].sum(1) < 0.5)[0]
+    for _ in range(3):  # and it drapes evenly: each point goes to the middle of the cloth around it, however fine the threads are there
+        y = x.copy()
+        for j in np.nonzero(wide[:, 0] > 0)[0]: g = np.exp(-((x[body] - x[j]) ** 2).sum(1) / 0.03 ** 2) * part[body]; y[j] = (g @ x[body]) / g.sum()
+        x = x + (y - x) * wide
+    # The collar is one even line, a little off the skin, and no skin comes through near it.
+    skin = surface(ctx, lambda m: m[1] > top - 0.15); r = np.unique(rim); r = r[(x[r, 1] > top - 0.1) & (da[r] < 0.35)]
+    for _ in range(12): x[r] = smooth(x, rim, 2, 0.5)[r]; o, m = off(x[r], *skin); x[r] += m * (0.006 - o)[:, None]
+    ring = np.zeros(len(x)); ring[r] = 1; ring = (smooth(ring[:, None], e, 7, 0.5) > 0).astype(float); ring[np.unique(rim)] = 0  # the seven rows next to it spread out evenly
+    for _ in range(4): x = x + (smooth(x, e, 60, 0.7, hold=ring[:, 0] == 0) - x) * ring; o, m = off(x, *skin); x = x + m * np.maximum(0, 0.007 - o)[:, None] * ring
+    near_it = (ring[:, 0] > 0); near_it[r] = True; w = w.copy(); w[near_it] = skin[3][skin[0].query(x[near_it])[1]]  # it moves with the skin right under it
+    x, q, w = hem(x, q, w, rim, np.where(np.isin(np.unique(rim), r), 0.005, 0.02)[:, None]); return x, tri(q), w, None
 
 
 def trousers(ctx):
@@ -127,4 +149,6 @@ def trousers(ctx):
         p = p.copy(); p[rim, 1] = np.where(p[rim, 1] > hip - 0.1, top, low); return p, da
     pin = lambda x, da: np.where((x[:, 1] > hip + 0.03) | (x[:, 1] < ank + 0.045), 1.0, 0.0)
     slack = lambda x, da: 1.0 + 0.03 * ease(x[:, 1], hip, knee) * (not her) + 0.035 * (not her) * ease(x[:, 1], knee, ank)
-    x, q, w, rim, da = garment(ctx, want, gap, pin, slack, trim); x, q, w = hem(x, q, w, rim, 0.02); return x, tri(q), w, None
+    x, q, w, rim, da = garment(ctx, want, gap, pin, slack, trim)
+    o, m = off(x, *surface(ctx, lambda c: hip - 0.05 < c[1] < hip + 0.2)); x = x + m * (np.clip(o, 0.003, 0.004) - o)[:, None] * ease(x[:, 1], hip + 0.01, hip + 0.04)[:, None]  # the waistband is snug, so it stays under the shirt
+    x, q, w = hem(x, q, w, rim, 0.02); return x, tri(q), w, None
