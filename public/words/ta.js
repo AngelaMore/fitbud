@@ -1,5 +1,7 @@
 // The screens in Tamil: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'முழு மாதம்',
+  'Show one week': 'ஒரு வாரம் காட்டு',
   'Sections': 'பிரிவுகள்',
   'Today': 'இன்று',
   'Coach': 'கோச்',
