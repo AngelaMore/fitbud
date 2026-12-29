@@ -32,10 +32,10 @@ const MAX_ASKS = 10;
 const METER_MS = Number(process.env.METER_MS || 5000);
 const MAX_CUSTOM = Number(process.env.MAX_CUSTOM_LINES || 100); // new pieces of physio text spoken per day
 
-async function readJson(req) {
+async function readJson(req, most = 64 * 1024) {
   if (!/^application\/json\b/.test(req.headers['content-type'] || '')) throw Object.assign(new Error('Send JSON.'), { status: 415 });
   const parts = []; let size = 0;
-  for await (const c of req) { if ((size += c.length) > 64 * 1024) throw Object.assign(new Error('That is too long.'), { status: 413 }); parts.push(c); }
+  for await (const c of req) { if ((size += c.length) > most) throw Object.assign(new Error('That is too long.'), { status: 413 }); parts.push(c); }
   try { return JSON.parse(Buffer.concat(parts)); } catch { throw Object.assign(new Error('That is not JSON.'), { status: 400 }); }
 }
 
@@ -63,6 +63,7 @@ async function chatSay(req, send, pay) {
   send(200, 'application/json', JSON.stringify({ text, audio: audio.toString('base64') }), { 'cache-control': 'no-store' });
 }
 
+const LOG = 1024 * 1024; // an account carries years of workouts
 // The login lives in a cookie that scripts can't read. Other sites can't send it, and every change has to be JSON.
 async function accountApi(req, url, send) {
   if (!accounts) throw Object.assign(new Error("Accounts aren't switched on here yet. You can still use FitBud without one."), { status: 503 });
@@ -70,12 +71,12 @@ async function accountApi(req, url, send) {
   const cookie = (value, age) => ({ 'set-cookie': `fitbud_in=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
   const json = (body, code = 200, extra = {}) => send(code, 'application/json', JSON.stringify(body), { 'cache-control': 'no-store', ...extra });
   if (route === 'POST /api/account/join' || route === 'POST /api/account/login') {
-    const joining = url.pathname.endsWith('join'), { token: fresh, ...me } = await accounts[joining ? 'join' : 'enter'](visitor(req), await readJson(req));
+    const joining = url.pathname.endsWith('join'), { token: fresh, ...me } = await accounts[joining ? 'join' : 'enter'](visitor(req), await readJson(req, LOG));
     return json(me, joining ? 201 : 200, cookie(fresh, 90 * 86400));
   }
   if (route === 'POST /api/account/logout') { await readJson(req); await accounts.leave(token); return json({}, 200, cookie('', 0)); }
   if (route === 'GET /api/account') return json(await accounts.me(token));
-  if (route === 'PUT /api/account') return json(await accounts.save(token, await readJson(req)));
+  if (route === 'PUT /api/account') return json(await accounts.save(token, await readJson(req, LOG)));
   send(404, 'text/plain', 'Not found');
 }
 

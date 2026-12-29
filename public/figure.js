@@ -1,3 +1,4 @@
+import { mountGlow } from './glow.js';
 // Each move is two drawn poses; the figure glides between them so you can copy it.
 // Joints: h head, s shoulder, p hip, then elbow/hand (a,b) and knee/ankle (a,b).
 const lying = { h: [60, 180], s: [90, 188], p: [172, 188] };
@@ -95,8 +96,8 @@ POSES.rest = [{ ...POSES.childspose[0] }, { ...POSES.childspose[1] }];
 
 const PARTS = [['s', 'eb', 'hb', 'skin2', 13], ['p', 'kb', 'fb', 'leg2', 19], ['s', 'p', null, 'top', 30], ['p', 'ka', 'fa', 'leg', 19], ['s', 'ea', 'ha', 'skin', 13]];
 export const hasFigure = m => Object.hasOwn(POSES, m);
-// still: one picture that never moves, for lists.
-export function mountFigure(svg, { still: fixed = false } = {}) {
+// still: one picture that never moves, for lists. muscles: light up the ones that work.
+export function mountFigure(svg, { still: fixed = false, muscles = false } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, cls, to = svg) => { const e = document.createElementNS(NS, tag); e.setAttribute('class', cls); to.append(e); return e; };
   const mat = mk('rect', 'mat'); for (const [k, v] of Object.entries({ x: 14, y: 204, width: 292, height: 9, rx: 4.5 })) mat.setAttribute(k, v);
@@ -104,6 +105,7 @@ export function mountFigure(svg, { still: fixed = false } = {}) {
   const head = mk('g', 'head'); mk('circle', 'face', head).setAttribute('r', 18);
   mk('path', 'hair', head).setAttribute('d', 'M-18.5 -2A18.5 18.5 0 0 1 18.5 -2Z');
   const band = mk('rect', 'band', head); for (const [k, v] of Object.entries({ x: -19, y: -5, width: 38, height: 7, rx: 2 })) band.setAttribute(k, v);
+  const glow = muscles && mountGlow(svg, mk, limbs[4][0], head);
   // Moves on the floor need less height, so they are drawn larger.
   const fit = m => { const top = Math.min(62, ...POSES[m].flatMap(p => Object.entries(p).map(([j, [, y]]) => y - (j === 'h' ? 26 : 14)))); svg.setAttribute('viewBox', `10 ${top} 300 ${218 - top}`); };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -116,10 +118,11 @@ export function mountFigure(svg, { still: fixed = false } = {}) {
       now3d = { move, A, B, k }; if (svg.classList.contains('deep')) return fixed || requestAnimationFrame(draw); // scene3d.js shows this one
       const at = j => [A[j][0] + (B[j][0] - A[j][0]) * k, A[j][1] + (B[j][1] - A[j][1]) * k];
       for (const [e, a, b, c] of limbs) e.setAttribute('points', [a, b, c].filter(Boolean).map(j => at(j).join()).join(' '));
+      if (glow) glow.draw(at, still.matches ? 1 : k);
       const [x, y] = at('h'), [sx, sy] = at('s'); head.setAttribute('transform', `translate(${x} ${y}) rotate(${Math.atan2(y - sy, x - sx) * 180 / Math.PI + 90})`);
     }
     if (!fixed) requestAnimationFrame(draw);
   };
-  draw(performance.now()); fit(move);
-  return { set(m) { m = POSES[m] ? m : 'rest'; if (m !== move) { move = m; fit(m); if (fixed) draw(0); } }, freeze(v) { frozen = v; } };
+  if (glow) glow.light(move); draw(performance.now()); fit(move);
+  return { set(m) { m = POSES[m] ? m : 'rest'; if (m !== move) { move = m; fit(m); if (glow) glow.light(m); if (fixed) draw(0); } }, freeze(v) { frozen = v; } };
 }
