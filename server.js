@@ -7,7 +7,7 @@ import { LINES, MOVE_NAMES } from './public/lines.js';
 import { CHAT, chatLine, cleanName, cleanSecs } from './public/chat-lines.js';
 import { cleanCoach, lineBy } from './public/coaches.js';
 import { cleanLang, translated } from './public/langs.js';
-import { isCrisis, parseCommand, parseCall } from './commands.js';
+import { isCrisis, parseCommand, parseCall, parseVent, parseWalk } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
 import { heardIn, sound, tongue, writtenIn } from './tongue.js';
@@ -176,22 +176,25 @@ wss.on('connection', (ws, req) => {
   known.then(() => { if (!budget.left(who)) spent(); });
   const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
 
-  // One sentence at a time, because some need translating first.
+  // Orders and cries for help are acted on at once if the words are known. Only a sentence that isn't understood, in a language other
+  // than English or Hindi, waits to be put into English first, and those go one at a time.
   let queue = Promise.resolve();
-  const heardNext = (text, how) => queue = queue.then(() => heard(text, how)).catch(e => console.error(e.message));
-  // The orders and the self-harm check know English and Hindi. If a sentence is in another language, they get it in English.
-  async function plainly(text, language) {
-    const l = tongue(language); if (translated(lang) || !language || l === 'en' || l === 'hi') return text;
-    try { pay(sarvam.PRICE.letter * text.length); return await sarvam.inEnglish(text, l ? sarvam.CODES[l] : language); }
-    catch (e) { console.error(e.message); return text; }
+  const parse = text => mode === 'call' ? parseCall(text) : mode === 'vent' ? parseVent(text, talk.offered) : mode === 'walk' ? parseWalk(text) : parseCommand(text);
+  function heardNext(text, { language, confidence } = {}) {
+    if (!text.trim()) return;
+    const l = tongue(language), next = heardIn({ language, confidence, text }, spoken); if (!planned || next === 'en' || next === 'hi') spoken = next; // nobody has checked a physio's plan in the others
+    if (translated(lang) || !language || l === 'en' || l === 'hi' || isCrisis(text) || (parse(text)?.action ?? 'ask') !== 'ask') return heard(text, text).catch(e => console.error(e.message));
+    queue = queue.then(async () => {
+      if (ws.readyState !== 1) return;
+      let plain = text; try { pay(sarvam.PRICE.letter * text.length); plain = await sarvam.inEnglish(text, l ? sarvam.CODES[l] : language); } catch (e) { console.error(e.message); }
+      await heard(text, plain);
+    }).catch(e => console.error(e.message));
   }
-  async function heard(text, { language, confidence } = {}) {
-    if (!text.trim() || ws.readyState !== 1) return;
-    spoken = heardIn({ language, confidence, text }, spoken);
-    const plain = await plainly(text, language);
+  async function heard(text, plain) {
+    if (ws.readyState !== 1) return;
     if (talking()) return talk.heard(text, plain, spoken);
     if (isCrisis(text) || isCrisis(plain)) return talk.crisis(planned && [text, plain].some(s => parseCommand(s)?.action === 'hurt')); // "I hurt myself" in a physio's plan may be an injury too
-    const parse = mode === 'call' ? parseCall : parseCommand; let cmd = parse(text) ?? parse(plain);
+    let cmd = parse(text) ?? parse(plain);
     if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
     if (cmd?.action === 'ask' && chatty() && plain !== text) cmd = { ...cmd, text }; // he answers their own words
     tell({ t: 'heard', text, cmd, lang: spoken });
