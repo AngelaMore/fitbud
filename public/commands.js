@@ -70,8 +70,8 @@ const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life'
 // The same word can be typed with or without a joiner, a nasal dot or a nukta. Malayalam's final letters come in two spellings.
 const CHILLU = { 'ണ്': 'ൺ', 'ന്': 'ൻ', 'ര്': 'ർ', 'ല്': 'ൽ', 'ള്': 'ൾ' };
 const flat = s => strip(s.replace(/([ണനരലള]്)\u200d/g, (_, l) => CHILLU[l]).replace(/[\u200b-\u200d\ufeff]/g, '')).replace(/ँ/g, 'ं').replace(/[\u0981\u0b01\u0a70\u0a02\u0a71\u0a3c]/g, '');
-const CRIES = [...CRISIS, ...Object.values(CRISIS_IN).flat()].map(p => ' ' + flat(p)); // the other eight languages are in crisis.js
-export const isCrisis = raw => { const text = ' ' + flat(raw); return CRIES.some(p => text.includes(p)); };
+const CRIES = [...CRISIS, ...Object.values(CRISIS_IN).flat()].map(p => ' ' + flat(p) + (p.endsWith(' ') ? ' ' : '')); // the other eight languages are in crisis.js
+export const isCrisis = raw => { const text = ' ' + flat(raw) + ' '; return CRIES.some(p => text.includes(p)); };
 
 const WALK = ["let's walk", 'lets walk', 'go for a walk', 'take a walk', 'start walking', 'start the walk', 'short walk', 'वॉक पर', 'वॉक करते', 'वॉक करें', 'वॉक चलें', 'टहलने चलो', 'टहलने चलते', 'टहलने चलें', 'घूमने चलो', 'घूमने चलते', 'घूमने चलें', 'चलो वॉक', 'walk pe', 'walk par', 'chalo walk', 'walk karte', 'tehelne chalo', 'ghoomne chalo'];
 const wantsWalk = text => text.split(' ').length <= 8 && !has(text, NEGATED) && (has(text, WALK) || text === 'walk' || text === 'वॉक');
