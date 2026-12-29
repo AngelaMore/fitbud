@@ -18,6 +18,8 @@ const GROUPS = [
 ];
 // A question about the clock can be longer than an order.
 const TIME = ['how much time', 'how much longer', 'time left', 'time is left', 'how long left', 'how long is left', 'how long to go', 'how many seconds', 'कितना समय', 'कितना टाइम', 'कितनी देर', 'कितने सेकंड', 'kitna samay', 'kitna time', 'kitni der', 'kitne second', 'किती वेळ', 'किती सेकंद'];
+const REPS = ['how many reps', 'how many have i done', 'how many did i do', 'what is my count', "what's my count", 'कितने रेप', 'कितने हुए', 'कितने कर लिए', 'kitne rep', 'kitne hue', 'kitne kar liye', 'किती झाले', 'किती रेप'];
+const CHEER = ['motivate me', 'motivation', 'cheer me', 'encourage me', 'push me', 'मोटिवेट', 'मोटिवेशन', 'हौसला', 'हिम्मत दो', 'motivate karo', 'hausla', 'himmat do', 'प्रोत्साहन', 'हिंमत द्या'];
 // Checked before 'easier', so that "I'm tired, I need a break" stops the clock.
 const BREAK = ['need a break', 'need break', 'take a break', 'a quick break', 'a short break', 'break please', 'ब्रेक चाहिए', 'ब्रेक लेना', 'ब्रेक दो', 'break chahiye', 'break do', 'ब्रेक हवा', 'ब्रेक पाहिजे', 'ब्रेक घेऊ',
   'need some rest', 'need a rest', 'need a little rest', 'need to rest', 'want to rest', 'आराम चाहिए', 'विश्रांती हवी', 'विश्रांती पाहिजे'];
@@ -45,6 +47,8 @@ export function parseCommand(raw) {
   const coach = text.match(COACH);
   if (coach) text = coach[1];
   if (text.split(' ').length <= 9 && has(text, TIME)) return { action: 'time', text: text.slice(0, 200) };
+  if (text.split(' ').length <= 9 && has(text, REPS)) return { action: 'reps', text: text.slice(0, 200) };
+  if (text.split(' ').length <= 6 && has(text, CHEER) && !has(text, NEGATED)) return { action: 'cheer', text: text.slice(0, 200) };
   if (text.split(' ').length <= 9 && has(text, BREAK) && !has(text, NEGATED)) return { action: 'pause' };
   if (text.split(' ').length <= 6) {
     for (const [action, phrases] of GROUPS) {
