@@ -2,13 +2,15 @@
 // Josh's spoken lines are not here: they are in lines.js and chat-lines.js.
 import { WORDS } from './words.js';
 import { SCREEN, cleanLang } from './langs.js';
+import { aboutCoach, cleanCoach } from './coaches.js';
 
-let at = 'en';
+let at = 'en', who = 'josh';
 export const screen = () => at;
+export const coach = () => who;
 export const screenLang = lang => SCREEN.includes(lang) ? lang : 'en';
 // t('Move {n} of {all}', { n: 2, all: 5 }). Values are put in as they are, so translate them first if they are words.
 export function t(text, vals) {
-  const said = at !== 'en' && Object.hasOwn(WORDS, text) ? WORDS[text][SCREEN.indexOf(at) - 1] : text;
+  const said = aboutCoach(at !== 'en' && Object.hasOwn(WORDS, text) ? WORDS[text][SCREEN.indexOf(at) - 1] : text, at, who);
   return vals ? said.replace(/\{(\w+)\}/g, (all, k) => Object.hasOwn(vals, k) ? String(vals[k]) : all) : said;
 }
 // Month and year in the screen's language. The digits stay 0 to 9, like every other number in the app.
@@ -34,5 +36,11 @@ function collect(root) {
 export function setScreen(lang) {
   const next = screenLang(lang); if (pieces && next === at) return; // nothing to redraw, such as in the middle of a workout
   pieces ??= collect(document.querySelector('main')); at = next;
-  document.documentElement.lang = at; for (const f of pieces) f(); for (const f of after) f();
+  document.documentElement.lang = at; redraw();
+}
+function redraw() { for (const f of pieces) f(); for (const f of after) f(); }
+// Every sentence about the coach follows the choice. The 3D layer reads data-coach, and hears about a change from the 'coach' event.
+export function setCoach(id) {
+  const next = cleanCoach(id), changed = next !== who; who = document.documentElement.dataset.coach = next;
+  if (changed && pieces) redraw(); if (changed) document.dispatchEvent(new Event('coach'));
 }

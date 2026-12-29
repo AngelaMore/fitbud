@@ -3,12 +3,13 @@ import { Session, streakOf, dayKey } from './workout.js';
 import { DAYS, WEEKDAYS, cleanWeek, dayFor, goalWeek, minutes, pastDates, routine } from './routines.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName, moveName } from './easier.js';
-import { firstLang, monthName, onLang, screen, setScreen, t } from './i18n.js';
+import { coach, firstLang, monthName, onLang, screen, setCoach, setScreen, t } from './i18n.js';
+import { COACHES } from './coaches.js';
 import { parseCommand } from './commands.js';
 import { mountAvatar } from './avatar.js';
 import { LANGS, SCREEN, translated } from './langs.js';
 import { hasFigure, mountFigure } from './figure.js';
-import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
+import { drawJosh, portrait, setBars, setBig, setCaption, setEars } from './josh.js';
 import { cards, pill, toast, untoast } from './ui.js';
 import { Voice } from './voice.js';
 import { worthAnswering } from './smalltalk.js';
@@ -118,10 +119,23 @@ setDay = pill($('dayPills'), 'day', WEEKDAYS.map((name, i) => [i, shortDay(name)
 setDay(editing); setPlan(week[editing]);
 });
 
+// The choice of coach, on the opening page and at home. Whoever is picked says hello, so that people hear the voice they are choosing.
+const quietNow = () => { voice?.hush(); voice?.deafen(); voice = null; };
+async function pickCoach(id) {
+  store.set('coach', id); quietNow(); setCoach(id); if (visible('home')) { home(); toast(t('Josh is your coach now.')); }
+  const v = makeVoice(); await v.open(); if (v === voice && (visible('home') || visible('hi'))) v.say('meet');
+}
+onLang(() => {
+  const all = Object.entries(COACHES), name = c => c.name[screen()];
+  $('coaches').replaceChildren(); cards($('coaches'), 'coach', all.map(([id, c]) => [id, name(c), t(c.note)]), pickCoach)(coach());
+  $('coaches').querySelectorAll('label').forEach((l, i) => l.append(portrait(all[i][0])));
+  $('hiCoach').replaceChildren(); pill($('hiCoach'), 'hiCoach', all.map(([id, c]) => [id, `${name(c)}, ${t(c.short)}`]), pickCoach)(coach());
+});
+
 function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
-    backup, speaking,
+    backup, speaking, coach: coach(),
     caption: t => setCaption(['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption'].map($), t),
     ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); if (visible('work')) { micLook(on); if (!on) settle(); } on ? listening() : ears(why || (visible('work') ? DEAF : '')); },
     hearing: () => { if (visible('work')) hearing(); else lastTalk = performance.now(); },
@@ -456,13 +470,13 @@ setInterval(() => {
   if (hm === store.get('time', '19:00') && store.get('rang') !== dayKey() && !days.includes(dayKey()) && dayFor(week) !== 'rest' && visible('home')) { store.set('rang', dayKey()); ring(); }
 }, 5000);
 // Everything kept in this browser, read again after someone logs in or out.
-function reread() { lang = firstLang(store.get('lang')); setScreen(lang); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
+function reread() { lang = firstLang(store.get('lang')); setScreen(lang); setCoach(store.get('coach')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
 account = mountAccount(store, () => { reread(); if (visible('home')) home(); });
 const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) speakIn(v); return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
 $('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = start.about;
 // Moving 3D pictures use more battery, and some people would rather not have them.
 onLang(() => { $('flat').textContent = t(store.get('flat') ? 'Turn on 3D' : 'Turn off 3D'); }); $('flat').onclick = () => { store.set('flat', !store.get('flat')); try { sessionStorage.removeItem('josh.slow'); } catch { /* private window */ } location.reload(); };
 $('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); reread(); home(); toast(t(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.')); };
-setScreen(lang);
+setCoach(store.get('coach')); setScreen(lang);
 const known = store.get('met') || days.length; $('splash').hidden = !known; // the first time, the opening page says the same and stays
 known ? home() : store.get('hello') ? start.about() : start.hi();

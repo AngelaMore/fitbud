@@ -4,9 +4,9 @@ import { lines } from './subtitle.js';
 // box holds the whole of what he says, for reading afterwards and for screen readers. sub shows one line of it at a time while he speaks.
 export function mountAvatar(face, box, sub, level) {
   drawJosh(face.querySelector('svg'), 'live');
-  const mouth = face.querySelector('.mouth'), shut = face.querySelector('.shut'); let raf = 0, open = 0;
+  let mouth, shut, raf = 0, open = 0; const find = () => { mouth = face.querySelector('.mouth'); shut = face.querySelector('.shut'); }; find();
   const show = v => { mouth.style.transform = `scaleY(${v.toFixed(2)})`; mouth.style.opacity = v > 0.12 ? 1 : 0; shut.style.opacity = v > 0.12 ? 0 : 1; face.style.setProperty('--loud', v.toFixed(2)); };
-  show(0);
+  show(0); document.addEventListener('coach', () => { find(); show(0); }); // the other coach has a mouth of their own
   const stop = () => { cancelAnimationFrame(raf); raf = 0; open = 0; show(0); box.classList.remove('live'); sub.hidden = true; };
   return {
     state(s) { if (face.dataset.state !== s) face.dataset.state = s; },

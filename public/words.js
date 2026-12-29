@@ -1,6 +1,13 @@
 // Every word on the screens, as 'English': ['Hindi', 'Marathi']. Edit freely. Keep the parts in {braces}: the app fills them in.
 // The Hindi and Marathi are written by hand and should be checked by someone who grew up with each language.
 export const WORDS = {
+  // The choice of coach
+  'Your coach': ['आपका कोच', 'तुमचा कोच'],
+  'Full of energy': ['जोश से भरपूर', 'उत्साहाने भरलेला'],
+  'Calm and soothing': ['शांत और सुकून भरी', 'शांत आणि सौम्य'],
+  'lively': ['जोशीला', 'उत्साही'],
+  'calm': ['शांत', 'शांत'],
+  'Josh is your coach now.': ['अब जोश आपका कोच है।', 'आता जोश तुमचा कोच आहे.'],
   // Opening, sign-up and log in
   'Josh calls. You move.': ['जोश कॉल करता है। आप कसरत करते हैं।', 'जोश कॉल करतो. तुम्ही व्यायाम करता.'],
   'Your streak grows.': ['आपकी स्ट्रीक बढ़ती है।', 'तुमची स्ट्रीक वाढते.'],
