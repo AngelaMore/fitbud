@@ -6,6 +6,13 @@ You can also just chat: he answers while you exercise, and asks how you are on s
 
 Mid-plank your hands are busy and your phone is on the floor, so you talk: say "pause", "next", "I'm tired" or "Josh, how many are left?" in Hindi or English. Skip a day and Josh calls you inside the app. Say you're tired and he offers three minutes instead.
 
+## Two coaches
+
+Pick a coach on the first page or at home. **Josh** (जोश, energy) is quick and lively. **Shanti** (शांति, peace) is calm and soothing. The voice, the words, the picture and the way they answer all follow the choice, and it is saved to the account. Both are gentler on bad days, on walks and when something hurts.
+
+- Voices: `VOICES` in `sarvam.js`, with Sarvam's `shubh_enhi_ads` for Josh and `roopa_hi_companion` for Shanti. Set `SARVAM_SPEAKER` or `SARVAM_SPEAKER_HER` to try others.
+- Words: `public/coaches.js`. The app is written for Josh; Shanti's version changes the name, the Hindi and Marathi verb endings and the exclamation marks, and has its own wording for the lines where the tone matters.
+
 ## Talk with Josh
 
 The first pages come in this order:
