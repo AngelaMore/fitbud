@@ -4,5 +4,7 @@ export const LANGS = { hi: ['Hindi', 'हिन्दी'], en: ['English', 'Eng
 export const cleanLang = l => Object.hasOwn(LANGS, l ?? '') ? l : 'hi';
 // Everything except Hindi and English is heard as English, because Saaras can translate while it listens.
 export const translated = l => l !== 'hi' && l !== 'en';
-// The languages the screens are in too, English first. The rest are for Josh's voice only.
-export const SCREEN = ['en', 'hi', 'mr'];
+// The code browsers know a language by. Only Odia's differs from Sarvam's.
+export const code = l => l === 'od' ? 'or' : l;
+// The letters of the eight languages that have a file of their own in words/, from the same family as Baloo 2.
+export const FONTS = { bn: 'Baloo Da 2', gu: 'Baloo Bhai 2', kn: 'Baloo Tamma 2', ml: 'Baloo Chettan 2', od: 'Baloo Bhaina 2', pa: 'Baloo Paaji 2', ta: 'Baloo Thambi 2', te: 'Baloo Tammudu 2' };

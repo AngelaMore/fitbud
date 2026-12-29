@@ -9,5 +9,6 @@ const NAMES = {
   birddog: 'Leg-only bird dog', deadbug: 'Legs-only dead bug', cobra: 'Low cobra', kneestochest: 'One knee to chest'
 };
 // What a move is called on the screen, in the screen's language.
+export const moveHow = move => LIBRARY[move].how[screen()] ?? t(LIBRARY[move].how.en);
 export const moveName = move => LIBRARY[move]?.name[screen()] ?? t(MOVE_NAMES[move]);
 export const easyName = move => NAMES[move] ? t(NAMES[move]) : t('Gentle {move}', { move: moveName(move).toLowerCase() });

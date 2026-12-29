@@ -11,7 +11,11 @@ const plain = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(
 export class Voice {
   static times = { roll: 270000, tail: 6000, most: 30 * 60000 }; // Vercel cuts a line after 5 minutes, so a new one starts before that
   // extra goes along when the microphone opens, so that the server knows which physio session this is.
-  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.replying = 0; this.turns = false; this.webEars = null; }
+  constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.replying = 0; this.turns = false; this.webEars = null; this.spoken = lang; this.answering = false; this.saidIn = lang; }
+  // The language for the next line: the one they last spoke while Josh is answering them, or else the one they chose. A bad day or a walk is one long answer.
+  get tongue() { return this.answering || this.turns ? this.spoken : this.lang; }
+  // Everything do() has him say straight away is an answer to what they just said.
+  answer(run) { this.answering = true; try { return run(); } finally { this.answering = false; } }
   // on.backup: 'spare' uses the browser's own ears and mouth when Sarvam can't be reached, 'only' never asks Sarvam. Without it there is no backup.
   // on.coach: which of the two coaches is talking.
   get coach() { return this.on.coach ?? 'josh'; }
@@ -37,32 +41,34 @@ export class Voice {
     return Math.min(1, Math.sqrt(sum / this.wave.length) * 5);
   }
   // Josh's line in the user's language. If the translation can't be had, English is better than nothing.
-  words(id) {
-    if (!this.lines.has(id)) this.lines.set(id, fetch(`/api/line?line=${id}&lang=${this.lang}&coach=${this.coach}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(() => { this.lines.delete(id); return this.line(id).en; }));
-    return this.lines.get(id);
+  words(id, lang = this.lang) {
+    const key = lang + id;
+    if (!this.lines.has(key)) this.lines.set(key, fetch(`/api/line?line=${id}&lang=${lang}&coach=${this.coach}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(() => { this.lines.delete(key); return this.line(id).en; }));
+    return this.lines.get(key);
   }
-  load(id, headers) {
-    if (LINES[id] && !LINES[id][this.lang]) this.words(id);
-    if (!this.clips.has(id)) {
-      const p = fetch(id.startsWith('/') ? id : `/api/say?line=${id}&lang=${this.lang}&coach=${this.coach}`, { headers }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
-      p.catch(() => this.clips.delete(id)); this.clips.set(id, p);
+  load(id, headers, lang = this.lang) {
+    if (LINES[id] && !LINES[id][lang]) this.words(id, lang);
+    const key = lang + id;
+    if (!this.clips.has(key)) {
+      const p = fetch(id.startsWith('/') ? id : `/api/say?line=${id}&lang=${lang}&coach=${this.coach}`, { headers }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
+      p.catch(() => this.clips.delete(key)); this.clips.set(key, p);
     }
-    return this.clips.get(id);
+    return this.clips.get(key);
   }
   // own is for a physio's words, which are not in LINES: { text, headers }, with id as the address of the audio.
   // Resolves true if he got to the end without something else being said.
   async say(id, own) {
-    const turn = this.start(), text = own?.text ?? this.line(id)[this.lang] ?? await this.words(id);
+    const turn = this.start(), lang = this.saidIn = id === 'help' ? this.lang : this.tongue, text = own?.text ?? this.line(id)[lang] ?? await this.words(id, lang); // the helpline page is in the language they chose
     if (this.turn !== turn) return false;
     this.on.caption(text);
-    try { if (this.on.backup === 'only') throw new Error('browser voice'); const clip = await this.load(id, own?.headers); if (this.turn === turn) await this.play(clip, text); }
-    catch { if (this.turn === turn) await this.spare(text, own ? null : this.line(id), turn); }
+    try { if (this.on.backup === 'only') throw new Error('browser voice'); const clip = await this.load(id, own?.headers, lang); if (this.turn === turn) await this.play(clip, text); }
+    catch { if (this.turn === turn) await this.spare(text, own ? null : this.line(id), turn, lang); }
     return this.turn === turn;
   }
   start() { if (this.webTalk) { this.webTalk = 0; hushMouth(); this.on.speaking?.(false); } this.replying = 0; return this.turn = Symbol(); }
   // No audio from Sarvam: the browser's voice if it may, or else just time to read the caption.
-  async spare(text, line, turn) {
-    const said = this.on.backup && await webSay(text, line ? webLang(text, line, this.lang) : this.lang, {
+  async spare(text, line, turn, lang = this.lang) {
+    const said = this.on.backup && await webSay(text, line ? webLang(text, line, lang) : lang, {
       coach: this.coach,
       started: secs => { if (this.turn !== turn) return; this.src?.stop(); this.src = null; this.webTalk = performance.now(); this.saying = plain(text); this.until = performance.now() + secs * 1500 + 900; this.on.speaking?.(true, secs); },
       word: () => { if (this.turn === turn) this.webTalk = performance.now(); }
@@ -74,22 +80,22 @@ export class Voice {
   // A line from chat-lines.js. The words show straight away, because the audio for a new name or number takes a moment.
   // answer: the next cue waits for it, as it does for his other answers.
   async tell(id, vals = {}, answer = false) {
-    const turn = this.start(), line = CHAT[id]; if (answer) this.replying = performance.now() + 6000;
-    if (line[this.lang]) this.on.caption(chatLine(id, this.lang, vals, this.coach));
+    const turn = this.start(), line = CHAT[id], lang = this.saidIn = this.tongue; if (answer) this.replying = performance.now() + 6000;
+    if (line[lang]) this.on.caption(chatLine(id, lang, vals, this.coach));
     const early = this.early; this.early = null;
-    const got = await (early?.id === id && early.name === vals.name ? early.made : this.make(id, vals));
+    const got = await (early?.id === id && early.name === vals.name && lang === this.lang ? early.made : this.make(id, vals, lang));
     if (this.turn !== turn) return false;
-    const text = got?.text ?? chatLine(id, this.lang, vals, this.coach); this.on.caption(text);
+    const text = got?.text ?? chatLine(id, lang, vals, this.coach); this.on.caption(text);
     if (got) { if (answer) this.replying = performance.now() + got.clip.duration * 1000; await this.play(got.clip, text); }
-    else { await this.spare(text, { en: chatLine(id, 'en', vals, this.coach) }, turn); }
+    else { await this.spare(text, { en: chatLine(id, 'en', vals, this.coach) }, turn, lang); }
     if (this.turn !== turn) return false;
     if (answer) this.replying = 0; return true;
   }
   // null when Sarvam can't make it.
-  async make(id, vals) {
+  async make(id, vals, lang = this.lang) {
     if (this.on.backup === 'only') return null;
     try {
-      const r = await fetch('/api/chat-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line: id, lang: this.lang, coach: this.coach, ...vals }), signal: AbortSignal.timeout(7000) });
+      const r = await fetch('/api/chat-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line: id, lang, coach: this.coach, ...vals }), signal: AbortSignal.timeout(7000) });
       if (!r.ok) throw new Error(r.status); const m = await r.json(); return { text: m.text, clip: await this.decode(m.audio) };
     } catch { return null; }
   }
@@ -97,9 +103,9 @@ export class Voice {
   prepare(id, vals) { this.early = { id, name: vals.name, made: this.make(id, vals) }; }
   decode(b64) { return this.ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); }
   // An answer waits for the cue Josh is in the middle of, and is dropped if the microphone has closed since.
-  async sayAudio(text, b64) {
+  async sayAudio(text, b64, lang = this.lang) {
     if (!this.turns) { for (let i = 0; i < 60 && this.talking(); i++) await new Promise(r => setTimeout(r, 100)); if (!this.ear) return; }
-    this.on.caption(text); const turn = this.start();
+    this.on.caption(text); const turn = this.start(); this.saidIn = lang;
     const clip = await this.decode(b64);
     if (this.turn === turn) { this.replying = performance.now() + clip.duration * 1000; await this.play(clip, text); }
   }
@@ -156,7 +162,7 @@ export class Voice {
       this.stream = stream;
       await this.ctx.audioWorklet.addModule('/mic.js');
       if (this.ear !== mine) return;
-      this.mode = mode; this.said = []; this.pending = ''; this.offered = false; this.since = performance.now(); this.drops = 0; this.old = null;
+      this.mode = mode; this.said = []; this.spoken = this.lang; this.pending = ''; this.offered = false; this.since = performance.now(); this.drops = 0; this.old = null;
       this.connect();
     } catch (e) { this.deafen(); this.on.ears(false, e.name === 'NotAllowedError' ? 'Microphone is off. Use the buttons.' : "Josh can't hear you right now. Use the buttons."); }
   }
@@ -169,13 +175,13 @@ export class Voice {
       if (this.next !== ws) return ws.close();
       this.ws = ws;
       const known = this.said.length ? { before: { history: this.said, offered: this.offered } } : {};
-      this.send({ t: 'hello', lang: this.lang, coach: this.coach, mode: this.mode, ...known, ...this.extra() });
+      this.send({ t: 'hello', lang: this.lang, spoken: this.spoken, coach: this.coach, mode: this.mode, ...known, ...this.extra() });
       if (!this.node) {
         const src = this.ctx.createMediaStreamSource(this.stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
         this.node.port.onmessage = e => {
           const quiet = new ArrayBuffer(e.data.byteLength);
           if (this.old?.readyState === 1) this.old.send(quiet); // silence lets it finish the last sentence
-          if (this.ws?.readyState === 1) this.ws.send((this.turns || translated(this.lang)) && this.talking() ? quiet : e.data);
+          if (this.ws?.readyState === 1) this.ws.send((this.turns || translated(this.lang) || translated(this.saidIn)) && this.talking() ? quiet : e.data);
         };
         src.connect(this.node);
       }
@@ -191,13 +197,13 @@ export class Voice {
       const m = JSON.parse(e.data);
       if (this.ws !== ws && this.old !== ws) return;
       if (m.t === 'off') { if (this.ws !== ws) return; refused = true; if (this.listenHere()) return; this.on.ears(false, m.why); }
-      if (m.t === 'heard' && !this.isEcho(m.text)) { this.drops = 0; if (m.cmd) this.pending = m.cmd.action === 'ask' ? m.cmd.text : ''; else if (this.mode !== 'workout') this.keep(m.text); this.on.heard(m.text, m.cmd); }
+      if (m.t === 'heard' && !this.isEcho(m.text)) { this.drops = 0; if (m.cmd) this.pending = m.cmd.action === 'ask' ? m.cmd.text : ''; else if (this.mode !== 'workout') this.keep(m.text); this.spoken = m.lang ?? this.lang; this.answer(() => this.on.heard(m.text, m.cmd)); }
       if (m.t === 'reply' && 'offer' in m) { // a conversation, kept only while the microphone is on
         if (this.pending) this.said = [...this.said, { role: 'user', content: this.pending }, { role: 'assistant', content: m.text }].slice(-12);
         this.pending = ''; this.offered ||= m.offer;
       }
-      if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
-      if (m.t === 'reply_failed') this.on.failed?.(m.offer);
+      if (m.t === 'reply') this.sayAudio(m.text, m.audio, m.lang).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
+      if (m.t === 'reply_failed') this.answer(() => this.on.failed?.(m.offer));
       if (m.t === 'crisis') this.on.crisis?.(m.hurt);
       if (m.t === 'hearing' && !(this.mode === 'workout' && performance.now() < this.until)) this.on.hearing?.(); // not when it may be his own voice
       if (m.t === 'talked_out') this.on.talkedOut?.();

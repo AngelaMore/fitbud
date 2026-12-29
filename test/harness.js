@@ -26,7 +26,7 @@ export async function launch(port, { voice = true } = {}) {
     let b = ''; for await (const c of q) b += c; const j = JSON.parse(b);
     r.setHeader('content-type', 'application/json');
     if (q.url === '/text-to-speech') { t.spoken.push(j.text); t.last = j; return r.end(JSON.stringify({ audios: [clip.toString('base64')] })); }
-    if (q.url === '/translate') { t.translated.push(j); return r.end(JSON.stringify({ translated_text: `[${j.target_language_code}] ${j.input}` })); }
+    if (q.url === '/translate') { if (j.target_language_code === 'en-IN') { (t.englished ??= []).push(j); return r.end(JSON.stringify({ translated_text: t.english ?? j.input })); } t.translated.push(j); return r.end(JSON.stringify({ translated_text: `[${j.target_language_code}] ${j.input}` })); }
     t.prompts.push(j.messages[0].content); t.asked.push(j.messages.at(-1).content); t.histories.push(j.messages.slice(1)); r.end(JSON.stringify({ choices: [{ message: { content: t.answer } }] }));
   });
   new WebSocketServer({ server: fake }).on('connection', (ws, q) => {
@@ -41,7 +41,8 @@ export async function launch(port, { voice = true } = {}) {
   const make = t.browser.newContext.bind(t.browser);
   t.browser.newContext = async ({ first, ...o } = {}) => { const c = await make(o); if (process.env.LOOK === '3d') await c.addInitScript(() => { localStorage['josh.3d'] = 'true'; }); if (!first) await c.addInitScript(() => { localStorage['josh.met'] ??= 'true'; localStorage['josh.cam'] ??= '"off"'; }); return c; };
   t.browser.newPage = async o => (await t.browser.newContext(o)).newPage();
-  t.say = text => t.ear.send(JSON.stringify({ event: 'transcript.final', text }));
+  // language is what Sarvam says it heard.
+  t.say = (text, language) => t.ear.send(JSON.stringify({ event: 'transcript.final', text, ...(language ? { language, language_confidence: 0.95 } : {}) }));
   t.until = (page, id, re) => page.waitForFunction(([i, r]) => new RegExp(r, 'i').test(document.getElementById(i).textContent), [id, re], { timeout: 8000 });
   t.close = async () => { await t.browser.close(); app.kill(); fake.close(); fake.closeAllConnections(); setTimeout(() => process.exit(), 300); };
   return t;

@@ -5,11 +5,11 @@ import { mountCalendar, workingLine } from './calendar.js';
 import { joinLogs, shift } from './log.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName, moveName } from './easier.js';
-import { coach, firstLang, onLang, screen, setCoach, setScreen, t } from './i18n.js';
+import { coach, firstLang, onLang, ready, screen, setCoach, setScreen, t } from './i18n.js';
 import { COACHES } from './coaches.js';
 import { parseCommand } from './commands.js';
 import { mountAvatar } from './avatar.js';
-import { LANGS, SCREEN, translated } from './langs.js';
+import { LANGS, code, translated } from './langs.js';
 import { hasFigure, mountFigure } from './figure.js';
 import { drawJosh, portrait, setBars, setBig, setCaption, setEars } from './josh.js';
 import { cards, pill, toast, untoast } from './ui.js';
@@ -81,16 +81,9 @@ function home() {
   $('inOut').textContent = t(account?.email ? 'Log out' : 'Log in');
 }
 
-// One choice for the screens and for Josh. In eight languages only his voice changes, and the list says so.
-onLang(() => {
-  for (const box of [$('hiLang'), $('lang'), $('meetLang')]) {
-    box.replaceChildren(...[['App and Josh', SCREEN], ["Only Josh's voice", Object.keys(LANGS).filter(id => !SCREEN.includes(id))]].map(([label, ids]) => {
-      const group = document.createElement('optgroup'); group.label = t(label);
-      group.append(...ids.map(id => { const o = new Option(LANGS[id][1], id); o.lang = id === 'od' ? 'or' : id; return o; })); return group;
-    })); box.value = lang;
-  }
-});
-function speakIn(id) { lang = id; store.set('lang', id); setScreen(id); titled(); }
+// One choice for the screens and for Josh.
+for (const box of [$('hiLang'), $('lang'), $('meetLang')]) box.append(...Object.entries(LANGS).map(([id, [, name]]) => { const o = new Option(name, id); o.lang = code(id); return o; })), box.value = lang;
+async function speakIn(id) { lang = id; store.set('lang', id); await ready(id); setScreen(lang); titled(); }
 let editing = (new Date().getDay() + 6) % 7;
 let setPlan, setDay;
 onLang(() => {
@@ -543,7 +536,7 @@ $('yes').onclick = () => answerWith('accept'); $('short').onclick = () => answer
 $('startShort').onclick = () => { call++; begin('short'); }; $('notToday').onclick = home;
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');
 $('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = home;
-$('lang').onchange = () => { speakIn($('lang').value); home(); };
+$('lang').onchange = async () => { await speakIn($('lang').value); if (visible('home')) home(); };
 $('callTime').onchange = e => { if (e.target.value) { store.set('time', e.target.value); toast(t('Josh will call at {time} if FitBud is open.', { time: e.target.value })); } };
 
 // Josh rings at the chosen time while the app is open, once a day, unless today is already done.
@@ -552,16 +545,16 @@ setInterval(() => {
   if (hm === store.get('time', '19:00') && store.get('rang') !== dayKey() && !days.includes(dayKey()) && dayFor(week) !== 'rest' && visible('home')) { store.set('rang', dayKey()); ring(); }
 }, 5000);
 // Everything kept in this browser, read again after someone logs in or out.
-function reread() { lang = firstLang(store.get('lang')); setScreen(lang); setCoach(store.get('coach')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
-account = mountAccount(store, () => { reread(); if (visible('home')) start.due() ? start.about(true) : home(); });
+async function reread() { lang = firstLang(store.get('lang')); setCoach(store.get('coach')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); await ready(lang); setScreen(lang); }
+account = mountAccount(store, async () => { await reread(); if (visible('home')) start.due() ? start.about(true) : home(); });
 const calendar = mountCalendar({ store, days: () => days, week: () => week, setWeek: w => { week = w; store.set('week', week); setPlan(week[editing]); }, finished, home: () => { if (visible('home')) home(); }, toast, start: () => go('full'),
   editWeek: i => { $('myWeek').open = true; editing = i; setDay(i); setPlan(week[i]); $('myWeek').scrollIntoView({ block: 'center' }); $('myWeek').querySelector('summary').focus({ preventScroll: true }); } });
 $('sore').onclick = () => calendar.sore(() => begin('full', 'stretch'));
-const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) speakIn(v); return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
+const start = mountStart({ store, account, show, home, toast, reread, lang: v => v ? speakIn(v) : lang, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
 $('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = () => start.about();
 // Moving 3D pictures use more battery, and some people would rather not have them.
 onLang(() => { $('flat').textContent = t(store.get('flat') ? 'Turn on 3D' : 'Turn off 3D'); }); $('flat').onclick = () => { store.set('flat', !store.get('flat')); try { sessionStorage.removeItem('josh.slow'); } catch { /* private window */ } location.reload(); };
-$('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); reread(); home(); toast(t(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.')); };
-setCoach(store.get('coach')); setScreen(lang);
+$('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); await reread(); home(); toast(t(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.')); };
+setCoach(store.get('coach')); await ready(lang); setScreen(lang);
 const known = store.get('met') || days.length; $('splash').hidden = !known; // the first time, the opening page says the same and stays
 known ? home() : store.get('hello') ? start.about() : start.hi();
