@@ -165,7 +165,7 @@ export default {
   'Josh rings you now': 'ஜோஷ் இப்போது அழைப்பார்',
   'Walk': 'நடை',
   'with Josh, 15 min': 'ஜோஷுடன், 15 நிமிடம்',
-  'Bad day?': 'நாள் சரியில்லையா?',
+  'Bad day?': 'மனச்சோர்வா?',
   'Tell Josh': 'ஜோஷிடம் சொல்லுங்கள்',
   'See your own form': 'உங்கள் நிலையைப் பாருங்கள்',
   'Month before': 'முந்தைய மாதம்',

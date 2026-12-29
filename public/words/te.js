@@ -298,7 +298,7 @@ export default {
   'Voice is not set up on the server.': 'సర్వర్‌లో వాయిస్ సెట్ చేయలేదు.',
   'Too many people are talking to Josh right now.': 'ఇప్పుడు చాలామంది జోష్‌తో మాట్లాడుతున్నారు.',
   "Josh has used up today's talking time. Use the buttons, and talk to him again tomorrow.": 'జోష్ ఈరోజు మాట్లాడే సమయం అయిపోయింది. బటన్లు వాడండి, రేపు మళ్లీ మాట్లాడండి.',
-  'You did it': 'సాధించారు!',
+  'You did it': 'భలే!',
   'day. The streak starts here.': 'రోజు. స్ట్రీక్ ఇక్కడ మొదలవుతుంది.',
   'See you tomorrow, Josh': 'రేపు కలుద్దాం, జోష్',
   'Your 10 exercises': 'నా 10 వ్యాయామాలు',
