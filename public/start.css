@@ -99,3 +99,5 @@ fieldset.ask{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:4px}#gen
 #todayText{overflow-wrap:anywhere}#todayPic{display:none}.range{min-height:0}}
 @media(max-width:700px) and (max-height:400px) and (orientation:landscape){.scale span{display:none}}
 #hiLang{display:block;width:min(100%,260px);margin:0 auto 14px;text-align-last:center}
+/* The choices matter more than the tagline where there is room for only one of them. */
+@media(max-height:600px){#hi .open .big{display:none}}
