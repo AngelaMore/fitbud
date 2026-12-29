@@ -190,7 +190,7 @@ wss.on('connection', (ws, req) => {
     spoken = heardIn({ language, confidence, text }, spoken);
     const plain = await plainly(text, language);
     if (talking()) return talk.heard(text, plain, spoken);
-    if (!physio && (isCrisis(text) || isCrisis(plain))) return talk.crisis();
+    if (isCrisis(text) || isCrisis(plain)) return talk.crisis(planned && [text, plain].some(s => parseCommand(s)?.action === 'hurt')); // "I hurt myself" in a physio's plan may be an injury too
     const parse = mode === 'call' ? parseCall : parseCommand; let cmd = parse(text) ?? parse(plain);
     if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
     if (cmd?.action === 'ask' && chatty() && plain !== text) cmd = { ...cmd, text }; // he answers their own words
@@ -207,9 +207,9 @@ wss.on('connection', (ws, req) => {
     asking = false;
   }
 
-  ws.on('message', (data, binary) => {
+  const message = (data, binary) => {
     if (binary) { if (ear && heardBytes < 32000 * 20) { heardBytes += data.length; ear.audio(data); } return; } // a phone sends one second a second
-    let m; try { m = JSON.parse(data); } catch { return; }
+    const m = JSON.parse(data); if (!m || typeof m !== 'object') return;
     // A physio session is looked up here, so Josh's facts come from the saved plan and not from the phone.
     if (typeof m.key === 'string' && typeof m.session === 'string') { planned = true; (async () => { await plans.session(m.key, m.session); physio = { key: m.key, session: m.session }; })().catch(() => {}); }
     if (m.t === 'mode') { mode = modeOf(m.mode); setTalk(); }
@@ -222,7 +222,9 @@ wss.on('connection', (ws, req) => {
       ear = sarvam.listen(lang, { onFinal: heardNext, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
       listenFor();
     }
-  });
+  };
+  // An error in here would stop the server for everyone, so a message that makes no sense is left out.
+  ws.on('message', (data, binary) => { try { message(data, binary); } catch (e) { console.error('A message was left out:', e.name); } });
   ws.on('close', () => { clearTimeout(limit); clearInterval(meter); clearInterval(saver); budget.later(who); talk.stop(); ear?.end(); });
   ws.on('error', () => {});
 });
