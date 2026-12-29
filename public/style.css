@@ -262,3 +262,5 @@ main:not(.wide) .stage.words{padding:24px calc(var(--side) + 40px) 24px max(var(
 :lang(ml) .joined :is(input,select,button){font-size:14px;padding-inline:6px}:lang(ml) .joined select{max-width:52%}:lang(ml) #about :is(p,h1,h2,b,span,label,button){overflow-wrap:anywhere}:lang(ml) :is(.fill,.asks,.fill>*,.asks>*,.ask,.joined){min-width:0}
 @media(max-width:400px){:is(:lang(ta),:lang(ml),:lang(te),:lang(kn)) .scale em{font-size:10px;letter-spacing:-.02em}:lang(ta) .scale em{white-space:normal}:is(:lang(ta),:lang(te),:lang(kn)) .month th{font-size:11px;letter-spacing:-.02em}}
 :is(:lang(ta),:lang(ml),:lang(te),:lang(kn)) .time{flex-wrap:wrap}
+/* Long words in the Indian languages break rather than run off a small screen */
+:not(:lang(en)) .daycard p{overflow-wrap:anywhere}.time{flex-wrap:wrap}
