@@ -113,7 +113,7 @@ export function mountFigure(svg, { still: fixed = false } = {}) {
     if (!frozen) {
       const raw = fixed ? 1 : (1 - Math.cos((now % slow) / slow * 2 * Math.PI)) / 2;
       const k = still.matches ? Math.round(raw) : raw;
-      now3d = { move, A, B, k }; if (svg.classList.contains('deep')) return fixed || requestAnimationFrame(draw); // scene3d.js shows this one
+      now3d = { move, A, B, k, beat: fixed || still.matches ? undefined : (now % slow) / slow }; if (svg.classList.contains('deep')) return fixed || requestAnimationFrame(draw); // scene3d.js shows this one
       const at = j => [A[j][0] + (B[j][0] - A[j][0]) * k, A[j][1] + (B[j][1] - A[j][1]) * k];
       for (const [e, a, b, c] of limbs) e.setAttribute('points', [a, b, c].filter(Boolean).map(j => at(j).join()).join(' '));
       const [x, y] = at('h'), [sx, sy] = at('s'); head.setAttribute('transform', `translate(${x} ${y}) rotate(${Math.atan2(y - sy, x - sx) * 180 / Math.PI + 90})`);
