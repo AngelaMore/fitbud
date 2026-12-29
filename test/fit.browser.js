@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { launch } from './harness.js';
 import { WORDS } from '../public/words.js';
+import { FONTS } from '../public/langs.js';
 import { LIBRARY } from '../public/library.js';
 
-// SPEAK=hi or SPEAK=mr checks the app in Hindi or Marathi. The physio's pages are left out there.
-const SPEAK = process.env.SPEAK || 'en', say = en => SPEAK === 'en' ? en : WORDS[en][SPEAK === 'hi' ? 0 : 1], moves = ['march', 'armcircles'].map(m => LIBRARY[m].name[SPEAK]).join('|');
+// SPEAK=hi, or any other language, checks the app in that language. The physio's pages are left out there.
+const SPEAK = process.env.SPEAK || 'en', book = FONTS[SPEAK] && (await import(`../public/words/${SPEAK}.js`)).default, say = en => SPEAK === 'en' ? en : book ? book[en] : WORDS[en][SPEAK === 'hi' ? 0 : 1], moves = ['march', 'armcircles'].map(m => LIBRARY[m].name[SPEAK] ?? say(LIBRARY[m].name.en)).join('|');
 
 const SIZES = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 700], [1024, 768], [1024, 1366], [1280, 720], [1366, 650], [1440, 900], [1920, 1080], [2560, 1440]].filter((_, i) => !process.env.PART || i % 3 === Number(process.env.PART)); // PART=0, 1 or 2 runs a third of them, so three can run side by side
 const port = 4900 + 20 * (Number(process.env.PART) || 0), url = `http://localhost:${port}`, t = await launch(port, { voice: false }), problems = [], errors = []; let step = '', checks = 0;
