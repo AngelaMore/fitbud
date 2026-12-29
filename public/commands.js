@@ -58,8 +58,8 @@ export function parseCommand(raw) {
 
 // Bad days and walks. Words that point to self-harm are checked before anything else, and match from the start of a word.
 const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life', 'take my life', 'take my own life', 'suicid', 'want to die', 'wanna die', 'wish i was dead', 'wish i were dead', 'better off dead', 'hurt myself', 'hurting myself', 'harm myself', 'harming myself', 'self harm', 'cutting myself', "don't want to live", "don't want to be alive", 'no reason to live', 'end it all',
-  'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत',
-  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du',
+  'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत', 'मरना है', 'मर जाना है', 'मर जाऊं',
+  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du', 'marna hai', 'mar jana hai', 'mar jau', 'marayche', 'maraycha',
   'आत्महत्त्या', 'मरायचं', 'मरायचंय', 'मरावंसं', 'मरून जावंसं', 'मरण्याची इच्छा', 'जगायचं नाही', 'जगायचंच नाही', 'जगावंसं वाटत नाही', 'जगण्याची इच्छा नाही', 'जगण्यात अर्थ नाही', 'जीव द्याव', 'जीव द्यायचा', 'जीव देणार', 'स्वतःला संपव', 'स्वतःला मार', 'स्वतःला इजा', 'स्वत:ला संपव', 'स्वत:ला इजा', 'आयुष्य संपव'];
 const flat = s => strip(s).replace(/ँ/g, 'ं');
 export const isCrisis = raw => { const text = ' ' + flat(raw); return CRISIS.some(p => text.includes(' ' + flat(p))); };
