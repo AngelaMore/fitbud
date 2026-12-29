@@ -9,7 +9,7 @@ const drawn = async (p, name, sel, least = 0.02) => { step = name; await p.waitF
 try {
   const p = await open({ first: true });
   await p.goto(url); await drawn(p, 'opening', '.stage', 0.1); await drawn(p, 'the name', '.open'); assert.equal(await p.locator('#hi h1').textContent(), 'FitBud'); await p.click('#hiGo'); await drawn(p, 'login', '.stage'); await p.click('#loginBack'); await p.click('#hiGuest'); await drawn(p, 'about', '.stage', 0.1);
-  for (const [id, v] of [['age', 30], ['height', 165], ['weight', 60]]) await p.fill('#' + id, String(v)); await p.click('#aboutGo'); await drawn(p, 'BMI', '.stage'); await p.click('#aboutGo'); await drawn(p, 'goal', '.stage'); assert.equal(await p.locator('.goals .three-d').count(), 3, 'each goal has a picture');
+  for (const [id, v] of [['height', 165], ['weight', 60]]) await p.fill('#' + id, String(v)); await drawn(p, 'BMI', '.stage'); await p.click('#aboutGo'); await drawn(p, 'exercise of the day', '#todayPic'); await p.click('#goMoves'); await drawn(p, 'goal', '.stage'); assert.equal(await p.locator('.goals .three-d').count(), 3, 'each goal has a picture');
   await p.click('#goalGo'); await drawn(p, 'exercises', '.stage', 0.01); await p.waitForFunction(() => document.querySelectorAll('#ten .three-d').length === 10);
   await p.click('#movesHome'); await drawn(p, 'home', '.hero'); assert.equal(await p.locator('#home .pic .three-d').count(), 7, 'each card has a picture');
   // His drawing is still what a screen reader finds.

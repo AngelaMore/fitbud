@@ -11,12 +11,13 @@ Mid-plank your hands are busy and your phone is on the floor, so you talk: say "
 The first pages come in this order:
 
 1. **Opening:** get started, log in, or try without an account.
-2. **Log in:** an email and a password. The account carries your streak, week and goal to another phone.
-3. **About you:** name, age, height (cm or feet) and weight, and your BMI from them. The ranges are the ones for Indian adults: healthy from 18.5, overweight from 23, obese from 25. Under 18 there is a number but no verdict.
-4. **Your goal:** weight loss, weight gain or general fitness. Josh suggests one from the BMI.
-5. **Your 10 exercises:** two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every day but the rest day.
+2. **Step 1:** name, email and a password. The account carries your details, streak, week and goal to another phone.
+3. **Step 2:** gender, weight and height (cm or feet). Your BMI, the range it falls in and the healthy weight for your height show on the same page as you type. The ranges are the ones for Indian adults, 18 and over: healthy from 18.5, overweight from 23, obese from 25.
+4. **Home:** the exercise of the day first, then your week and everything else.
 
-Pages 3 and 4 can be skipped. Everything else is on the home screen. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
+"Pick a goal" on the home screen offers weight loss, weight gain or general fitness, and Josh suggests one from the BMI. Each goal has 10 exercises: two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every day but the rest day.
+
+Step 2 can be skipped. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
 
 In a workout the microphone is on until you tap the mic button. What you can say:
 
@@ -119,7 +120,7 @@ The week picker, progress ring, pop-up messages, fold-out, listening badges, loa
 
 ## Privacy
 
-The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser, and also on this server if you make an account: it keeps your email, name, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Your age, height, weight and BMI never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
+The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser, and also on this server if you make an account: it keeps your email, name, gender, height, weight, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Without an account, your gender, height and weight never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
 
 ## Tests
 

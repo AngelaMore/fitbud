@@ -11,21 +11,21 @@ export const GOALS = {
     ...ten(['march', 'squats', 'pushups', 'birddog', 'calfraises', 'deadbug', 'reverselunges', 'superman', 'plank', 'childspose']) }
 };
 
-export const LIMITS = { age: [13, 100], height: [100, 230], weight: [25, 250] }; // years, centimetres, kilograms
+export const LIMITS = { height: [100, 230], weight: [25, 250] }; // centimetres, kilograms
 export const within = (what, n) => Number.isFinite(n) && n >= LIMITS[what][0] && n <= LIMITS[what][1];
 export const toCm = (ft, inch) => (ft * 12 + inch) * 2.54;
 export const bmiOf = (cm, kg) => Math.round(kg / (cm / 100) ** 2 * 10) / 10;
 
 // Ranges for Asian Indian adults: healthy from 18.5, overweight from 23 and obese from 25 (Indian consensus guidelines, 2009).
-// They are for adults. Under 18 a BMI only means something next to a growth chart, so there Josh gives the number and no verdict.
+// They are for adults, and the page says so. An age is no longer asked, but some phones still hold one: under 18 a BMI only means something next to a growth chart, so there Josh gives the number and no verdict.
 export const BANDS = [18.5, 23, 25];
 export function readBody({ age, height, weight }) {
   const bmi = bmiOf(height, weight), kilos = [Math.ceil(18.5 * (height / 100) ** 2), Math.floor(22.9 * (height / 100) ** 2)];
   if (age < 18) return { bmi, band: 'young', goal: 'fit', title: 'Your BMI', text: "You're still growing, so the adult ranges don't fit you. A doctor can check it on a growth chart." };
   const doctor = bmi < 16 || bmi >= 35 ? ' Please talk to a doctor before you start.' : '';
-  if (bmi < 18.5) return { bmi, kilos, band: 'low', goal: 'gain', title: 'Below the healthy range', text: `Let's build some muscle together.${doctor}` };
-  if (bmi < 23) return { bmi, kilos, band: 'good', goal: 'fit', title: 'In the healthy range', text: "Nice. Let's keep you strong." };
-  return { bmi, kilos, band: bmi < 25 ? 'over' : 'high', goal: 'loss', title: bmi < 25 ? 'Just above the healthy range' : 'Above the healthy range', text: `We'll take it one day at a time.${doctor}` };
+  if (bmi < 18.5) return { bmi, kilos, band: 'low', goal: 'gain', title: "In the underweight range", text: `Let's build some muscle together.${doctor}` };
+  if (bmi < 23) return { bmi, kilos, band: 'good', goal: 'fit', title: "In the healthy range", text: "Nice. Let's keep you strong." };
+  return { bmi, kilos, band: bmi < 25 ? 'over' : 'high', goal: 'loss', title: bmi < 25 ? "In the overweight range" : "In the obese range", text: `We'll take it one day at a time.${doctor}` };
 }
 // Josh speaks up once when a choice doesn't suit the numbers. It stays their choice.
 export function goalWord(goal, body) {

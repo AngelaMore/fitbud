@@ -47,9 +47,9 @@ async function tabs(name, least) {
   if (got.size < least) problems.push(`${name}: Tab reached only ${[...got].join(', ')}`);
 }
 try {
-  await p.goto(url); await look('opening'); await tabs('opening', 3); await p.click('#hiGo'); await look('login'); await p.click('#loginGo'); await look('login, wrong'); await tabs('login', 7);
-  await p.click('#loginBack'); await p.click('#hiGuest'); await look('about'); await tabs('about', 7); await p.fill('#meetName', 'Asha'); await p.fill('#age', '30'); await p.fill('#height', '165'); await p.fill('#weight', '60'); await p.click('#aboutGo'); await look('BMI');
-  await p.click('#aboutGo'); await look('goal'); await tabs('goal', 3); await p.click('#goalGo'); await look('exercises'); await tabs('exercises', 3);
+  await p.goto(url); await look('opening'); await tabs('opening', 3); await p.click('#hiGo'); await look('login'); await p.click('#loginGo'); await look('login, wrong'); await tabs('login', 8);
+  await p.click('#loginBack'); await p.click('#hiGuest'); await look('about'); await tabs('about', 5); await p.fill('#height', '165'); await p.fill('#weight', '60'); await p.click('#gender label'); await p.waitForTimeout(600); await look('BMI');
+  await p.click('#aboutGo'); await look('new home'); await p.click('#goMoves'); await look('goal'); await tabs('goal', 3); await p.click('#goalGo'); await look('exercises'); await tabs('exercises', 3);
   await p.click('#movesGo'); await look('camera check'); await p.click('#camSkip'); await t.until(p, 'move', 'March'); await look('workout'); await tabs('workout', 8);
   await p.evaluate(() => { document.getElementById('work').dataset.look = 'rest'; }); await look('rest'); await p.click('#pause'); await look('paused'); await p.click('#quit');
   await p.evaluate(() => { const d = new Date(); localStorage['josh.days'] = JSON.stringify([1, 2, 3].map(() => { d.setDate(d.getDate() - 1); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })); }); await p.reload(); await p.waitForTimeout(900);

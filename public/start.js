@@ -1,13 +1,15 @@
-// The first pages, in order: log in, about you and your BMI, your goal, and the ten exercises for it. Before them comes the opening page.
+// The first pages: the opening page, step 1 (name, email and password) and step 2 (gender, weight and height, with the BMI). Then comes home.
+// The goal and its ten exercises open from home.
 import { BANDS, GOALS, LIMITS, goalWord, readBody, toCm, within } from './goals.js';
 import { cleanName } from './chat-lines.js';
 import { LIBRARY } from './library.js';
 import { hasFigure, mountFigure } from './figure.js';
+import { pill } from './ui.js';
 import { setBig } from './josh.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
-const picture = move => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); mountFigure(svg, { still: true }).set(move); return svg; };
+export const picture = move => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); mountFigure(svg, { still: true }).set(move); return svg; };
 
 export function mountStart({ store, account, show, home, toast, reread, lang, go, pick }) {
   const bad = (box, input, text) => { box.textContent = text; input?.setAttribute('aria-invalid', 'true'); return false; };
@@ -15,28 +17,32 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
   const number = id => { const t = $(id).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
 
   // ---- Log in ----
-  const email = $('email'), password = $('password'), wrong = $('loginError'); let joining = true, busy = false;
+  const who = $('meetName'), email = $('email'), password = $('password'), wrong = $('loginError'); let joining = true, busy = false;
   function mode(join) {
-    joining = join; fine(wrong, email, password);
+    joining = join; fine(wrong, who, email, password); $('nameAsk').hidden = !join; for (const s of document.querySelectorAll('#login .steps')) s.hidden = !join || !!store.get('met');
     $('loginTitle').textContent = join ? 'Create your account' : 'Welcome back'; $('loginGo').textContent = join ? 'Create account' : 'Log in';
     $('loginSwap').textContent = join ? 'I have an account' : 'Create an account'; $('passwordLabel').textContent = join ? 'Password, 8 characters or more' : 'Password';
     password.autocomplete = join ? 'new-password' : 'current-password';
   }
   const emailOk = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) || bad(wrong, email, 'Check the email address. It should look like name@example.com.');
   const passwordOk = () => password.value.length >= 8 || bad(wrong, password, 'Passwords have 8 characters or more.');
-  email.onblur = () => { if (email.value) emailOk(); }; password.onblur = () => { if (password.value && !email.hasAttribute('aria-invalid')) passwordOk(); };
-  for (const i of [email, password]) i.oninput = () => { if (i.hasAttribute('aria-invalid')) fine(wrong, i); };
+  // Not on the way to the button: a message there could move it from under the finger.
+  const leaving = e => e.relatedTarget?.type === 'submit';
+  email.onblur = e => { if (!leaving(e) && email.value) emailOk(); }; password.onblur = e => { if (!leaving(e) && password.value && !email.hasAttribute('aria-invalid')) passwordOk(); };
+  const nameOk = () => !!cleanName(who.value) || bad(wrong, who, 'Enter your name, so Josh knows what to call you.');
+  for (const i of [who, email, password]) i.oninput = () => { if (i.hasAttribute('aria-invalid')) fine(wrong, i); };
   $('peek').onclick = () => { const on = password.type === 'password'; password.type = on ? 'text' : 'password'; $('peek').textContent = on ? 'Hide' : 'Show'; $('peek').setAttribute('aria-pressed', on); };
   $('loginSwap').onclick = () => mode(!joining);
   $('loginForm').onsubmit = async e => {
-    e.preventDefault(); if (busy) return; fine(wrong, email, password);
-    if (!emailOk()) return email.focus(); if (!passwordOk()) return password.focus();
+    e.preventDefault(); if (busy) return; fine(wrong, who, email, password);
+    if (joining && !nameOk()) return who.focus(); if (!emailOk()) return email.focus(); if (!passwordOk()) return password.focus();
     const join = joining, label = $('loginGo').textContent; busy = true; $('loginGo').textContent = join ? 'Creating your account' : 'Logging in'; $('loginGo').setAttribute('aria-busy', 'true');
     try {
+      if (join) store.set('name', cleanName(who.value));
       const data = await account[join ? 'join' : 'login'](email.value.trim(), password.value);
       password.value = ''; reread(); if ($('login').hidden) return;
       // Someone who has been here before goes straight to today.
-      if (store.get('met') || data?.goal || data?.days?.length) { store.set('met', true); home(); toast(join ? 'Your account is ready.' : 'Welcome back.'); } else { store.set('hello', true); about(); }
+      if (store.get('met') || data?.body || data?.goal || data?.days?.length) { store.set('met', true); home(); toast(join ? 'Your account is ready.' : 'Welcome back.'); } else { store.set('hello', true); about(); }
     } catch (err) { bad(wrong, err.status === 400 || err.status === 401 || err.status === 409 ? email : null, err.message); if (err.status === 409) { const said = err.message; mode(false); bad(wrong, null, said); password.focus(); } else $('loginGo').textContent = label; }
     finally { busy = false; $('loginGo').removeAttribute('aria-busy'); }
   };
@@ -45,12 +51,14 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
   function hi() { show('hi'); }
   $('hiGo').onclick = () => login(true); $('hiLogin').onclick = () => login(false); $('hiGuest').onclick = () => { store.set('hello', true); about(); };
   $('loginBack').onclick = () => store.get('met') ? home() : hi();
-  function login(join = false) { first(); mode(join); $('meetLang').value = lang(); show('login'); }
+  function login(join = false) { first(); who.value = store.get('name', ''); mode(join); $('meetLang').value = lang(); show('login'); }
 
   // ---- About you ----
-  const oops = $('aboutError'), fields = ['age', 'height', 'inches', 'weight'].map($);
-  let result = null;
-  const body = () => { const b = store.get('body'); return b && ['age', 'height', 'weight'].every(k => within(k, b[k])) ? b : null; };
+  // The BMI and the healthy range for this height follow along as the numbers are typed.
+  const oops = $('aboutError'), fields = ['height', 'inches', 'weight'].map($);
+  let gender = '', telling;
+  const setGender = pill($('gender'), 'gender', [['male', 'Male'], ['female', 'Female']], v => { gender = v; });
+  const body = () => { const b = store.get('body'); return b && ['height', 'weight'].every(k => within(k, b[k])) ? b : null; };
   function unit(ft) {
     const cm = ft ? number('height') : toCm(number('height'), number('inches') || 0);
     $('unit').value = ft ? 'ft' : 'cm'; $('inches').hidden = !ft; $('heightLabel').textContent = ft ? 'Height, feet and inches' : 'Height';
@@ -58,40 +66,42 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
     if (!Number.isFinite(cm)) { $('height').value = $('inches').value = ''; return; }
     if (ft) { const all = Math.round(cm / 2.54); $('height').value = Math.floor(all / 12); $('inches').value = all % 12; } else $('height').value = Math.round(cm);
   }
-  $('unit').onchange = () => { fine(oops, ...fields); const ft = $('unit').value === 'ft'; unit(ft); $('height').focus(); };
+  $('unit').onchange = () => { fine(oops, ...fields); unit($('unit').value === 'ft'); paint(); $('height').focus(); };
   const height = () => $('unit').value === 'cm' ? number('height') : $('inches').value.trim() && !(number('inches') >= 0 && number('inches') < 12) ? NaN : toCm(number('height'), number('inches') || 0);
-  const range = { age: `an age from ${LIMITS.age.join(' to ')}`, height: () => $('unit').value === 'cm' ? `a height from ${LIMITS.height.join(' to ')} cm` : 'a height like 5 feet 6 inches', weight: `a weight from ${LIMITS.weight.join(' to ')} kg` };
-  const check = (what, value) => within(what, value) || bad(oops, $(what), `Enter ${typeof range[what] === 'function' ? range[what]() : range[what]}.`);
-  const values = { age: () => number('age'), height, weight: () => number('weight') };
+  const range = { height: () => $('unit').value === 'cm' ? `a height from ${LIMITS.height.join(' to ')} cm` : 'a height like 5 feet 6 inches', weight: () => `a weight from ${LIMITS.weight.join(' to ')} kg` };
+  const values = { height, weight: () => number('weight') };
+  const check = what => within(what, values[what]()) || bad(oops, $(what), `Enter ${range[what]()}.`);
   for (const f of fields) {
-    f.oninput = () => { if (oops.textContent) fine(oops, ...fields); };
+    f.oninput = () => { if (oops.textContent) fine(oops, ...fields); paint(); };
     // Feet are only complete with the inches, so that field waits until both are left.
-    f.onblur = () => { const what = f.id === 'inches' ? 'height' : f.id; if (f.value && !oops.textContent && !(f.id === 'height' && $('unit').value === 'ft')) check(what, values[what]()); };
+    f.onblur = e => { if (!leaving(e) && f.value && !oops.textContent && !(f.id === 'height' && $('unit').value === 'ft')) check(f.id === 'inches' ? 'height' : f.id); };
   }
-  function paint() {
-    const said = !!result; $('aboutAsk').hidden = said; $('aboutSay').hidden = !said; $('bmi').hidden = !said; $('about').classList.toggle('result', said); $('aboutHint').hidden = said;
-    $('aboutTitle').textContent = said ? 'Your BMI' : 'About you'; $('aboutGo').textContent = said ? 'Pick my goal' : 'Work out my BMI'; $('aboutSkip').textContent = said ? 'Change my numbers' : 'Skip this';
-    $('aboutSmall').textContent = said ? `BMI compares weight with height. It can't tell muscle from fat, and it isn't a diagnosis.${result.kilos ? ' Ranges are for Indian adults.' : ''}` : 'Your age, height and weight stay on this device. Josh says your name through Sarvam AI.';
-    if (!said) return;
-    setBig($('bmi'), result.bmi.toFixed(1)); $('bandTitle').textContent = result.title;
-    $('bandText').textContent = result.text + (result.kilos && result.band !== 'good' ? ` For your height, the healthy range is ${result.kilos.join(' to ')} kg.` : '');
-    // Four equal parts, so that the narrow ranges can still be seen.
-    const ends = [15, ...BANDS, 35], n = Math.max(15, Math.min(34.9, result.bmi)), i = ends.findIndex((e, j) => n < ends[j + 1]);
-    $('scale').hidden = !result.kilos; $('scale').style.setProperty('--at', (i + (n - ends[i]) / (ends[i + 1] - ends[i])) / 4);
+  function paint(now = false) {
+    const h = height(), w = number('weight'), ok = within('height', h) && within('weight', w), r = ok && readBody({ ...body(), height: Math.round(h), weight: w });
+    $('bmi').hidden = !ok; $('about').classList.toggle('result', ok); $('aboutHint').hidden = ok; $('aboutTitle').textContent = ok ? 'Your BMI' : 'About you'; $('range').classList.toggle('empty', !ok);
+    if (ok) {
+      setBig($('bmi'), r.bmi.toFixed(1));
+      // Four equal parts, so that the narrow ranges can still be seen.
+      const ends = [15, ...BANDS, 35], n = Math.max(15, Math.min(34.9, r.bmi)), i = ends.findIndex((e, j) => n < ends[j + 1]);
+      $('scale').hidden = !r.kilos; $('scale').style.setProperty('--at', (i + (n - ends[i]) / (ends[i + 1] - ends[i])) / 4);
+    }
+    // The words wait for a pause in the typing, so that a screen reader doesn't read out every step.
+    const say = () => { $('bandTitle').textContent = ok ? r.title : 'Your healthy range'; $('bandText').textContent = ok ? (r.kilos ? `Healthy for your height: ${r.kilos.join(' to ')} kg. ` : '') + r.text : 'Fill in your weight and height to see it here.'; };
+    clearTimeout(telling); if (now || !ok) say(); else telling = setTimeout(say, 500);
   }
   $('aboutForm').onsubmit = e => {
-    e.preventDefault(); if (result) return goal();
-    fine(oops, ...fields); for (const what of ['age', 'height', 'weight']) if (!check(what, values[what]())) return $(what).focus();
-    const b = { age: Math.floor(number('age')), height: Math.round(height()), weight: number('weight') };
-    saveName(); store.set('body', b); result = readBody(b); paint(); scrollTo(0, 0); $('aboutGo').focus({ preventScroll: true });
+    e.preventDefault(); fine(oops, ...fields); for (const what of ['weight', 'height']) if (!check(what)) return $(what).focus();
+    // shared: saved on this page, which says that the account keeps it. Numbers from before that stay on the phone.
+    store.set('body', { ...(body()?.age ? { age: body().age } : {}), ...(gender ? { gender } : {}), height: Math.round(height()), weight: number('weight'), shared: true });
+    const first = !store.get('met'); store.set('met', true); home(); if (!first) toast('Your details are saved.');
   };
-  const saveName = () => store.set('name', cleanName($('meetName').value));
-  $('aboutSkip').onclick = () => { if (result) { result = null; paint(); return $('weight').focus(); } saveName(); store.get('met') ? home() : goal(); };
+  $('aboutSkip').onclick = () => { store.set('met', true); home(); };
   function about() {
-    first();
-    const b = body(), ft = $('unit').value === 'ft'; $('meetName').value = store.get('name', ''); result = null; fine(oops, ...fields);
-    if (b) { $('age').value = b.age; $('weight').value = b.weight; $('unit').value = 'cm'; $('height').value = b.height; unit(ft); result = readBody(b); }
-    paint(); show('about');
+    const met = !first(), b = body(), ft = $('unit').value === 'ft'; fine(oops, ...fields); gender = b?.gender ?? ''; setGender(gender);
+    if (b) { $('weight').value = b.weight; $('unit').value = 'cm'; $('height').value = b.height; unit(ft); }
+    $('aboutGo').textContent = met ? 'Save my details' : 'Save and go to home'; $('aboutSkip').textContent = met ? 'Go back' : 'Skip this';
+    $('aboutSmall').textContent = `Ranges are for Indian adults, 18 and over. BMI can't tell muscle from fat, and it isn't a diagnosis. ${account.email ? 'Your details are saved to your account.' : 'Without an account, your details stay on this device.'}`;
+    paint(true); show('about');
   }
 
   // ---- The goal ----
@@ -101,7 +111,7 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
     $('goals').append(make('label', '', input, make('span', '', make('b', '', g.name), g.short), picture(g.icon))); return input;
   });
   function choose(id) { chosen = id; for (const i of inputs) i.checked = i.value === id; const b = body(); $('goalWord').textContent = goalWord(id, b && readBody(b)); }
-  function goal() { first(); const b = body(), had = store.get('goal'); choose(Object.hasOwn(GOALS, had ?? '') ? had : b ? readBody(b).goal : 'fit'); show('goal'); }
+  function goal() { const b = body(), had = store.get('goal'); choose(Object.hasOwn(GOALS, had ?? '') ? had : b ? readBody(b).goal : 'fit'); show('goal'); }
   $('goalForm').onsubmit = e => { e.preventDefault(); pick(chosen); store.set('met', true); moves(); };
   $('goalSkip').onclick = () => { store.set('met', true); home(); };
 

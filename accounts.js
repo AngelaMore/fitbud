@@ -1,12 +1,12 @@
-// Accounts: an email and a password, and a copy of the streak, week and plan, so they follow someone to another phone.
-// Height, weight and age are never sent here. Kept in the Upstash database when there is one, otherwise in a file.
+// Accounts: an email and a password, and a copy of the streak, week, plan, gender, height and weight, so they follow someone to another phone.
+// Kept in the Upstash database when there is one, otherwise in a file.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { oops } from './plans.js';
 import { DAYS } from './public/routines.js';
-import { GOALS } from './public/goals.js';
+import { GOALS, within } from './public/goals.js';
 import { LANGS } from './public/langs.js';
 import { cleanName } from './public/chat-lines.js';
 
@@ -57,6 +57,7 @@ export function cleanData(d) {
   if (typeof d?.goal === 'string' && Object.hasOwn(GOALS, d.goal)) out.goal = d.goal;
   if (typeof d?.lang === 'string' && Object.hasOwn(LANGS, d.lang)) out.lang = d.lang;
   if (typeof d?.time === 'string' && /^\d\d:\d\d$/.test(d.time)) out.time = d.time;
+  const b = d?.body; if (b && within('height', b.height) && within('weight', b.weight)) out.body = { ...(b.gender === 'male' || b.gender === 'female' ? { gender: b.gender } : {}), height: b.height, weight: b.weight };
   return out;
 }
 
