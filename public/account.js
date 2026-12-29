@@ -1,6 +1,6 @@
 // The login, and the copy of the streak and plan that goes with it. The browser stays the first place everything is kept,
 // so FitBud works the same without an account or without a connection.
-const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body'], MINE = [...SHARED, 'account', 'rang', 'cam'];
+const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body'], MINE = [...SHARED, 'account', 'rang', 'cam', 'skipped'];
 
 export function mountAccount(store, changed) {
   let timer, quiet = false;

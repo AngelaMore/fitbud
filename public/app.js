@@ -437,9 +437,9 @@ setInterval(() => {
 }, 5000);
 // Everything kept in this browser, read again after someone logs in or out.
 function reread() { lang = cleanLang(store.get('lang')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
-account = mountAccount(store, () => { reread(); if (visible('home')) home(); });
+account = mountAccount(store, () => { reread(); if (visible('home')) start.due() ? start.about(true) : home(); });
 const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) { lang = v; store.set('lang', v); } return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
-$('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = start.about;
+$('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = () => start.about();
 // Moving 3D pictures use more battery, and some people would rather not have them.
 $('flat').textContent = store.get('flat') ? 'Turn on 3D' : 'Turn off 3D'; $('flat').onclick = () => { store.set('flat', !store.get('flat')); try { sessionStorage.removeItem('josh.slow'); } catch { /* private window */ } location.reload(); };
 $('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); reread(); home(); toast(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.'); };
