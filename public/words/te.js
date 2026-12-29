@@ -1,5 +1,7 @@
 // The screens in Telugu: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'పూర్తి నెల',
+  'Show one week': 'ఒక వారం చూపించు',
   'Josh calls. You move.': 'జోష్ కాల్ చేస్తారు. మీరు వ్యాయామం చేస్తారు.',
   'Your streak grows.': 'మీ స్ట్రీక్ పెరుగుతుంది.',
   'Get started': 'మొదలుపెట్టండి',

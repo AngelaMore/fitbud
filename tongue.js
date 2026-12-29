@@ -34,8 +34,8 @@ export function sound(mood, { pace = 1, temperature = 0.6, ...rest } = {}) {
   const [speed, life] = MOODS[mood] ?? MOODS.warm;
   return { ...rest, pace: within(pace * speed, 0.5, 2), temperature: within(temperature + life, 0.01, 1) };
 }
-// The model starts with its mood, like "[gentle] That sounds hard." Anything else in brackets is never read aloud.
+// The model starts with its mood, like "[gentle] That sounds hard.", and now and then adds more. Nothing short in brackets is shown or read aloud.
 export function untag(said) {
-  const m = said.match(/^\s*\[([^\]]*)\]\s*/), mood = m?.[1].toLowerCase().match(/[a-z]+/g)?.find(w => Object.hasOwn(MOODS, w));
-  return { text: (m ? said.slice(m[0].length) : said).trim(), mood: mood ?? 'warm' };
+  const TAG = /\[([^\]]{0,40})\]\s*/g, words = [...said.matchAll(TAG)].flatMap(m => m[1].toLowerCase().match(/[a-z]+/g) ?? []);
+  return { text: said.replace(TAG, '').trim(), mood: words.find(w => Object.hasOwn(MOODS, w)) ?? 'warm' };
 }

@@ -108,18 +108,18 @@ Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it
 
 ## Languages
 
-The whole app is in **English, Hindi and Marathi**: every screen, Josh's voice and his captions. Pick one on the opening page, or change it at the top of the home screen. Until someone picks, FitBud follows the phone's language, or uses English.
+The whole app is in **eleven languages**: English, Hindi, Marathi, Bengali, Gujarati, Kannada, Malayalam, Odia, Punjabi, Tamil and Telugu. That means every screen, Josh's voice and his captions. Pick one on the opening page, or change it at the top of the home screen. Until someone picks, FitBud follows the phone's language, or uses English.
 
 **People can switch language whenever they like.** Sarvam works out the language of each sentence, and the coach answers in it, in all eleven languages. The screens, cues and check-ins stay in the chosen language. Urdu, Maithili and Dogri get an answer in Hindi, and Konkani in Marathi. A single English word such as "next" doesn't switch it. For other languages spoken to an English or Hindi app, each sentence is also translated to English, so that spoken orders and the self-harm check still work. A physio's plan is only answered in Hindi or English. The backup voice listens only in the chosen language.
 
 **The answer fits the mood.** The model picks one of five moods from the person's words, and `tongue.js` makes the voice slower and softer or quicker and livelier to match. It goes by what they say, not by how their voice sounds.
 
-- Screen text is in `public/words.js`, with the English as the key. A missing translation shows in English, and `test/words.test.js` finds it.
+- Screen text is in `public/words.js` for Hindi and Marathi, and in `public/words/` for the other eight, one file each, fetched when someone picks that language. The English is the key. A missing translation shows in English, and `test/words.test.js` finds it.
 - Josh's lines are in `public/lines.js` and `public/chat-lines.js`, and the exercises in `public/library.js`.
 - In Marathi, Saaras turns speech into English before the app reads it, so spoken commands and the self-harm check work the same way. The backup voice listens in Marathi itself.
-- The Hindi and Marathi have not been checked by a native speaker yet. **Someone should read them, starting with the helpline page.**
+- None of the ten translations has been checked by a native speaker yet. **Someone should read each one, starting with the helpline page.**
 
-Josh can also speak Bengali, Gujarati, Kannada, Malayalam, Odia, Punjabi, Tamil and Telugu, with the screens in English. Those lines are translated by Sarvam Translate, one at a time as needed, and kept in `data/words` so each is paid for once. To correct one, edit its file there and delete the matching audio in `data/voice`.
+In Bengali, Gujarati, Kannada, Malayalam, Odia, Punjabi, Tamil and Telugu, what the coach says is translated by Sarvam Translate, one line at a time as needed, and kept in `data/words` so each is paid for once. To correct one, edit its file there and delete the matching audio in `data/voice`.
 
 The physio's page is in English, and physio plans are in Hindi or English, because nobody has checked translations of them.
 

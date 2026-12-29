@@ -1,9 +1,7 @@
 // People may change language in the middle of a conversation, in Chrome, with a stand-in for Sarvam: Josh answers in the language they just spoke, and the screens stay as they were.
 import assert from 'node:assert/strict';
 import { launch } from './harness.js';
-import { HELD } from '../public/langs.js';
-import WORDS_TA from '../public/words/ta.js';
-const LISTEN = 'Listening. Just talk to Josh.', TA = HELD.includes('ta') ? { [LISTEN]: LISTEN } : WORDS_TA;
+import TA from '../public/words/ta.js';
 const t = await launch(4930), at = 'http://localhost:4930'; let step = '';
 const voiceOf = text => t.heardAs.findLast(j => j.text === text);
 try {

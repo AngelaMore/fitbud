@@ -1,5 +1,7 @@
 // The screens in Bengali: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'পুরো মাস',
+  'Show one week': 'এক সপ্তাহ দেখান',
   'Sections': 'বিভাগ',
   'Today': 'আজ',
   'Coach': 'কোচ',

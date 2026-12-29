@@ -37,26 +37,29 @@ export function mountCalendar({ store, days, week, setWeek, finished, home, toas
     const fresh = { day: today(), from: nowKg(), kg, goal }; store.set('aim', fresh); return fresh;
   }
 
-  // ---- The month ----
-  let month = 0, view = 'plan'; // 0 is this month, -1 the one before
+  // ---- The calendar: this week, or a whole month after a tap ----
+  let month = 0, view = 'plan', full = false; // 0 is this month, -1 the one before
   let setView;
   onLang(() => {
     $('monthView').replaceChildren(); setView = pill($('monthView'), 'monthview', [['plan', t('Workouts')], ['kg', t('Weight')]], v => { view = v; drawMonth(); }); setView(view);
     $('monthDays').replaceChildren(...WEEKDAYS.map(w => { const th = make('th', '', t(w.slice(0, 3))); th.scope = 'col'; th.abbr = t(w); return th; }));
   });
   $('monthBack').onclick = () => { month--; drawMonth(); }; $('monthOn').onclick = () => { month++; drawMonth(); };
+  $('monthMore').onclick = () => { full = true; drawMonth(); $('monthLess').focus({ preventScroll: true }); };
+  $('monthLess').onclick = () => { full = false; month = 0; view = 'plan'; drawMonth(); $('monthMore').focus(); };
   function drawMonth() {
-    if (!weighing()) view = 'plan'; $('monthView').hidden = !weighing(); setView(view);
-    const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + month, 1, 12), many = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), rows = [], did = new Set(days()), todayKey = today(), a = aim(), s = scale(), kinds = week();
+    if (!weighing()) view = 'plan'; $('monthView').hidden = !full || !weighing(); setView(view);
+    for (const id of ['monthBack', 'monthOn', 'monthLess']) $(id).hidden = !full; $('monthMore').hidden = full;
+    const now = new Date(), first = full ? new Date(now.getFullYear(), now.getMonth() + month, 1, 12) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7, 12), many = full ? new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate() : 7, rows = [], did = new Set(days()), todayKey = today(), a = aim(), s = scale(), kinds = week();
     for (const e of log()) if (!e.gone) did.add(e.day);
-    $('monthName').textContent = dateText(first, { month: 'long', year: 'numeric' }); $('monthOn').disabled = month >= 12; $('monthBack').disabled = month <= -24;
+    $('monthName').textContent = full ? dateText(first, { month: 'long', year: 'numeric' }) : t('This week'); $('monthOn').disabled = month >= 12; $('monthBack').disabled = month <= -24;
     for (let d = 1 - (first.getDay() + 6) % 7; d <= many;) {
       const row = make('tr');
       for (let i = 0; i < 7; i++, d++) {
         const cell = row.insertCell(); if (d < 1 || d > many) continue;
-        const k = dayKey(new Date(first.getFullYear(), first.getMonth(), d, 12)), done = did.has(k), later = k >= todayKey, kind = DAYS[kinds[i]], kg = kgOn(s, k), target = later ? aimOn(a, k) : null;
+        const k = dayKey(new Date(first.getFullYear(), first.getMonth(), first.getDate() - 1 + d, 12)), done = did.has(k), later = k >= todayKey, kind = DAYS[kinds[i]], kg = kgOn(s, k), target = later ? aimOn(a, k) : null;
         const word = view === 'kg' ? kg ? String(kg) : target ? String(target) : '' : later && !done ? t(SHORT[kinds[i]]) : '';
-        const b = make('button', ['date', done && 'on', k === todayKey && 'today', view === 'kg' && kg && 'weighed', later && kinds[i] === 'rest' && 'off'].filter(Boolean).join(' '), make('b', '', String(d)), make('span', '', word));
+        const b = make('button', ['date', done && 'on', k === todayKey && 'today', view === 'kg' && kg && 'weighed', later && kinds[i] === 'rest' && 'off'].filter(Boolean).join(' '), make('b', '', String(dateOf(k).getDate())), make('span', '', word));
         const say = [long(k)]; if (done) say.push(t('workout done')); else if (later) say.push(t(kind.name)); if (kg) say.push(t('weighed {kg} kilos', { kg })); else if (target && view === 'kg') say.push(t('target {kg} kilos', { kg: target }));
         b.type = 'button'; b.dataset.day = k; b.setAttribute('aria-label', say.join(', ')); if (k === todayKey) cell.setAttribute('aria-current', 'date'); b.onclick = () => openDay(k); cell.append(b);
       }
