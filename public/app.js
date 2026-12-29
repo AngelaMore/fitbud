@@ -98,7 +98,7 @@ function home() {
 
 // One choice for the screens and for Josh. In eight languages only his voice changes, and the list says so.
 onLang(() => {
-  for (const box of [$('lang'), $('meetLang')]) {
+  for (const box of [$('hiLang'), $('lang'), $('meetLang')]) {
     box.replaceChildren(...[['App and Josh', SCREEN], ["Only Josh's voice", Object.keys(LANGS).filter(id => !SCREEN.includes(id))]].map(([label, ids]) => {
       const group = document.createElement('optgroup'); group.label = t(label);
       group.append(...ids.map(id => { const o = new Option(LANGS[id][1], id); o.lang = id === 'od' ? 'or' : id; return o; })); return group;

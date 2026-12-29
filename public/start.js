@@ -5,7 +5,6 @@ import { cleanName } from './chat-lines.js';
 import { LIBRARY } from './library.js';
 import { moveName } from './easier.js';
 import { onLang, screen, t } from './i18n.js';
-import { LANGS, SCREEN } from './langs.js';
 import { hasFigure, mountFigure } from './figure.js';
 import { pill } from './ui.js';
 import { setBig } from './josh.js';
@@ -51,8 +50,8 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
   };
   $('meetLang').onchange = () => { lang($('meetLang').value); mode(joining); }; // and lang() with nothing gives the current one
   const first = () => { const met = !!store.get('met'); for (const s of document.querySelectorAll('.steps')) s.hidden = met; return !met; };
-  let setHi; onLang(() => { $('hiLang').replaceChildren(); setHi = pill($('hiLang'), 'hiLang', SCREEN.map(id => [id, LANGS[id][1]]), v => lang(v)); setHi(screen()); $('hiLang').querySelectorAll('span').forEach((s, i) => { s.lang = SCREEN[i]; }); });
-  function hi() { setHi(screen()); show('hi'); }
+  $('hiLang').onchange = () => lang($('hiLang').value);
+  function hi() { $('hiLang').value = lang(); show('hi'); }
   $('hiGo').onclick = () => login(true); $('hiLogin').onclick = () => login(false); $('hiGuest').onclick = () => { store.set('hello', true); about(); };
   $('loginBack').onclick = () => store.get('met') ? home() : hi();
   function login(join = false) { first(); who.value = store.get('name', ''); mode(join); $('meetLang').value = lang(); show('login'); }
