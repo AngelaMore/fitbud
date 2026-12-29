@@ -13,7 +13,7 @@ test('a message that makes no sense is ignored, and the server goes on', async (
     await new Promise(r => app.stdout.once('data', r));
     const ws = new WebSocket('ws://localhost:4812/listen'), odd = '{"toString":1,"valueOf":1}'; await new Promise((r, no) => ws.once('open', r).once('error', no));
     for (const m of ['null', '7', '"x"', '[]', '{nope', `{"t":"move","move":"plank","name":${odd}}`, `{"t":"move","move":${odd}}`, `{"t":"walk","minutesLeft":${odd}}`, `{"t":"mode","mode":${odd}}`, `{"t":"chat","text":${odd}}`]) ws.send(m);
-    ws.ping(); await new Promise((r, no) => ws.once('pong', r).once('close', () => no(new Error('the server stopped'))); // everything before it has been read by now
+    ws.ping(); await new Promise((r, no) => ws.once('pong', r).once('close', () => no(new Error('the server stopped')))); // everything before it has been read by now
     assert.equal(ws.readyState, WebSocket.OPEN); assert.equal((await fetch('http://localhost:4812/api/status')).status, 200); assert.equal(app.exitCode, null); ws.close();
   } finally { app.kill(); await new Promise(r => app.exitCode !== null || app.signalCode ? r() : app.once('exit', r)); rmSync(dir, { recursive: true, force: true }); }
 });
