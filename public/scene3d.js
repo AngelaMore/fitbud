@@ -158,7 +158,7 @@ function start() {
   function draw(v, now) {
     const b = v.host.getBoundingClientRect(); if (b.width < 8 || b.height < 8 || b.bottom < -40 || b.top > innerHeight + 40) return false;
     if (v.big) v.said = wordsIn(v.host, b);
-    const box = { cx: b.left + b.width / 2, cy: b.top + b.height / 2 }, art = v.art && visible(v.art), t = clock;
+    const box = { cx: b.left + b.width / 2, cy: b.top + b.height / 2 }, her = root.dataset.coach === 'her', art = !her && v.art && visible(v.art), t = clock; if (her) v.art?.classList.remove('deep'); // the 3D body is Josh's, so Shanti keeps her drawing
     for (const o of views.values()) { o.props.visible = o === v; if (o !== v) for (const w of o.text.values()) w.g.visible = false; } halo.visible = man.visible = false; let moving = placeWords(v, box, now);
     if (art) { man.visible = true; moving = ((v.art.dataset.fig ? placeMove(v, art, box, t, now) : placeJosh(v, art, box, t))) || moving; v.art.classList.add('deep'); }
     const far = Math.max(b.width, b.height, 160) * 1.9, small = Math.min(b.width, b.height * 1.1, 620), quiet = CALM.includes(v.id), section = v.host.closest('section'), look = section?.dataset.look, narrow = b.height < 200 && !v.host.dataset.prop;
@@ -180,7 +180,7 @@ function start() {
   for (const e of ['pointerdown', 'keydown', 'scroll', 'resize']) addEventListener(e, wake, { passive: true });
   if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', e => { aim = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; wake(); }, { passive: true });
   let list = new Set(), looked = 0, page = null;
-  const same = v => { const b = v.host.getBoundingClientRect(), a = v.art?.getBoundingClientRect(), f = v.art?.fig?.(), said = [...v.host.querySelectorAll(WORDS)].map(e => e.textContent + getComputedStyle(e).color + e.getBoundingClientRect().top).join(); const now = [b.width, b.height, b.top > innerHeight || b.bottom < 0, a && [a.left - b.left, a.top - b.top, a.width, a.height], v.art?.dataset.drawn, f?.move, f?.k, v.art?.parentElement?.style.getPropertyValue('--loud'), said, v.host.closest('section')?.dataset.look].join('|'); const eq = now === v.seen; v.seen = now; return eq; };
+  const same = v => { const b = v.host.getBoundingClientRect(), a = v.art?.getBoundingClientRect(), f = v.art?.fig?.(), said = [...v.host.querySelectorAll(WORDS)].map(e => e.textContent + getComputedStyle(e).color + e.getBoundingClientRect().top).join(); const now = [root.dataset.coach, b.width, b.height, b.top > innerHeight || b.bottom < 0, a && [a.left - b.left, a.top - b.top, a.width, a.height], v.art?.dataset.drawn, f?.move, f?.k, v.art?.parentElement?.style.getPropertyValue('--loud'), said, v.host.closest('section')?.dataset.look].join('|'); const eq = now === v.seen; v.seen = now; return eq; };
   function stop(why) { gone = true; for (const [host, v] of views) { v.canvas.remove(); host.classList.remove('holds3d'); } for (const e of document.querySelectorAll('.deep,.in3d')) e.classList.remove('deep', 'in3d'); root.classList.remove('has3d'); root.dataset.flat = why; if (why === 'slow') try { sessionStorage['josh.slow'] = '1'; } catch { /* private window */ } renderer.dispose(); }
   pic.addEventListener('webglcontextlost', () => { if (!gone) stop('lost'); });
   function frame(now) {
