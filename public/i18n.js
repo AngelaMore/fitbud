@@ -1,7 +1,7 @@
 // The words on the screen, in the languages in words.js. The English text is the key, so a missing translation simply stays in English.
 // Josh's spoken lines are not here: they are in lines.js and chat-lines.js.
 import { WORDS } from './words.js';
-import { FONTS, HELD, LANGS, cleanLang, code } from './langs.js';
+import { FONTS, LANGS, cleanLang, code } from './langs.js';
 import { aboutCoach, cleanCoach } from './coaches.js';
 
 let at = 'en', who = 'josh';
@@ -9,7 +9,7 @@ export const screen = () => at;
 // Hindi and Marathi come with words.js. The other eight have a file each in words/, fetched the first time someone picks that language.
 const TWO = ['hi', 'mr'], books = {};
 export async function ready(lang) {
-  if (!FONTS[lang] || HELD.includes(lang) || books[lang]) return;
+  if (!FONTS[lang] || books[lang]) return;
   if (globalThis.document) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${FONTS[lang].replaceAll(' ', '+')}:wght@500;600;700;800&display=swap`; document.head.append(l); }
   try { books[lang] = (await import(`./words/${lang}.js`)).default; } catch { /* no connection: the screens stay in English */ }
 }

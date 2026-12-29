@@ -8,5 +8,3 @@ export const translated = l => l !== 'hi' && l !== 'en';
 export const code = l => l === 'od' ? 'or' : l;
 // The letters of the eight languages that have a file of their own in words/, from the same family as Baloo 2.
 export const FONTS = { bn: 'Baloo Da 2', gu: 'Baloo Bhai 2', kn: 'Baloo Tamma 2', ml: 'Baloo Chettan 2', od: 'Baloo Bhaina 2', pa: 'Baloo Paaji 2', ta: 'Baloo Thambi 2', te: 'Baloo Tammudu 2' };
-// Their words are complete, but a few spill out on small phones, so the screens stay in English. The coach speaks both. Take one out once test/fit.browser.js passes in it.
-export const HELD = ['ta', 'ml'];
