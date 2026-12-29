@@ -13,7 +13,7 @@ import { cards, pill, toast, untoast } from './ui.js';
 import { Voice } from './voice.js';
 import { worthAnswering } from './smalltalk.js';
 import { mountAccount } from './account.js';
-import { mountStart } from './start.js';
+import { mountStart, picture } from './start.js';
 import { GOALS } from './goals.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
@@ -71,8 +71,9 @@ function home() {
   setBig($('streak'), n);
   $('streakText').textContent = n === 1 ? 'day in a row' : n ? 'days in a row' : 'Start your streak today';
   $('ready').textContent = today ? `Nice work${comma()}!` : resting ? `Easy day${comma()}. Josh is around.` : `Ready to move with Josh${comma()}?`;
-  $('todayTitle').textContent = today ? 'Done for today' : 'Today: ' + DAYS[dayFor(week)].name.toLowerCase();
+  $('todayTitle').textContent = today ? 'Done for today' : DAYS[dayFor(week)].name;
   $('todayText').textContent = today ? 'Josh is proud. Go again if you like.' : resting ? 'Your streak is safe. Stretch if you feel like it.' : DAYS[id].sets ? `${DAYS[id].moves.length} exercises, ${DAYS[id].sets} sets of each. No equipment.` : DAYS[id].moves.map(m => MOVE_NAMES[m]).join(', ') + '. No equipment.';
+  $('todayPic').replaceChildren(picture(steps.find(s => s.move !== 'rest' && !['march', 'armcircles', 'sidebends'].includes(s.move)).move));
   $('goFull').textContent = `Start ${resting ? 'a stretch' : (GOALS[id] ?? DAYS[id]).name.toLowerCase()}, ${minutes(steps)} min`;
   $('planLink').hidden = !store.get('plan');
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
@@ -439,6 +440,8 @@ function reread() { lang = cleanLang(store.get('lang')); days = store.get('days'
 account = mountAccount(store, () => { reread(); if (visible('home')) home(); });
 const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) { lang = v; store.set('lang', v); } return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
 $('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = start.about;
+// Moving 3D pictures use more battery, and some people would rather not have them.
+$('flat').textContent = store.get('flat') ? 'Turn on 3D' : 'Turn off 3D'; $('flat').onclick = () => { store.set('flat', !store.get('flat')); try { sessionStorage.removeItem('josh.slow'); } catch { /* private window */ } location.reload(); };
 $('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); reread(); home(); toast(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.'); };
 const known = store.get('met') || days.length; $('splash').hidden = !known; // the first time, the opening page says the same and stays
 known ? home() : store.get('hello') ? start.about() : start.hi();

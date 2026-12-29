@@ -21,8 +21,8 @@ await new Promise(r => db.listen(0, r)); const dir = mkdtempSync(path.join(tmpdi
 const file = path.join(dir, 'accounts.json'), asha = { email: ' Asha@Example.com', password: 'long enough' };
 
 for (const [where, make] of [['a file', () => new FileKeep(file).load()], ['the online database', async () => new OnlineKeep(`http://localhost:${db.address().port}`, 'x')]]) test(`an account works when kept in ${where}`, async () => {
-  const a = new Accounts(await make()), who = 'phone', one = await a.join(who, { ...asha, data: { days: ['2026-12-24'], name: 'Asha', body: { weight: 60 } } });
-  assert.equal(one.email, 'asha@example.com'); assert.match(one.token, /^[0-9a-f]{64}$/); assert.equal(one.data.body, undefined);
+  const a = new Accounts(await make()), who = 'phone', one = await a.join(who, { ...asha, data: { days: ['2026-12-24'], name: 'Asha', body: { gender: 'female', height: 165, weight: 60, age: 30, note: 'x' } } });
+  assert.equal(one.email, 'asha@example.com'); assert.match(one.token, /^[0-9a-f]{64}$/); assert.deepEqual(one.data.body, { gender: 'female', height: 165, weight: 60 });
   await assert.rejects(a.join(who, asha), { status: 409 }); await assert.rejects(a.enter(who, { ...asha, password: 'wrong password' }), { status: 401 }); await assert.rejects(a.enter(who, { email: 'no@example.com', password: 'wrong password' }), { status: 401 });
   const two = await new Accounts(await make()).enter(who, asha); assert.deepEqual(two.data.days, ['2026-12-24']); assert.notEqual(two.token, one.token);
   const saved = await a.save(one.token, { days: ['2026-12-25'], goal: 'gain', name: 'Asha' }); assert.deepEqual(saved.data.days, ['2026-12-24', '2026-12-25']);
@@ -36,7 +36,7 @@ test('guessing passwords soon stops, for that email only', async () => {
   await assert.rejects(a.enter('another', asha), { status: 429 }); await a.join('home', { ...asha, email: 'b@example.com' });
 });
 test('only known things get into an account', () => {
-  const d = cleanData({ days: ['2026-12-24', '2026-12-24', '<b>', 5], week: ['legs'], goal: '__proto__', lang: 'constructor', time: 'now', name: 'A<b>', extra: 1 });
+  const d = cleanData({ days: ['2026-12-24', '2026-12-24', '<b>', 5], week: ['legs'], goal: '__proto__', lang: 'constructor', time: 'now', name: 'A<b>', extra: 1, body: { gender: 'x', height: '165', weight: 60 } });
   assert.deepEqual(d, { days: ['2026-12-24'], rested: [], name: 'Ab' }); assert.deepEqual(cleanData(null), { days: [], rested: [], name: '' });
 });
 for (const [id, g] of Object.entries(GOALS)) test(`${g.name}: ten different exercises in exactly 20 minutes`, () => {
@@ -54,5 +54,5 @@ test('BMI and what Josh says about it', () => {
   assert.deepEqual(at(30, 170, 65).kilos, [54, 66]); for (const kg of at(30, 170, 65).kilos) assert.equal(at(30, 170, kg).band, 'good');
   const teen = at(15, 160, 80); assert.equal(teen.band, 'young'); assert.equal(teen.kilos, undefined); assert.match(goalWord('loss', teen), /growing/);
   assert.match(goalWord('loss', at(30, 170, 50)), /doctor/); assert.match(at(30, 170, 44).text, /doctor/); assert.match(at(30, 170, 110).text, /doctor/);
-  assert.ok(within('age', 13) && !within('age', 12) && !within('weight', NaN));
+  assert.ok(within('height', 100) && !within('height', 99) && !within('weight', NaN)); assert.match(at(undefined, 170, 65).title, /healthy range/);
 });

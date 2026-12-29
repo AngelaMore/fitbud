@@ -1,10 +1,10 @@
 // The login, and the copy of the streak and plan that goes with it. The browser stays the first place everything is kept,
 // so FitBud works the same without an account or without a connection.
-const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time'], MINE = [...SHARED, 'body', 'account', 'rang', 'cam'];
+const SHARED = ['days', 'rested', 'name', 'week', 'goal', 'lang', 'time', 'body'], MINE = [...SHARED, 'account', 'rang', 'cam'];
 
 export function mountAccount(store, changed) {
   let timer, quiet = false;
-  const mine = () => Object.fromEntries(SHARED.map(k => [k, store.get(k)]).filter(([, v]) => v != null));
+  const mine = () => Object.fromEntries(SHARED.map(k => [k, store.get(k)]).filter(([k, v]) => v != null && (k !== 'body' || v.shared))); // see start.js
   async function ask(method, path, body) {
     let r; try { r = await fetch('/api/account' + path, { method, signal: AbortSignal.timeout(15000), ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}) }); }
     catch { throw Object.assign(new Error("I can't reach FitBud. Check your connection and try again."), { status: 0 }); }
@@ -14,7 +14,7 @@ export function mountAccount(store, changed) {
   // The days of both places count. For the rest, the account wins.
   function take(data) {
     quiet = true;
-    for (const k of SHARED) if (data[k] != null && data[k] !== '') store.set(k, k === 'days' || k === 'rested' ? [...new Set([...store.get(k, []), ...data[k]])].sort() : data[k]);
+    for (const k of SHARED) if (data[k] != null && data[k] !== '') store.set(k, k === 'body' ? { ...data[k], shared: true } : k === 'days' || k === 'rested' ? [...new Set([...store.get(k, []), ...data[k]])].sort() : data[k]);
     quiet = false;
   }
   async function push() { clearTimeout(timer); timer = null; if (api.email) await ask('PUT', '', mine()); }

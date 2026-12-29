@@ -12,7 +12,7 @@ const chip = (p, text) => p.click(`#quick button:has-text("${text}")`), face = (
 const state = p => p.getAttribute('#work', 'data-look'), count = async p => Number(await p.innerText('#count'));
 try {
   step = 'hello'; let p = await open({ first: true }); await p.goto(url); await p.click('#hiGuest'); await p.waitForSelector('#about:not([hidden])'); await wait(1300); await p.screenshot({ path: shots + '/josh-1-meet.png' });
-  await p.fill('#meetName', 'Asha<3 '); await p.click('#aboutSkip'); await p.click('#goalSkip'); await t.until(p, 'ready', '^Ready to move with Josh, Asha\\?$'); await p.screenshot({ path: shots + '/josh-2-today.png' });
+  await p.click('#aboutSkip'); await p.fill('#myName', 'Asha<3 '); await p.locator('#myName').blur(); await p.reload(); await t.until(p, 'ready', '^Ready to move with Josh, Asha\\?$'); await p.screenshot({ path: shots + '/josh-2-today.png' });
   step = 'camera check'; await p.click('#goFull'); await p.waitForSelector('#cam:not([hidden])'); await t.until(p, 'camCaption', 'Ready to move with Josh, Asha'); await p.click('#camGo'); await p.waitForSelector('#camView:not([hidden])'); await t.until(p, 'camGo', 'Start with Josh'); await wait(500); await p.screenshot({ path: shots + '/josh-3-camera.png' });
   await p.click('#camGo'); await p.waitForSelector('#work:not([hidden])'); await p.waitForSelector('#mirror:not([hidden])'); assert.equal(await p.getAttribute('#mic', 'aria-pressed'), 'true'); await t.until(p, 'move', 'March'); await t.until(p, 'ears', 'Mic is on');
 

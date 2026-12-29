@@ -2,7 +2,7 @@
 // Joints: h head, s shoulder, p hip, then elbow/hand (a,b) and knee/ankle (a,b).
 const lying = { h: [60, 180], s: [90, 188], p: [172, 188] };
 const bent = { ka: [208, 146], fa: [230, 196], kb: [202, 148], fb: [222, 197] };
-const POSES = {
+export const POSES = {
   march: [
     { h: [160, 42], s: [160, 76], p: [160, 124], ka: [190, 122], fa: [188, 160], kb: [159, 162], fb: [159, 200], ea: [142, 98], ha: [160, 112], eb: [180, 96], hb: [186, 72] },
     { h: [160, 42], s: [160, 76], p: [160, 124], ka: [159, 162], fa: [159, 200], kb: [190, 122], fb: [188, 160], ea: [180, 96], ha: [186, 72], eb: [142, 98], hb: [160, 112] }],
@@ -107,12 +107,13 @@ export function mountFigure(svg, { still: fixed = false } = {}) {
   // Moves on the floor need less height, so they are drawn larger.
   const fit = m => { const top = Math.min(62, ...POSES[m].flatMap(p => Object.entries(p).map(([j, [, y]]) => y - (j === 'h' ? 26 : 14)))); svg.setAttribute('viewBox', `10 ${top} 300 ${218 - top}`); };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let move = 'march', frozen = false;
+  let move = 'march', frozen = false, now3d; svg.dataset.fig = fixed ? 'still' : 'live'; svg.fig = () => now3d;
   const draw = now => {
     const [A, B] = POSES[move], slow = ['plank', 'childspose', 'rest', 'cobra', 'kneestochest', 'squathold', 'hipflexor'].includes(move.replace('easy_', '')) ? 5000 : ['jumpingjacks', 'highknees'].includes(move) ? 1100 : 2600;
     if (!frozen) {
       const raw = fixed ? 1 : (1 - Math.cos((now % slow) / slow * 2 * Math.PI)) / 2;
       const k = still.matches ? Math.round(raw) : raw;
+      now3d = { move, A, B, k }; if (svg.classList.contains('deep')) return fixed || requestAnimationFrame(draw); // scene3d.js shows this one
       const at = j => [A[j][0] + (B[j][0] - A[j][0]) * k, A[j][1] + (B[j][1] - A[j][1]) * k];
       for (const [e, a, b, c] of limbs) e.setAttribute('points', [a, b, c].filter(Boolean).map(j => at(j).join()).join(' '));
       const [x, y] = at('h'), [sx, sy] = at('s'); head.setAttribute('transform', `translate(${x} ${y}) rotate(${Math.atan2(y - sy, x - sx) * 180 / Math.PI + 90})`);
