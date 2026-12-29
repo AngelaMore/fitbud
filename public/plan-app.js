@@ -73,8 +73,9 @@ async function open() {
 
 function makeVoice() {
   return voice ??= new Voice(lang, {
-    caption: t => { $('planCaption').hidden = false; setCaption(['caption', 'planCaption', 'endCaption'].map($), t); },
+    caption: t => { $('planCaption').hidden = false; setCaption(['caption', 'planCaption', 'endCaption', 'helpCaption'].map($), t); },
     ears: (on, why) => ears(on ? (run ? 'Listening. Say "done", "pause", "what\'s next" or "it hurts".' : 'Listening. Say "start", or "not today".') : why || ''),
+    crisis: help,
     heard: (text, cmd) => {
       ears(`Heard: "${text}"`); if (!cmd) return;
       if (run) return act(cmd.action, cmd.skip);
@@ -113,6 +114,13 @@ async function begin() {
 async function hurtBefore() {
   if (run) return;
   try { run = await starting(); act('hurt'); } catch { linkText('Your physio has not been told. Please contact them yourself.'); finish('pain'); }
+}
+
+// Someone is in more trouble than a plan can help with. The session ends, and a person takes over.
+// The physio sees that it ended early, or the pain if they may be injured, but not what was said.
+function help(hurt) {
+  if (hurt) run?.pain(); else run?.quit();
+  const v = voice; voice = null; stop(); v?.hush(); v?.deafen(); show('help'); voice = v; voice?.say('help');
 }
 
 const sayOwn = (part, text, item) => voice.say(`/api/plan/say?session=${run.s.id}&item=${item}&part=${part}`, { text, headers: { 'x-key': key } });
@@ -178,7 +186,7 @@ function finish(status) {
   show('end'); v.say(status === 'pain' ? 'plan_hurt' : 'plan_done');
 }
 
-$('start').onclick = begin; $('talk').onclick = talk; $('back').onclick = home;
+$('start').onclick = begin; $('talk').onclick = talk; $('back').onclick = $('helpHome').onclick = home;
 $('rep').onclick = () => { if (run?.rep()) tick(); };
 $('done').onclick = () => act('done'); $('skip').onclick = () => act('next', true); $('hurt').onclick = () => act('hurt');
 $('pause').onclick = () => act(run?.s.status === 'paused' ? 'resume' : 'pause');

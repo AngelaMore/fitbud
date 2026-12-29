@@ -63,7 +63,7 @@ Each weekday has its own workout: chest, legs, abs, back, full body, stretch or 
 
 Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it only over https, and only while the screen is on.
 
-**Josh is not a counsellor.** If someone mentions self-harm he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
+**Josh is not a counsellor.** If someone mentions self-harm, in a physio's plan too, he stops, and the app shows [Tele MANAS](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) (14416) and 112. A word list in `commands.js` and the language model both watch for this, and both can miss things.
 
 ## Languages
 
