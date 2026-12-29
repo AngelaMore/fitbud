@@ -21,6 +21,8 @@ export const CHAT = {
   praise2: { en: "Good work, {name}. Drop your shoulders, I'm right here.", hi: 'बढ़िया, {name}। कंधे ढीले छोड़ो, मैं यहीं हूँ।', mr: 'छान, {name}. खांदे सैल सोडा, मी इथेच आहे.' },
   praise3: { en: 'That was solid, {name}. Sip some water.', hi: 'ज़बरदस्त, {name}। थोड़ा पानी पी लो।', mr: 'जबरदस्त, {name}. थोडं पाणी प्या.' },
   // What the camera counted. {secs} is the number here.
+  goal: { en: "Let's do {secs}. No rush, I'm counting.", hi: 'चलो, {secs} करते हैं। कोई जल्दी नहीं, गिनती मैं रखूँगा।', mr: 'चला, {secs} करूया. घाई नाही, मोजणी माझ्याकडे.' },
+  goal_left: { en: '{secs} to go, {name}. Take your time.', hi: 'बस {secs} और, {name}। आराम से करो।', mr: 'अजून {secs}, {name}. सावकाश करा.' },
   reps1: { en: "That's {secs}, {name}. Good work, now breathe.", hi: 'पूरे {secs} हुए, {name}। बढ़िया, अब साँस लो।', mr: '{secs} झाले, {name}. छान, आता श्वास घ्या.' },
   reps2: { en: 'I counted {secs}, {name}. Shake it out and rest.', hi: 'मैंने {secs} गिने, {name}। शरीर ढीला छोड़ो, आराम करो।', mr: 'मी {secs} मोजले, {name}. शरीर सैल सोडा, आराम करा.' },
   reps_now: { en: '{secs} so far, {name}. Nice and steady.', hi: 'अब तक {secs} हुए, {name}। ऐसे ही, आराम से।', mr: 'आतापर्यंत {secs} झाले, {name}. असंच, सावकाश.' },

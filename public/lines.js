@@ -65,6 +65,7 @@ export const LINES = {
   go_back: { en: "You took a break and came back. That's training smart.", hi: 'ब्रेक लिया और वापस आए। यही समझदारी है।', mr: 'ब्रेक घेतला आणि परत आलात. हाच शहाणपणा आहे.' },
   go_easy: { en: 'The easier version counts just the same.', hi: 'आसान वाला भी उतना ही गिना जाता है।', mr: 'सोप्या प्रकारालाही तेवढंच महत्त्व आहे.' },
   last10: { en: 'Ten seconds left. Nice and controlled.', hi: 'दस सेकंड बाकी। आराम से, संभलकर।', mr: 'दहा सेकंद राहिले. सावकाश, सांभाळून.' },
+  goal_3: { en: 'Three more. Slow and strong.', hi: 'बस तीन और। धीरे और मज़बूती से।', mr: 'फक्त तीन अजून. सावकाश आणि मजबूत.' },
   count_1: { en: "There's one. Good.", hi: 'एक हो गया। बढ़िया।', mr: 'एक झाला. छान.' },
   count_5: { en: 'Five done. Nice and steady.', hi: 'पाँच हो गए। ऐसे ही, आराम से।', mr: 'पाच झाले. असंच, सावकाश.' },
   count_10: { en: "Ten! That's strong work.", hi: 'दस! कमाल की मेहनत।', mr: 'दहा! कमाल मेहनत.' },

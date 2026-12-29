@@ -219,7 +219,7 @@ wss.on('connection', (ws, req) => {
     // The phone knows what Josh is saying right now, so it leaves out his own echo before passing chat on.
     if (m.t === 'chat' && chatty() && typeof m.text === 'string') talk.heard(m.text.slice(0, 500));
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
-    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', reps: Number.isInteger(m.reps) ? cleanSecs(m.reps) : null, name: cleanName(m.name) };
+    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', reps: Number.isInteger(m.reps) ? cleanSecs(m.reps) : null, goal: Number.isInteger(m.goal) ? cleanSecs(m.goal) : null, name: cleanName(m.name) };
     if (m.t === 'hello' && !ear && budget.left(who)) {
       lang = cleanLang(m.lang); spoken = tongue(m.spoken) ?? lang; coach = cleanCoach(m.coach); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
       ear = sarvam.listen(lang, { onFinal: heardNext, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
