@@ -245,3 +245,5 @@ main:not(.wide) .stage.words{padding:24px calc(var(--side) + 40px) 24px max(var(
 .tab .grid>.card:last-child:nth-child(odd){grid-column:1/-1}.rows button.text{justify-content:space-between;text-decoration:none}.rows button::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--soft);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
 @media(min-width:600px) and (orientation:portrait){.tab .grid>.card:last-child:nth-child(3){grid-column:auto}}
 @media(max-height:480px) and (max-width:760px){.tabs{padding-inline:4px;gap:0}.tabs svg{display:none}.tabs button{grid-template-columns:minmax(0,auto);padding-inline:0;font-size:13px}}
+/* On a phone the moving coach gets the height, so the lit muscles can be seen. */
+@media(max-width:600px) and (orientation:portrait){#work .num{font-size:min(14dvh,30cqw)}}
