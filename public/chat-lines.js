@@ -1,3 +1,5 @@
+import { lineBy } from './coaches.js';
+
 // What Josh says when you talk to him in a workout. One or two short sentences: people are out of breath.
 // {name} is left out when he doesn't know it. {secs} is always filled in.
 export const CHAT = {
@@ -33,4 +35,4 @@ export function fill(line, { name = '', secs = 0 } = {}) {
   return text.replaceAll('{secs}', String(secs));
 }
 // Leaves out the parts with a name or a number, for lines that need neither.
-export const chatLine = (id, lang, vals) => fill(CHAT[id][lang] ?? CHAT[id].en, vals);
+export function chatLine(id, lang, vals, coach) { const line = lineBy(id, CHAT[id], coach); return fill(line[lang] ?? line.en, vals); }

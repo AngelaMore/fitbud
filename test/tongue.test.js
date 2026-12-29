@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOODS, heardIn, sound, tongue, untag, writtenIn } from '../tongue.js';
 import { Talk } from '../talk.js';
+import { parseCommand } from '../commands.js';
 import { worthAnswering } from '../public/smalltalk.js';
 
 test('every code Sarvam may give finds a voice, or none', () => {
   for (const [code, want] of [['ta-IN', 'ta'], ['or-IN', 'od'], ['od-IN', 'od'], ['ur-IN', 'hi'], ['kok-IN', 'mr'], ['sat-IN', null], [undefined, null], ['constructor', null]]) assert.equal(tongue(code), want, code);
 });
-test('a sentence changes the language, but one word or a doubtful guess does not', () => {
+test('a sentence changes the language, but one English word or a doubtful guess does not', () => {
   const say = (language, text, confidence) => heardIn({ language, text, confidence }, 'en');
-  assert.equal(say('ta-IN', 'எனக்கு சோர்வா இருக்கு', 0.9), 'ta'); assert.equal(say('ta-IN', 'சரி', 0.9), 'en'); assert.equal(say('ta-IN', 'எனக்கு சோர்வா இருக்கு', 0.3), 'en'); assert.equal(say(undefined, 'hello there'), 'en'); assert.equal(say('sat-IN', 'one two three'), 'en');
+  assert.equal(say('ta-IN', 'எனக்கு சோர்வா இருக்கு', 0.9), 'ta'); assert.equal(say('ta-IN', 'சரி', 0.9), 'ta'); assert.equal(say('hi-IN', 'Pause.', 0.9), 'en'); assert.equal(say('ta-IN', 'எனக்கு சோர்வா இருக்கு', 0.3), 'en'); assert.equal(say(undefined, 'hello there'), 'en'); assert.equal(say('sat-IN', 'one two three'), 'en');
 });
 test('the letters decide which voice reads an answer', () => {
   for (const [text, meant, want] of [['ரொம்ப நல்லா பண்றீங்க!', 'en', 'ta'], ['Nice one, keep going.', 'ta', 'en'], ['छान चाललंय!', 'mr', 'mr'], ['बहुत बढ़िया!', 'ta', 'hi'], ['आज का workout बढ़िया था, keep going!', 'hi', 'hi'], ['50!', 'bn', 'bn']]) assert.equal(writtenIn(text, meant), want, text);
@@ -26,3 +27,4 @@ test('someone in danger is noticed in a language the word list does not know', (
   t.heard('நான் சாகணும்', 'I want to die', 'ta'); assert.equal(sent.at(-1).t, 'crisis');
 });
 test('two words are enough to talk to Josh in languages that say more in a word', () => { assert.ok(worthAnswering('சோர்வா இருக்கு', false)); assert.ok(!worthAnswering('so tired', false)); });
+test('asking for rest stops the clock, in the words a translation uses', () => { for (const x of ['I need some rest.', 'मला थोडी विश्रांती हवी आहे.', 'मुझे थोड़ा आराम चाहिए']) assert.equal(parseCommand(x)?.action, 'pause', x); assert.equal(parseCommand("I don't need a rest"), null); });

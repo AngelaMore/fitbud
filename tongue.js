@@ -7,10 +7,10 @@ export function tongue(code) {
   const c = String(code ?? '').toLowerCase().split('-')[0], l = NEAR[c] ?? c;
   return Object.hasOwn(LANGS, l) ? l : null;
 }
-// The language to answer in. now is the one in use: a single word or a doubtful guess is not enough to leave it.
+// The language to answer in. now is the one in use: a doubtful guess is not enough to leave it, nor a single word in Latin letters, because "next" and "pause" are said in every language.
 export function heardIn({ language, confidence, text }, now) {
   const l = tongue(language); if (!l || l === now) return now;
-  return (confidence ?? 1) < 0.6 || text.trim().split(/\s+/).length < 2 ? now : l;
+  return (confidence ?? 1) < 0.6 || /^\W*[a-z]+\W*$/i.test(text) ? now : l;
 }
 
 const SCRIPTS = { bn: /[\u0980-\u09ff]/g, pa: /[\u0a00-\u0a7f]/g, gu: /[\u0a80-\u0aff]/g, od: /[\u0b00-\u0b7f]/g, ta: /[\u0b80-\u0bff]/g, te: /[\u0c00-\u0c7f]/g, kn: /[\u0c80-\u0cff]/g, ml: /[\u0d00-\u0d7f]/g, hi: /[\u0900-\u097f]/g };

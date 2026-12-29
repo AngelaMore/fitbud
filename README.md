@@ -69,6 +69,10 @@ Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it
 
 The whole app is in **English, Hindi and Marathi**: every screen, Josh's voice and his captions. Pick one on the opening page, or change it at the top of the home screen. Until someone picks, FitBud follows the phone's language, or uses English.
 
+**People can switch language whenever they like.** Sarvam works out the language of each sentence, and the coach answers in it, in all eleven languages. The screens, cues and check-ins stay in the chosen language. Urdu, Maithili and Dogri get an answer in Hindi, and Konkani in Marathi. A single English word such as "next" doesn't switch it. For other languages spoken to an English or Hindi app, each sentence is also translated to English, so that spoken orders and the self-harm check still work. The backup voice listens only in the chosen language.
+
+**The answer fits the mood.** The model picks one of five moods from the person's words, and `tongue.js` makes the voice slower and softer or quicker and livelier to match. It goes by what they say, not by how their voice sounds.
+
 - Screen text is in `public/words.js`, with the English as the key. A missing translation shows in English, and `test/words.test.js` finds it.
 - Josh's lines are in `public/lines.js` and `public/chat-lines.js`, and the exercises in `public/library.js`.
 - In Marathi, Saaras turns speech into English before the app reads it, so spoken commands and the self-harm check work the same way. The backup voice listens in Marathi itself.

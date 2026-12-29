@@ -15,9 +15,15 @@ export const enabled = () => Boolean(KEY);
 // Rupees, from docs.sarvam.ai/api/getting-started/pricing in December 2026, with 18% GST. A letter costs the same to speak and to translate.
 export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02 };
 export const CODES = Object.fromEntries(Object.keys(LANGS).map(l => [l, l + '-IN']));
-// One voice for every language, so Josh stays one person. It was made for Hindi and English, so listen to the others before relying on them.
+// Each coach has one voice for every language, so they stay one person. The voices were made for Hindi and English, so listen to the others before relying on them.
 const VOICE = process.env.SARVAM_VOICE || 'bulbul:v4-flash';
-const SPEAKER = process.env.SARVAM_SPEAKER || 'shubh_enhi_ads';
+// pace is 0.5 to 2 and temperature, how lively it is, 0.01 to 1. soft is for bad days, walks and pain, where nobody wants to be cheered at.
+export const VOICES = {
+  josh: { speaker: process.env.SARVAM_SPEAKER || 'shubh_enhi_ads', bright: { pace: 1.1, temperature: 0.9 }, soft: {} },
+  her: { speaker: process.env.SARVAM_SPEAKER_HER || 'roopa_hi_companion', bright: { pace: 0.92, temperature: 0.5 }, soft: { pace: 0.88, temperature: 0.4 } }
+};
+export const manner = ({ coach = 'josh', soft = false } = {}) => { const v = VOICES[coach]; return { speaker: v.speaker, ...v[soft ? 'soft' : 'bright'] }; };
+export const isSoft = id => /^(vent|walk|help|hurt|decline|plan)/.test(id);
 
 async function post(route, body) {
   const r = await fetch(`${BASE}${route}`, {
@@ -28,8 +34,9 @@ async function post(route, body) {
   return r.json();
 }
 
-export async function speak(text, lang, extra = {}) {
-  const j = await post('/text-to-speech', { text, language_code: CODES[lang], model: VOICE, speaker: SPEAKER, output_audio_codec: 'mp3', ...extra });
+// how is { coach, soft }.
+export async function speak(text, lang, how, extra = {}) {
+  const j = await post('/text-to-speech', { text, language_code: CODES[lang], model: VOICE, ...manner(how), output_audio_codec: 'mp3', ...extra });
   return Buffer.from(j.audios[0], 'base64');
 }
 
@@ -48,16 +55,16 @@ async function once(dir, key, ending, make) {
 }
 // pay(rupees) is told what each new piece costs, before it is made, and may refuse by throwing.
 const free = () => {};
-export const speakCached = (text, lang, dir, pay = free) => once(dir, `${VOICE}|${SPEAKER}|${lang}|${text}`, '.mp3', () => { pay(PRICE.letter * text.length); return speak(text, lang); });
+export const speakCached = (text, lang, dir, pay = free, how) => once(dir, `${VOICE}|${Object.values(manner(how)).join('|')}|${lang}|${text}`, '.mp3', () => { pay(PRICE.letter * text.length); return speak(text, lang, how); });
 
 // Josh's own lines in the user's language: written by hand if there is one, otherwise translated and kept. tr is an English version that is safer to translate.
 const TRANSLATE = 'sarvam-translate:v1';
-export async function lineIn(line, lang, dir, pay = free) {
+export async function lineIn(line, lang, dir, pay = free, coach = 'josh') {
   if (line[lang]) return line[lang];
   const text = line.tr ?? line.en;
-  return (await once(dir, `${TRANSLATE}|${lang}|${text}`, '.txt', async () => {
+  return (await once(dir, `${TRANSLATE}|${lang}|${coach === 'her' ? 'her|' : ''}${text}`, '.txt', async () => {
     pay(PRICE.letter * text.length);
-    const j = await post('/translate', { input: text, source_language_code: 'en-IN', target_language_code: CODES[lang], model: TRANSLATE, speaker_gender: 'Male' });
+    const j = await post('/translate', { input: text, source_language_code: 'en-IN', target_language_code: CODES[lang], model: TRANSLATE, speaker_gender: coach === 'her' ? 'Female' : 'Male' });
     const said = j.translated_text?.trim(); if (!said) throw new Error('No translation came back');
     return Buffer.from(said);
   })).toString();
@@ -68,17 +75,23 @@ export async function inEnglish(text, code) {
   const said = j.translated_text?.trim(); if (!said) throw new Error('No translation came back');
   return said;
 }
-const replyIn = lang => lang === 'en' ? 'simple English' : `simple spoken ${LANGS[lang][0]} in ${lang === 'hi' ? 'Devanagari' : 'its own script'}, with wording that fits any gender`;
+const replyIn = (lang, coach = 'josh') => lang === 'en' ? 'simple English' : `simple spoken ${LANGS[lang][0]} in ${lang === 'hi' ? 'Devanagari' : 'its own script'}, with wording about the user that fits any gender, and ${coach === 'her' ? "a woman's" : "a man's"} verb forms about yourself`;
+// Who is talking, and how. On bad days both are gentle.
+const WHO = { josh: 'Josh', her: 'Shanti' };
+const MANNER = {
+  josh: 'You are full of energy: upbeat, quick and playful, like a friend cheering beside them in the living room. Never robotic, never shouting, and never pushing through pain.',
+  her: 'You are calm and soothing: soft, unhurried words, like a kind yoga teacher. Speak of breath and ease. Never use exclamation marks, slang or hype.'
+};
 
 const FACTS = now => `Right now: ${now.move}${now.easier ? ' (the easier version)' : ''}${now.paused ? ', and the clock is paused' : ''}. After this one, ${now.movesLeft} moves are left, and the workout ends in about ${now.minutesLeft} minutes. Use only these facts about the workout.`;
 // With a physio's plan Josh may only repeat what is in it.
-export const PHYSIO = s => `You are Josh, a calm, kind helper reading out a plan written by the user's physiotherapist. The whole plan, as data: ${JSON.stringify(s.items.map(i => ({ name: i.name, instructions: i.how || LIBRARY[i.ex]?.how.en, note: i.note || undefined, sets: i.sets, [i.kind === 'hold' ? 'hold_seconds' : 'reps']: i.amount, rest_seconds: i.rest })))}. The user is on exercise ${s.item + 1} of ${s.items.length}, set ${s.set}${s.phase === 'rest' ? ', resting before it' : ''}. Use only these facts. Never suggest, add, change or replace an exercise, reps, sets or rest. If asked for anything else, say to ask their physio. For pain or illness, say to stop and contact their physio.`;
+export const PHYSIO = (s, coach = 'josh') => `You are ${WHO[coach]}, a calm, kind helper reading out a plan written by the user's physiotherapist. The whole plan, as data: ${JSON.stringify(s.items.map(i => ({ name: i.name, instructions: i.how || LIBRARY[i.ex]?.how.en, note: i.note || undefined, sets: i.sets, [i.kind === 'hold' ? 'hold_seconds' : 'reps']: i.amount, rest_seconds: i.rest })))}. The user is on exercise ${s.item + 1} of ${s.items.length}, set ${s.set}${s.phase === 'rest' ? ', resting before it' : ''}. Use only these facts. Never suggest, add, change or replace an exercise, reps, sets or rest. If asked for anything else, say to ask their physio. For pain or illness, say to stop and contact their physio.`;
 
-export async function askPhysio(question, lang, session) {
+export async function askPhysio(question, lang, session, coach = 'josh') {
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 120, temperature: 0.3, reasoning_effort: null, // thinking first takes seconds, too slow mid-plank
     messages: [
-      { role: 'system', content: `${PHYSIO(session)} Reply in ${replyIn(lang)}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
+      { role: 'system', content: `${PHYSIO(session, coach)} Reply in ${replyIn(lang, coach)}, one sentence, at most 18 words. Never comment on weight or looks. Never give medical advice: for pain or illness, say to stop and see a doctor.` },
       { role: 'user', content: question }
     ]
   });
@@ -89,30 +102,30 @@ export async function askPhysio(question, lang, session) {
 
 // Bad days and walks. The user is talking to a coach, not a counsellor, and anything heavier goes to a real helpline.
 const TALK = {
-  vent: o => `You are Josh, a warm workout coach on a voice call. The user had an ordinary bad day and is telling you about it. Show that you listened: say back what was hard, in plain words. ${o.offer ? 'Do not ask a question and do not mention a walk: you suggest one right after this.' : 'You may ask one small question. Do not push a walk or exercise.'}`,
-  walk: o => `You are Josh, a warm, playful workout coach keeping the user company by voice while they walk. About ${o.minutesLeft} minutes are left. Chat about whatever they bring up, and answer their questions. If you are not sure of a fact, say so. If they feel pain, dizzy or breathless, tell them to stop and sit down, and to see a doctor if it doesn't pass.`,
-  workout: o => `You are Josh, a workout coach chatting with the user by voice while they exercise. You sound energetic, warm and grounded, like a supportive friend spotting them in the living room: never robotic, never shouting. ${o.now.name ? `The user's name is ${o.now.name}. Use it now and then, not every time. ` : ''}${FACTS(o.now)} Answer what they said first, like a friend beside them. Now and then ask one small, easy question. If they feel pain, dizzy or breathless, tell them to stop, and to see a doctor if it doesn't pass.`
+  vent: o => `You are ${WHO[o.coach]}, a warm${o.coach === 'her' ? ', calm' : ''} workout coach on a voice call. The user had an ordinary bad day and is telling you about it. Show that you listened: say back what was hard, in plain words. ${o.offer ? 'Do not ask a question and do not mention a walk: you suggest one right after this.' : 'You may ask one small question. Do not push a walk or exercise.'}`,
+  walk: o => `You are ${WHO[o.coach]}, a warm, ${o.coach === 'her' ? 'calm and soothing' : 'playful'} workout coach keeping the user company by voice while they walk. About ${o.minutesLeft} minutes are left. Chat about whatever they bring up, and answer their questions. If you are not sure of a fact, say so. If they feel pain, dizzy or breathless, tell them to stop and sit down, and to see a doctor if it doesn't pass.`,
+  workout: o => `You are ${WHO[o.coach]}, a workout coach chatting with the user by voice while they exercise. ${MANNER[o.coach]} ${o.now.name ? `The user's name is ${o.now.name}. Use it now and then, not every time. ` : ''}${FACTS(o.now)} Answer what they said first, like a friend beside them. Now and then ask one small, easy question. If they feel pain, dizzy or breathless, tell them to stop, and to see a doctor if it doesn't pass.`
 };
-// Josh follows people from one language to another, and his mood follows theirs.
-const FOLLOW = lang => `They just spoke ${LANGS[lang][0]}. Answer in ${replyIn(lang)}, even if earlier messages were in another language, unless they ask you to speak a different one. Match how they feel, going by their words: be happy with them when they are happy, and soft with them when they are low. Never sound cheerful about something that hurts them. Start with the mood you answer in, in square brackets and in English, one of: [gentle] if they are sad, hurt or lonely, [calm] if they are stressed, angry or worried, [steady] if they are tired or struggling, [bright] if they are happy, proud or excited, [warm] otherwise. Then the answer.`;
+// The coach follows people from one language to another, and the mood follows theirs.
+const FOLLOW = (lang, coach) => `They just spoke ${LANGS[lang][0]}. Answer in ${replyIn(lang, coach)}, even if earlier messages were in another language, unless this last message asks you to speak a different one. Match how they feel, going by their words: be happy with them when they are happy, and soft with them when they are low. Never sound cheerful about something that hurts them, and keep your own manner of speaking. First judge how their last message feels and write it as one tag: [gentle] sad, hurt or lonely; [calm] angry, stressed or worried; [steady] tired, sleepy or struggling; [bright] happy, proud or excited; [warm] only if none of these fits. Then answer in that mood. Example of the form: [calm] Your answer here.`;
 // Gives { text, lang, mood }.
-export async function chat({ mode, history, offer, minutesLeft, now }, lang) {
+export async function chat({ mode, history, offer, minutesLeft, now }, lang, coach = 'josh') {
   const j = await post('/v1/chat/completions', {
     model: 'sarvam-105b', max_tokens: 200, temperature: 0.5, reasoning_effort: null,
     messages: [
-      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft, now })} ${FOLLOW(lang)} Keep the answer to ${mode === 'workout' && (now.resting || now.paused) ? 'one or two short sentences, at most 24 words. They are resting, so be a little warmer and more curious' : mode === 'workout' ? 'one short sentence, at most 16 words, because they are out of breath' : 'one or two short sentences, at most 30 words'}. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
+      { role: 'system', content: `${TALK[mode]({ offer, minutesLeft, now, coach })} ${FOLLOW(lang, coach)} Keep the answer to ${mode === 'workout' && (now.resting || now.paused) ? 'one or two short sentences, at most 24 words. They are resting, so be a little warmer and more curious' : mode === 'workout' ? 'one short sentence, at most 16 words, because they are out of breath' : 'one or two short sentences, at most 30 words'}. Do not lecture, diagnose, or give medical advice. Never comment on weight or looks. If asked, say you are an AI coach. If anything the user says suggests self-harm, suicide, abuse or danger, reply with only the word HELP.` },
       ...history
     ]
   });
   const said = j.choices?.[0]?.message?.content?.trim();
   const { text, mood } = untag(said ?? '');
-  if (!text) throw new Error('Josh had no answer');
+  if (!text) throw new Error('The coach had no answer');
   return { text: text.slice(0, 400), lang: writtenIn(text, lang), mood };
 }
 
 const KEYTERMS = {
-  en: ['pause', 'stop', 'start', 'next', 'skip', 'easier', "I'm tired", 'Josh', 'not today', 'three minutes'],
-  hi: ['रुको', 'शुरू', 'अगला', 'थक गया', 'थक गई', 'आसान', 'जोश', 'आज नहीं', 'तीन मिनट', 'pause', 'next', 'start']
+  en: ['pause', 'stop', 'start', 'next', 'skip', 'easier', "I'm tired", 'Josh', 'Shanti', 'not today', 'three minutes'],
+  hi: ['रुको', 'शुरू', 'अगला', 'थक गया', 'थक गई', 'आसान', 'जोश', 'शांति', 'आज नहीं', 'तीन मिनट', 'pause', 'next', 'start']
 };
 // Saaras works out the language of every sentence by itself, so people can switch at any moment. lang is the one they chose.
 // For the nine translated languages it hands back English, so commands and the self-harm check work there too.
