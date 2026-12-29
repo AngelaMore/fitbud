@@ -50,7 +50,11 @@ try {
   step = 'skip'; if (voice) await say('skip this'); else await phone.click('#skip'); await sees(desk, 'live', '1 skipped');
   step = 'pain'; if (voice) await say('dard ho raha hai'); else await phone.click('#hurt'); await sees(phone, 'endText', 'contact your physio'); await sees(phone, 'endCaption', 'contact your physio'); await sees(desk, 'live', 'Stopped: pain'); await wait(200); await shot(phone, '09-pain');
   assert.equal(await desk.locator('#history > li').count(), 2); await desk.click('#history summary >> nth=0'); await shot(desk, '10-history');
-  step = 'leaving ends it'; await phone.click('#back'); await phone.click('#start'); await sees(desk, 'live', 'Exercising now'); await phone.goto(url + '/'); await sees(desk, 'live', 'Ended early');
+  if (voice) for (const [said, shown] of [['I want to die', 'Ended early'], ['I hurt myself', 'Stopped: pain']]) {
+    step = `a real person takes over: ${said}`; await phone.click('#back, #helpHome >> visible=true'); await phone.click('#start'); await sees(desk, 'live', 'Exercising now'); await sees(phone, 'ears', 'Listening'); await say(said);
+    await phone.waitForSelector('#help:not([hidden])'); await sees(phone, 'helpCaption', 'real person'); assert.ok(await phone.isVisible('a[href="tel:14416"]')); await sees(desk, 'live', shown); await wait(200); await shot(phone, '09-help');
+  }
+  step = 'leaving ends it'; await phone.click('#back, #helpHome >> visible=true'); await phone.click('#start'); await sees(desk, 'live', 'Exercising now'); await phone.goto(url + '/'); await sees(desk, 'live', 'Ended early');
   assert.ok(await phone.isVisible('#planLink')); assert.equal(await text(phone, 'streak'), '1');
   step = 'no key, no plan'; const other = await open(390, 844); await other.goto(url + '/plan.html'); await sees(other, 'hello', 'Open the private link'); await other.goto(url + '/plan.html#guess'); await sees(other, 'hello', 'does not work'); assert.ok(!await other.isVisible('#sheet'));
   step = 'small phone'; await phone.goto(url + '/plan.html'); await sees(phone, 'hello', 'Asha'); await phone.setViewportSize({ width: 360, height: 640 }); await desk.setViewportSize({ width: 375, height: 700 });

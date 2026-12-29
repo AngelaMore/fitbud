@@ -192,7 +192,7 @@ export class Voice {
       }
       if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
       if (m.t === 'reply_failed') this.on.failed?.(m.offer);
-      if (m.t === 'crisis') this.on.crisis?.();
+      if (m.t === 'crisis') this.on.crisis?.(m.hurt);
       if (m.t === 'hearing' && !(this.mode === 'workout' && performance.now() < this.until)) this.on.hearing?.(); // not when it may be his own voice
       if (m.t === 'talked_out') this.on.talkedOut?.();
     };
