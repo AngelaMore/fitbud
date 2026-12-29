@@ -24,6 +24,7 @@
   <div class="open">
     <h1 class="logo" translate="no">Fit<span>Bud</span></h1>
     <p class="big">Josh calls. You move.<br>Your streak grows.</p>
+    <div class="pills" id="hiCoach" role="radiogroup" aria-label="Your coach"></div>
     <select id="hiLang" aria-label="Language"></select>
     <div class="stack"><button class="main" id="hiGo">Get started</button><button class="line" id="hiLogin">Log in</button><button class="text" id="hiGuest">Try without an account</button></div>
   </div>
@@ -137,6 +138,8 @@
     <div class="white mymuscles"><div class="two" aria-hidden="true"><svg class="bodymap" id="mapFront"></svg><svg class="bodymap" id="mapBack"></svg></div><div><h2>Your muscles this week</h2><p id="muscleText"></p><button class="line" id="muscleMore">See how they grow</button></div></div>
     <dl class="stats"><div><dt>This week</dt><dd id="statWeek"></dd></div><div><dt>Best streak</dt><dd id="statBest"></dd></div><div><dt>Days done</dt><dd id="statDays"></dd></div></dl>
     <p class="tip" id="tip"></p>
+    <h2 class="more">Your coach</h2>
+    <div class="plans coaches" id="coaches" role="radiogroup" aria-label="Your coach"></div>
     <h2 class="more">More with Josh</h2>
     <div class="grid">
       <button class="card" id="goMoves"><i class="pic" data-prop="dumbbell"></i><b id="goMovesTitle"></b><span id="goMovesText"></span></button>

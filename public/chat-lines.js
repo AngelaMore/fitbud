@@ -1,3 +1,5 @@
+import { lineBy } from './coaches.js';
+
 // What Josh says when you talk to him in a workout. One or two short sentences: people are out of breath.
 // {name} is left out when he doesn't know it. {secs} is always filled in.
 export const CHAT = {
@@ -22,7 +24,7 @@ export const CHAT = {
   reps1: { en: "That's {secs}, {name}. Good work, now breathe.", hi: 'पूरे {secs} हुए, {name}। बढ़िया, अब साँस लो।', mr: '{secs} झाले, {name}. छान, आता श्वास घ्या.' },
   reps2: { en: 'I counted {secs}, {name}. Shake it out and rest.', hi: 'मैंने {secs} गिने, {name}। शरीर ढीला छोड़ो, आराम करो।', mr: 'मी {secs} मोजले, {name}. शरीर सैल सोडा, आराम करा.' },
   reps_now: { en: '{secs} so far, {name}. Nice and steady.', hi: 'अब तक {secs} हुए, {name}। ऐसे ही, आराम से।', mr: 'आतापर्यंत {secs} झाले, {name}. असंच, सावकाश.' },
-  reps_off: { en: "I'm not counting right now. Follow the clock with me.", hi: 'अभी मैं गिन नहीं रहा। मेरे साथ घड़ी देखकर करो।', mr: 'आत्ता मी मोजत नाही. माझ्यासोबत घड्याळ बघून करा.' },
+  reps_off: { en: "I'm not counting right now. Follow the clock with me.", hi: 'अभी गिनती बंद है। मेरे साथ घड़ी देखकर करो।', mr: 'आत्ता मी मोजत नाही. माझ्यासोबत घड्याळ बघून करा.' },
   // When someone asks for a push.
   cheer1: { en: 'You chose to be here, {name}. One breath, one move at a time.', hi: 'आप आज यहाँ हैं, {name}, यही बड़ी बात है। एक साँस, एक मूव।', mr: 'तुम्ही आज इथे आहात, {name}, हेच मोठं आहे. एक श्वास, एक व्यायाम.' },
   cheer2: { en: "I'm right here, {name}. Do what you can, and do it well.", hi: 'मैं यहीं हूँ, {name}। जितना हो सके, अच्छे से करो।', mr: 'मी इथेच आहे, {name}. जमेल तेवढं करा, पण नीट करा.' },
@@ -42,4 +44,4 @@ export function fill(line, { name = '', secs = 0 } = {}) {
   return text.replaceAll('{secs}', String(secs));
 }
 // Leaves out the parts with a name or a number, for lines that need neither.
-export const chatLine = (id, lang, vals) => fill(CHAT[id][lang] ?? CHAT[id].en, vals);
+export function chatLine(id, lang, vals, coach) { const line = lineBy(id, CHAT[id], coach); return fill(line[lang] ?? line.en, vals); }

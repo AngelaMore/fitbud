@@ -22,7 +22,7 @@ const REPS = ['how many reps', 'how many have i done', 'how many did i do', 'wha
 const CHEER = ['motivate me', 'motivation', 'cheer me', 'encourage me', 'push me', 'मोटिवेट', 'मोटिवेशन', 'हौसला', 'हिम्मत दो', 'motivate karo', 'hausla', 'himmat do', 'प्रोत्साहन', 'हिंमत द्या'];
 // Checked before 'easier', so that "I'm tired, I need a break" stops the clock.
 const BREAK = ['need a break', 'need break', 'take a break', 'a quick break', 'a short break', 'break please', 'ब्रेक चाहिए', 'ब्रेक लेना', 'ब्रेक दो', 'break chahiye', 'break do', 'ब्रेक हवा', 'ब्रेक पाहिजे', 'ब्रेक घेऊ'];
-const COACH = /^(?:hey |hi |हे )?(?:coach|josh|कोच|जोश)\s+(.+)/;
+const COACH = /^(?:hey |hi |हे )?(?:coach|josh|shanti|shanthi|कोच|जोश|शांति|शान्ति|शांती)\s+(.+)/;
 
 // On the coach's call the same words mean something different: "I'm tired" is a reason to offer the short version.
 const NO = ['not today', 'no', 'nope', 'नहीं', 'आज नहीं', 'nahi', 'aaj nahi'];

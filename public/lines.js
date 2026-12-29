@@ -3,6 +3,8 @@ import { LIBRARY } from './library.js';
 // Everything the coach says. Edit freely: audio is made from these words.
 // A line without mr is translated from the English, like the other eight languages.
 export const LINES = {
+  // Said when someone picks a coach. Shanti's words, here and below, are in coaches.js.
+  meet: { en: "I'm Josh! Let's move, let's sweat, let's go!", hi: 'मैं जोश! चलो, पसीना बहाते हैं, मज़ा आएगा!', mr: 'मी जोश! चला, घाम गाळूया, मजा येईल!' },
   start: { en: "Josh here. Ten minutes, you and me. Let's go!", hi: 'मैं जोश! बस दस मिनट, आप और मैं। चलो शुरू करें!', mr: 'मी जोश! फक्त दहा मिनिटं, तुम्ही आणि मी. चला, सुरू करूया!' },
   start_short: { en: "Josh here. Just three minutes. Let's go!", hi: 'मैं जोश! बस तीन मिनट। चलो शुरू करें!', mr: 'मी जोश! फक्त तीन मिनिटं. चला, सुरू करूया!' },
   call: { en: "It's Josh! Ten minutes of abs. Are you in?", hi: 'मैं जोश बोल रहा हूँ! दस मिनट एब्स। चलें?', mr: 'मी जोश बोलतोय! दहा मिनिटं पोटाचा व्यायाम. करूया का?' },
@@ -61,7 +63,7 @@ export const LINES = {
   go_five: { en: "Less than five minutes to go. You've got this.", hi: 'पाँच मिनट से भी कम बाकी हैं। हो जाएगा।', mr: 'पाच मिनिटांपेक्षा कमी राहिलं आहे. जमेल तुम्हाला.' },
   go_last: { en: 'This is the last one. Enjoy it.', hi: 'यह आखिरी है। मज़े से करो।', mr: 'हा शेवटचा आहे. मजेत करा.' },
   go_back: { en: "You took a break and came back. That's training smart.", hi: 'ब्रेक लिया और वापस आए। यही समझदारी है।', mr: 'ब्रेक घेतला आणि परत आलात. हाच शहाणपणा आहे.' },
-  go_easy: { en: 'The easier version counts just the same.', hi: 'आसान वाला भी उतना ही गिना जाता है।', mr: 'सोपा प्रकारही तितकाच मोजला जातो.' },
+  go_easy: { en: 'The easier version counts just the same.', hi: 'आसान वाला भी उतना ही गिना जाता है।', mr: 'सोप्या प्रकारालाही तेवढंच महत्त्व आहे.' },
   last10: { en: 'Ten seconds left. Nice and controlled.', hi: 'दस सेकंड बाकी। आराम से, संभलकर।', mr: 'दहा सेकंद राहिले. सावकाश, सांभाळून.' },
   count_1: { en: "There's one. Good.", hi: 'एक हो गया। बढ़िया।', mr: 'एक झाला. छान.' },
   count_5: { en: 'Five done. Nice and steady.', hi: 'पाँच हो गए। ऐसे ही, आराम से।', mr: 'पाच झाले. असंच, सावकाश.' },
@@ -80,8 +82,8 @@ export const LINES = {
   nudge_wrong: { en: "That isn't the move yet. Watch the figure and copy it.", hi: 'यह वाला मूव अभी नहीं हुआ। तस्वीर देखो और वैसे ही करो।', mr: 'हा व्यायाम अजून तसा झाला नाही. चित्र बघा आणि तसंच करा.' },
   nudge_rest: { en: 'No rush. Say "too hard" for an easier one, or "pause" for a break.', hi: 'कोई जल्दी नहीं। आसान चाहिए तो "मुश्किल है" बोलो, ब्रेक चाहिए तो "रुको"।', mr: 'काही घाई नाही. सोपा हवा असेल तर "अवघड आहे" म्हणा, ब्रेक हवा असेल तर "थांबा" म्हणा.' },
   see_lost: { en: "I can't see all of you. Move the phone or step back a little.", hi: 'आप पूरे नहीं दिख रहे। फ़ोन ठीक करो या थोड़ा पीछे जाओ।', mr: 'तुम्ही पूर्ण दिसत नाही. फोन नीट ठेवा किंवा थोडं मागे जा.' },
-  safe_slow: { en: 'Slow down. Slow reps are safer, and they work better.', hi: 'थोड़ा धीरे। धीरे करना ज़्यादा सुरक्षित है, और असर भी ज़्यादा होता है।', mr: 'थोडं सावकाश. सावकाश करणं जास्त सुरक्षित आहे, आणि फायदाही जास्त होतो.' },
-  safe_tired: { en: "You're getting tired. Rest now, or go easier. That's training smart.", hi: 'अब थकान दिख रही है। आराम करो, या आसान वाला करो। यही समझदारी है।', mr: 'आता थकवा दिसतोय. आराम करा, किंवा सोपा प्रकार करा. हाच शहाणपणा आहे.' },
+  safe_slow: { en: 'Slow down. Slow reps are safer, and they work better.', hi: 'थोड़ा धीरे। धीरे करना ज़्यादा सुरक्षित है, और असर भी ज़्यादा होता है।', mr: 'थोडं सावकाश. सावकाश करणं जास्त सुरक्षित आहे, आणि फायदाही जास्त.' },
+  safe_tired: { en: "You're getting tired. Rest now, or go easier. That's training smart.", hi: 'अब थकान दिख रही है। आराम करो, या आसान वाला करो। यही समझदारी है।', mr: 'आता थकवा आलाय. आराम करा, किंवा सोपा प्रकार करा. हाच शहाणपणा आहे.' },
   hurt_back: { en: 'Only if the pain is gone. Go gently, and stop if it comes back.', hi: 'दर्द चला गया हो तभी। आराम से करो, और फिर दर्द हो तो रुक जाओ।', mr: 'दुखणं थांबलं असेल तरच. हळूवार करा, आणि परत दुखलं तर थांबा.' },
   rest_none: { en: "No reps that time, and that's okay. Rest, and we'll try the next one.", hi: 'इस बार नहीं हुआ, कोई बात नहीं। आराम करो, अगला साथ करेंगे।', mr: 'यावेळी नाही झालं, काही हरकत नाही. आराम करा, पुढचा सोबत करू.' },
   // A try that didn't go far enough to count, and what would make it count.

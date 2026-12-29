@@ -5,12 +5,13 @@ import { mountCalendar, workingLine } from './calendar.js';
 import { joinLogs, shift } from './log.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName, moveName } from './easier.js';
-import { firstLang, onLang, screen, setScreen, t } from './i18n.js';
+import { coach, firstLang, onLang, screen, setCoach, setScreen, t } from './i18n.js';
+import { COACHES } from './coaches.js';
 import { parseCommand } from './commands.js';
 import { mountAvatar } from './avatar.js';
 import { LANGS, SCREEN, translated } from './langs.js';
 import { hasFigure, mountFigure } from './figure.js';
-import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
+import { drawJosh, portrait, setBars, setBig, setCaption, setEars } from './josh.js';
 import { cards, pill, toast, untoast } from './ui.js';
 import { Voice } from './voice.js';
 import { worthAnswering } from './smalltalk.js';
@@ -102,10 +103,23 @@ setDay = pill($('dayPills'), 'day', WEEKDAYS.map((name, i) => [i, shortDay(name)
 setDay(editing); setPlan(week[editing]);
 });
 
+// The choice of coach, on the opening page and at home. Whoever is picked says hello, so that people hear the voice they are choosing.
+const quietNow = () => { voice?.hush(); voice?.deafen(); voice = null; };
+async function pickCoach(id) {
+  store.set('coach', id); quietNow(); setCoach(id); if (visible('home')) { home(); toast(t('Josh is your coach now.')); }
+  const v = makeVoice(); await v.open(); if (v === voice && (visible('home') || visible('hi'))) v.say('meet');
+}
+onLang(() => {
+  const all = Object.entries(COACHES), name = c => c.name[screen()];
+  $('coaches').replaceChildren(); cards($('coaches'), 'coach', all.map(([id, c]) => [id, name(c), t(c.note)]), pickCoach)(coach());
+  $('coaches').querySelectorAll('label').forEach((l, i) => l.append(portrait(all[i][0])));
+  $('hiCoach').replaceChildren(); pill($('hiCoach'), 'hiCoach', all.map(([id, c]) => [id, `${name(c)}, ${t(c.short)}`]), pickCoach)(coach());
+});
+
 function makeVoice() {
   if (voice) return voice;
   return voice = new Voice(lang, {
-    backup, speaking,
+    backup, speaking, coach: coach(),
     caption: t => setCaption(['caption', 'callCaption', 'doneCaption', 'ventCaption', 'walkCaption', 'helpCaption'].map($), t),
     ears: (on, why) => { if (on) tellServer(); if (!on) deaf(); if (visible('work')) { micLook(on); if (!on) settle(); } on ? listening() : ears(why || (visible('work') ? DEAF : '')); },
     hearing: () => { if (visible('work')) hearing(); else lastTalk = performance.now(); },
@@ -145,7 +159,7 @@ async function begin(kind, id = todayId()) {
   doing = id;
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
   show('work'); ears(''); lastIdx = -1; lastLeft = null; rests = skips = 0; endSet(); saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; hurtNow = false; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
-  session = new Session(todays(doing, demo ? 'demo' : kind)); coach = new Coach(session.steps); coachAt = -Infinity; totals = {}; fig.set(session.steps[0].move); paused(false);
+  session = new Session(todays(doing, demo ? 'demo' : kind)); pacer = new Coach(session.steps); coachAt = -Infinity; totals = {}; fig.set(session.steps[0].move); paused(false);
   if (store.get('cam') === 'on') cameraOn($('mirror')).then(on => { if (!on || !session) return; eyes().watch($('mirror')); for (const id of WATCHED) v.load(id).catch(() => {}); });
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : doing === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
@@ -180,7 +194,7 @@ function tick() {
   const after = steps[p.idx + 1], name = isRest && after ? t('Rest, then {move}', { move: nameOf(after.move).toLowerCase() }) : nameOf(s.move);
   $('move').textContent = held ? t('Paused: {move}', { move: name.toLowerCase() }) : name;
   if (p.idx !== lastIdx) {
-    endSet(); lastIdx = p.idx; lastLeft = null; coach.begin(p.idx); coachAt = performance.now(); set = isRest ? null : new Reps(s.move, eased.has(s.move), performance.now()); drawTally();
+    endSet(); lastIdx = p.idx; lastLeft = null; pacer.begin(p.idx); coachAt = performance.now(); set = isRest ? null : new Reps(s.move, eased.has(s.move), performance.now()); drawTally();
     const next = steps[p.idx + 1], rounds = Math.max(...steps.map(x => x.round || 0)), moves = Math.max(...steps.map(x => x.n || 0));
     $('round').textContent = s.set ? t('Move {n} of {all}', { n: s.n, all: moves }) : s.round ? t('Round {n} of {all}', { n: s.round, all: rounds }) : t(p.idx ? 'Stretch' : 'Warm-up');
     $('moveNo').textContent = s.set ? t(', set {n} of {all}', { n: s.set, all: s.sets }) : s.n ? t(', move {n} of {all}', { n: s.n, all: moves }) : '';
@@ -198,14 +212,14 @@ function tick() {
   // What the coach picks is said only into a silence: never over a cue, an answer or someone who is talking.
   const now = performance.now();
   if (!isRest && session.paused === null && !voice.talking() && now > voice.replying && now - lastTalk > 6000 && now - coachAt > GAP) {
-    const line = coach.next({ left: p.left, now, set: seeing(now) ? set : null, eased: eased.has(s.move) });
+    const line = pacer.next({ left: p.left, now, set: seeing(now) ? set : null, eased: eased.has(s.move) });
     if (line) { coachAt = now; voice.say(line); }
   }
 }
 
 // What the camera sees. watch.js finds the joints, reps.js counts, coach.js decides what Josh says about it.
 const WATCHED = ['count_1', 'count_5', 'count_10', 'back_on', 'nudge_still', 'nudge_wrong', 'see_lost', 'safe_slow'];
-let watcher = null, coach = null, coachAt = 0, set = null, setOf = null, bodyAt = -Infinity, totals = {};
+let watcher = null, pacer = null, coachAt = 0, set = null, setOf = null, bodyAt = -Infinity, totals = {};
 const eyes = () => watcher ??= new Watcher({ body: seen, state: s => { if (visible('cam')) camWords(); if (s === 'failed') drawTally(); } });
 const seeing = now => now - bodyAt < 2500;
 function seen(body, now) {
@@ -394,7 +408,7 @@ let hurtNow = false, cheers = 0;
 function act(action) {
   if (!session) return;
   const p = session.pos(), move = session.steps[p.idx].move;
-  if (action === 'pause' && session.pause()) { coach.paused++; tick(); voice.tell('break', me(), true); paused(true); tellServer(); }
+  if (action === 'pause' && session.pause()) { pacer.paused++; tick(); voice.tell('break', me(), true); paused(true); tellServer(); }
   if (action === 'resume' && session.resume()) { set?.again(performance.now()); hurtNow ? voice.say('hurt_back') : voice.tell('back', me(), true); hurtNow = false; paused(false); tellServer(); }
   if (action === 'next' && session.paused === null && !p.countIn) { if (session.next()) { skipped = 'skip' + (skips++ % 2 + 1); tick(); } else voice.say('last_move'); }
   if (action === 'time') voice.tell(session.paused !== null ? 'time_paused' : move === 'rest' ? 'time_rest' : 'time', { ...me(), secs: p.left }, true);
@@ -403,7 +417,7 @@ function act(action) {
   if (action === 'cheer') voice.tell('cheer' + (cheers++ % 3 + 1), me(), true);
   if (action === 'reps') seeing(performance.now()) && set && counts(set.move) ? voice.tell('reps_now', { ...me(), secs: set.count }, true) : voice.tell('reps_off', {}, true);
   // After pain he stops cheering and nudging for good, and the move is the easier one if they go on.
-  if (action === 'hurt') { session.pause(); coach.hurt = hurtNow = true; const m = move === 'rest' ? session.steps[p.idx + 1]?.move : move; if (m && !eased.has(m)) { eased.add(m); fig.set(figOf(m)); } tick(); voice.say('hurt'); paused(true); }
+  if (action === 'hurt') { session.pause(); pacer.hurt = hurtNow = true; const m = move === 'rest' ? session.steps[p.idx + 1]?.move : move; if (m && !eased.has(m)) { eased.add(m); fig.set(figOf(m)); } tick(); voice.say('hurt'); paused(true); }
 }
 function paused(on) { $('pause').textContent = t(on ? 'Resume' : 'Pause'); const q = $('quickPause'); q.dataset.say = on ? "I'm ready" : 'Pause'; q.textContent = t(q.dataset.say); $('next').disabled = on; fig.freeze(on); }
 
@@ -538,16 +552,16 @@ setInterval(() => {
   if (hm === store.get('time', '19:00') && store.get('rang') !== dayKey() && !days.includes(dayKey()) && dayFor(week) !== 'rest' && visible('home')) { store.set('rang', dayKey()); ring(); }
 }, 5000);
 // Everything kept in this browser, read again after someone logs in or out.
-function reread() { lang = firstLang(store.get('lang')); setScreen(lang); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
-account = mountAccount(store, () => { reread(); if (visible('home')) home(); });
+function reread() { lang = firstLang(store.get('lang')); setScreen(lang); setCoach(store.get('coach')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
+account = mountAccount(store, () => { reread(); if (visible('home')) start.due() ? start.about(true) : home(); });
 const calendar = mountCalendar({ store, days: () => days, week: () => week, setWeek: w => { week = w; store.set('week', week); setPlan(week[editing]); }, finished, home: () => { if (visible('home')) home(); }, toast, start: () => go('full'),
   editWeek: i => { $('myWeek').open = true; editing = i; setDay(i); setPlan(week[i]); $('myWeek').scrollIntoView({ block: 'center' }); $('myWeek').querySelector('summary').focus({ preventScroll: true }); } });
 $('sore').onclick = () => calendar.sore(() => begin('full', 'stretch'));
 const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) speakIn(v); return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
-$('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = start.about;
+$('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = () => start.about();
 // Moving 3D pictures use more battery, and some people would rather not have them.
 onLang(() => { $('flat').textContent = t(store.get('flat') ? 'Turn on 3D' : 'Turn off 3D'); }); $('flat').onclick = () => { store.set('flat', !store.get('flat')); try { sessionStorage.removeItem('josh.slow'); } catch { /* private window */ } location.reload(); };
 $('inOut').onclick = async () => { if (!account.email) return start.login(); await account.leave(); reread(); home(); toast(t(account.email ? "I can't reach FitBud right now, so you're still logged in." : 'You are logged out.')); };
-setScreen(lang);
+setCoach(store.get('coach')); setScreen(lang);
 const known = store.get('met') || days.length; $('splash').hidden = !known; // the first time, the opening page says the same and stays
 known ? home() : store.get('hello') ? start.about() : start.hi();

@@ -43,7 +43,7 @@ button.mic[aria-pressed=false]{background:none;color:inherit;box-shadow:inset 0 
 
 .ready{overflow-wrap:anywhere;font-size:17px;font-weight:700}
 .asks{display:flex;gap:10px}.ask{flex:1 1 0;display:grid;gap:4px;align-content:end;font-weight:600;font-size:16px}.ask:first-child{flex-grow:1.6}
-.ask :is(input,select){width:100%;min-height:52px;font:700 19px var(--font);color:var(--text);background:var(--raise);border:2px solid var(--edge);border-radius:16px;padding:0 14px}
+.ask input{width:100%;min-height:52px;font:700 19px var(--font);color:var(--text);background:var(--raise);border:2px solid var(--edge);border-radius:16px;padding:0 14px}
 #myName{width:150px;font-size:18px;margin-top:8px}
 
 /* Little height: a smaller Josh, and everything closer together */

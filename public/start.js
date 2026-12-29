@@ -18,10 +18,13 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
   const fine = (box, ...inputs) => { box.textContent = ''; for (const i of inputs) i.removeAttribute('aria-invalid'); return true; };
   const number = id => { const t = $(id).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
 
+  // An account without a weight and height is asked for them, also when this browser was used before the account was made.
+  const unasked = () => !store.get('body')?.shared, due = () => !!account.email && unasked() && !store.get('skipped');
+
   // ---- Log in ----
   const who = $('meetName'), email = $('email'), password = $('password'), wrong = $('loginError'); let joining = true, busy = false;
   function mode(join) {
-    joining = join; fine(wrong, who, email, password); $('nameAsk').hidden = !join; for (const s of document.querySelectorAll('#login .steps')) s.hidden = !join || !!store.get('met');
+    joining = join; fine(wrong, who, email, password); $('nameAsk').hidden = !join; for (const s of document.querySelectorAll('#login .steps')) s.hidden = !join || !unasked();
     $('loginTitle').textContent = t(join ? 'Create your account' : 'Welcome back'); $('loginGo').textContent = t(join ? 'Create account' : 'Log in');
     $('loginSwap').textContent = t(join ? 'I have an account' : 'Create an account'); $('passwordLabel').textContent = t(join ? 'Password, 8 characters or more' : 'Password');
     password.autocomplete = join ? 'new-password' : 'current-password';
@@ -41,20 +44,19 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
     const join = joining, label = $('loginGo').textContent; busy = true; $('loginGo').textContent = t(join ? 'Creating your account' : 'Logging in'); $('loginGo').setAttribute('aria-busy', 'true');
     try {
       if (join) store.set('name', cleanName(who.value));
-      const data = await account[join ? 'join' : 'login'](email.value.trim(), password.value);
+      await account[join ? 'join' : 'login'](email.value.trim(), password.value);
       password.value = ''; reread(); if ($('login').hidden) return;
-      // Someone who has been here before goes straight to today.
-      if (store.get('met') || data?.body || data?.goal || data?.days?.length) { store.set('met', true); home(); toast(t(join ? 'Your account is ready.' : 'Welcome back.')); } else { store.set('hello', true); about(); }
+      // Someone whose details are known goes straight to today.
+      if (!unasked()) { store.set('met', true); home(); toast(t(join ? 'Your account is ready.' : 'Welcome back.')); } else { store.set('hello', true); store.drop('skipped'); about(true); }
     } catch (err) { bad(wrong, err.status === 400 || err.status === 401 || err.status === 409 ? email : null, err.message); if (err.status === 409) { const said = err.message; mode(false); bad(wrong, null, said); password.focus(); } else $('loginGo').textContent = label; }
     finally { busy = false; $('loginGo').removeAttribute('aria-busy'); }
   };
   $('meetLang').onchange = () => { lang($('meetLang').value); mode(joining); }; // and lang() with nothing gives the current one
-  const first = () => { const met = !!store.get('met'); for (const s of document.querySelectorAll('.steps')) s.hidden = met; return !met; };
   $('hiLang').onchange = () => lang($('hiLang').value);
   function hi() { $('hiLang').value = lang(); show('hi'); }
   $('hiGo').onclick = () => login(true); $('hiLogin').onclick = () => login(false); $('hiGuest').onclick = () => { store.set('hello', true); about(); };
   $('loginBack').onclick = () => store.get('met') ? home() : hi();
-  function login(join = false) { first(); who.value = store.get('name', ''); mode(join); $('meetLang').value = lang(); show('login'); }
+  function login(join = false) { who.value = store.get('name', ''); mode(join); $('meetLang').value = lang(); show('login'); }
 
   // ---- About you ----
   // The BMI and the healthy range for this height follow along as the numbers are typed.
@@ -98,9 +100,9 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
     store.set('body', { ...(body()?.age ? { age: body().age } : {}), ...(gender ? { gender } : {}), height: Math.round(height()), weight: number('weight'), shared: true });
     const first = !store.get('met'); store.set('met', true); home(); if (!first) toast(t('Your details are saved.'));
   };
-  $('aboutSkip').onclick = () => { store.set('met', true); home(); };
-  function about() {
-    const met = !first(), b = body(), ft = $('unit').value === 'ft'; heightWords(ft); fine(oops, ...fields); gender = b?.gender ?? ''; setGender(gender);
+  $('aboutSkip').onclick = () => { store.set('met', true); store.set('skipped', true); home(); };
+  function about(asked = !store.get('met')) {
+    const met = !asked, b = body(), ft = $('unit').value === 'ft'; heightWords(ft); fine(oops, ...fields); document.querySelector('#about .steps').hidden = met; gender = b?.gender ?? ''; setGender(gender);
     if (b) { $('weight').value = b.weight; $('unit').value = 'cm'; $('height').value = b.height; unit(ft); }
     $('aboutGo').textContent = t(met ? 'Save my details' : 'Save and go to home'); $('aboutSkip').textContent = t(met ? 'Go back' : 'Skip this');
     $('aboutSmall').textContent = `${t("Ranges are for Indian adults, 18 and over. BMI can't tell muscle from fat, and it isn't a diagnosis.")} ${t(account.email ? 'Your details are saved to your account.' : 'Without an account, your details stay on this device.')}`;
@@ -129,5 +131,5 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
     show('moves');
   }
   $('movesGo').onclick = () => go(store.get('goal')); $('movesGoal').onclick = goal; $('movesHome').onclick = home;
-  return { hi, login, about, goal, moves };
+  return { hi, login, about, due, goal, moves };
 }
