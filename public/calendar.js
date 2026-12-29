@@ -143,7 +143,7 @@ export function mountCalendar({ store, days, week, setWeek, finished, home, toas
   // ---- Muscles ----
   const lastWeek = () => { const t = today(), from = shift(t, -6); return log().filter(e => !e.gone && e.day >= from && e.day <= t); };
   const sets = n => `${Number.isInteger(n) ? n : n.toFixed(1)} of ${WEEK_SETS} sets`;
-  function when(id) { const n = nextFor(id, week()); return !n ? "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull." : `Next: ${DAYS[n.id].name.toLowerCase()}, ${n.away === 0 ? 'today' : n.away === 1 ? 'tomorrow' : dateOf(shift(today(), n.away)).toLocaleDateString('en-GB', { weekday: 'long' })}.`; }
+  function when(id) { const n = nextFor(id, week()); return !n && id !== 'biceps' ? 'Not in your week. You can add it by changing a day in the calendar.' : !n ? "Not in your week. FitBud's moves need no equipment, and this muscle needs something to pull." : `Next: ${DAYS[n.id].name.toLowerCase()}, ${n.away === 0 ? 'today' : n.away === 1 ? 'tomorrow' : dateOf(shift(today(), n.away)).toLocaleDateString('en-GB', { weekday: 'long' })}.`; }
   const about = (id, had, note = '') => make('details', 'muscle', make('summary', '', make('span', '', make('b', '', MUSCLES[id].name), note || `${sets(had[id])} in the last 7 days`)), make('p', '', make('i', '', MUSCLES[id].latin), `. ${MUSCLES[id].does}`), make('p', '', make('b', '', 'To grow it: '), MUSCLES[id].grow), make('p', 'next', when(id)));
   // move: what is being done now, or nothing for the whole week.
   function openMuscles(move) {
