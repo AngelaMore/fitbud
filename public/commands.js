@@ -1,24 +1,25 @@
+// The Marathi is for the browser's backup ears: Saaras hands Marathi over in English.
 // Turns a transcript into an action. Deliberately strict: grunts, counting and chatter must not trigger anything.
 const strip = s => s.toLowerCase().normalize('NFC').replace(/़/g, '').replace(/[.,!?।"'’\-–—:;]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (text, phrases) => phrases.some(p => (' ' + text + ' ').includes(' ' + strip(p) + ' '));
 
-const HURT = ['hurts', 'hurting', 'pain', 'injured', 'dizzy', 'hurt', 'paining', 'दर्द', 'चोट', 'चक्कर', 'दुख रहा', 'दुख रही', 'तकलीफ', 'dard', 'chot', 'chakkar', 'dukh raha', 'dukh rahi', 'takleef'];
-const NO_HURT = ['no pain', 'not hurting', "doesn't hurt", "didn't hurt", 'does not hurt', 'दर्द नहीं', 'dard nahi'];
-const NEGATED = ["don't", 'dont', 'do not', 'not', 'मत', 'नहीं', 'mat', 'nahi', 'nahin'];
+const HURT = ['hurts', 'hurting', 'pain', 'injured', 'dizzy', 'hurt', 'paining', 'दर्द', 'चोट', 'चक्कर', 'दुख रहा', 'दुख रही', 'तकलीफ', 'dard', 'chot', 'chakkar', 'dukh raha', 'dukh rahi', 'takleef', 'दुखतंय', 'दुखतय', 'दुखते', 'दुखतं', 'दुखत आहे', 'दुखापत', 'त्रास होतोय'];
+const NO_HURT = ['no pain', 'not hurting', "doesn't hurt", "didn't hurt", 'does not hurt', 'दर्द नहीं', 'dard nahi', 'दुखत नाही'];
+const NEGATED = ["don't", 'dont', 'do not', 'not', 'मत', 'नहीं', 'mat', 'nahi', 'nahin', 'नको', 'नका', 'नाही'];
 const SKIP = ['skip', 'स्किप', 'छोड़ो', 'छोड़ दो', 'chhodo', 'chhod do', 'chodo', 'chod do'];
 const GROUPS = [
   // Before 'next', so that asking what comes next never skips anything.
-  ['whatnext', ["what's next", 'whats next', 'what is next', 'what comes next', 'what next', 'आगे क्या', 'अगला क्या', 'अब क्या', 'इसके बाद क्या', 'नेक्स्ट क्या', 'क्या है आगे', 'aage kya', 'agla kya', 'ab kya', 'iske baad kya', 'next kya']],
+  ['whatnext', ["what's next", 'whats next', 'what is next', 'what comes next', 'what next', 'आगे क्या', 'अगला क्या', 'अब क्या', 'इसके बाद क्या', 'नेक्स्ट क्या', 'क्या है आगे', 'aage kya', 'agla kya', 'ab kya', 'iske baad kya', 'next kya', 'पुढे काय', 'पुढचं काय', 'यानंतर काय']],
   ['done', ['done', 'finished', 'complete', 'completed', 'हो गया', 'हो गए', 'पूरा हुआ', 'पूरा हो गया', 'डन', 'ho gaya', 'ho gaye', 'pura hua']],
-  ['easier', ['easier', 'easy', 'tired', 'too hard', 'so hard', "can't do", 'modify', 'low impact', 'थक', 'थक गया', 'थक गई', 'आसान', 'मुश्किल', 'thak', 'thak gaya', 'thak gayi', 'aasan', 'mushkil', 'नहीं हो रहा', 'nahi ho raha']],
-  ['pause', ['pause', 'stop', 'wait', 'hold on', 'पॉज', 'स्टॉप', 'रुको', 'रुक जाओ', 'रोको', 'रोक दो', 'ruko', 'ruk jao', 'roko', 'rok do']],
-  ['next', ['next', 'नेक्स्ट', 'अगला', 'आगे', 'agla', 'aage', ...SKIP]],
-  ['resume', ['resume', 'ready', 'तैयार', 'रेडी', 'taiyar', 'tayyar', 'start', 'begin', 'continue', 'go', 'स्टार्ट', 'शुरू', 'शुरू करो', 'चलो', 'चालू', 'shuru', 'chalo', 'chalu']]
+  ['easier', ['easier', 'easy', 'tired', 'too hard', 'so hard', "can't do", 'modify', 'low impact', 'थक', 'थक गया', 'थक गई', 'आसान', 'मुश्किल', 'thak', 'thak gaya', 'thak gayi', 'aasan', 'mushkil', 'नहीं हो रहा', 'nahi ho raha', 'दमलो', 'दमले', 'थकलो', 'थकले', 'थकवा', 'सोपं', 'सोपा', 'सोपे', 'अवघड', 'कठीण', 'जमत नाही', 'होत नाही']],
+  ['pause', ['pause', 'stop', 'wait', 'hold on', 'पॉज', 'स्टॉप', 'रुको', 'रुक जाओ', 'रोको', 'रोक दो', 'ruko', 'ruk jao', 'roko', 'rok do', 'थांब', 'थांबा', 'थांबव', 'थांबवा']],
+  ['next', ['next', 'नेक्स्ट', 'अगला', 'आगे', 'agla', 'aage', 'पुढे', 'पुढचा', 'पुढचं', 'पुढचे', ...SKIP]],
+  ['resume', ['resume', 'ready', 'तैयार', 'रेडी', 'taiyar', 'tayyar', 'start', 'begin', 'continue', 'go', 'स्टार्ट', 'शुरू', 'शुरू करो', 'चलो', 'चालू', 'shuru', 'chalo', 'chalu', 'तयार', 'सुरू', 'सुरु', 'चला']]
 ];
 // A question about the clock can be longer than an order.
-const TIME = ['how much time', 'how much longer', 'time left', 'time is left', 'how long left', 'how long is left', 'how long to go', 'how many seconds', 'कितना समय', 'कितना टाइम', 'कितनी देर', 'कितने सेकंड', 'kitna samay', 'kitna time', 'kitni der', 'kitne second'];
+const TIME = ['how much time', 'how much longer', 'time left', 'time is left', 'how long left', 'how long is left', 'how long to go', 'how many seconds', 'कितना समय', 'कितना टाइम', 'कितनी देर', 'कितने सेकंड', 'kitna samay', 'kitna time', 'kitni der', 'kitne second', 'किती वेळ', 'किती सेकंद'];
 // Checked before 'easier', so that "I'm tired, I need a break" stops the clock.
-const BREAK = ['need a break', 'need break', 'take a break', 'a quick break', 'a short break', 'break please', 'ब्रेक चाहिए', 'ब्रेक लेना', 'ब्रेक दो', 'break chahiye', 'break do'];
+const BREAK = ['need a break', 'need break', 'take a break', 'a quick break', 'a short break', 'break please', 'ब्रेक चाहिए', 'ब्रेक लेना', 'ब्रेक दो', 'break chahiye', 'break do', 'ब्रेक हवा', 'ब्रेक पाहिजे', 'ब्रेक घेऊ'];
 const COACH = /^(?:hey |hi |हे )?(?:coach|josh|कोच|जोश)\s+(.+)/;
 
 // On the coach's call the same words mean something different: "I'm tired" is a reason to offer the short version.
@@ -58,7 +59,8 @@ export function parseCommand(raw) {
 // Bad days and walks. Words that point to self-harm are checked before anything else, and match from the start of a word.
 const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life', 'take my life', 'take my own life', 'suicid', 'want to die', 'wanna die', 'wish i was dead', 'wish i were dead', 'better off dead', 'hurt myself', 'hurting myself', 'harm myself', 'harming myself', 'self harm', 'cutting myself', "don't want to live", "don't want to be alive", 'no reason to live', 'end it all',
   'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत',
-  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du'];
+  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du',
+  'आत्महत्त्या', 'मरायचं', 'मरायचंय', 'मरावंसं', 'मरून जावंसं', 'मरण्याची इच्छा', 'जगायचं नाही', 'जगायचंच नाही', 'जगावंसं वाटत नाही', 'जगण्याची इच्छा नाही', 'जगण्यात अर्थ नाही', 'जीव द्याव', 'जीव द्यायचा', 'जीव देणार', 'स्वतःला संपव', 'स्वतःला मार', 'स्वतःला इजा', 'स्वत:ला संपव', 'स्वत:ला इजा', 'आयुष्य संपव'];
 const flat = s => strip(s).replace(/ँ/g, 'ं');
 export const isCrisis = raw => { const text = ' ' + flat(raw); return CRISIS.some(p => text.includes(' ' + flat(p))); };
 

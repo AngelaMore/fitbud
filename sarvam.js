@@ -49,10 +49,10 @@ async function once(dir, key, ending, make) {
 const free = () => {};
 export const speakCached = (text, lang, dir, pay = free) => once(dir, `${VOICE}|${SPEAKER}|${lang}|${text}`, '.mp3', () => { pay(PRICE.letter * text.length); return speak(text, lang); });
 
-// Josh's own lines in the user's language. tr is an English version that is safer to translate.
+// Josh's own lines in the user's language: written by hand if there is one, otherwise translated and kept. tr is an English version that is safer to translate.
 const TRANSLATE = 'sarvam-translate:v1';
 export async function lineIn(line, lang, dir, pay = free) {
-  if (!translated(lang)) return line[lang];
+  if (line[lang]) return line[lang];
   const text = line.tr ?? line.en;
   return (await once(dir, `${TRANSLATE}|${lang}|${text}`, '.txt', async () => {
     pay(PRICE.letter * text.length);

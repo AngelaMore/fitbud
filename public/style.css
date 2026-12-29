@@ -223,3 +223,6 @@ main:not(.wide) .stage.words{padding:24px calc(var(--side) + 40px) 24px max(var(
 .sheet{justify-content:flex-start}.hero>svg{width:min(52cqw,64dvh)}#week{gap:5px}#week div{flex:1}#week i{width:min(36px,100%);height:auto;aspect-ratio:1}#myWeek{padding-inline:12px 10px}.plans label{padding-inline:8px 26px}.days{max-width:150px}
 .move h1{font-size:24px}.move .quote{display:none}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}#splash{display:none}}
+/* Hindi and Marathi letters reach higher and lower than English ones, so their lines need more room. */
+:is(:lang(hi),:lang(mr)):is(h1,h2,.big,.caption,.goalword,.word,.tip,.days,button,.button,label,legend){line-height:1.25}:is(:lang(hi),:lang(mr)) .name h1{line-height:1.15}:is(:lang(hi),:lang(mr)):is(.small,.card,.ears){line-height:1.45}
+@media(max-width:340px),(max-height:340px){:is(:lang(hi),:lang(mr)) .open .big{font-size:17px;line-height:1.15;margin-bottom:8px}:is(:lang(hi),:lang(mr)) .plans b{font-size:15px;overflow-wrap:anywhere}}

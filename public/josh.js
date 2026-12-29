@@ -1,3 +1,4 @@
+import { onLang, t } from './i18n.js';
 // Josh himself. One drawing, five moods. The shirt takes its colour from --shirt, so he stands out on every background.
 const SKIN = '#b8704a', SHADE = '#8f5236', INK = '#141c30';
 const line = (d, stroke, width) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -22,13 +23,14 @@ const MOODS = {
 export function drawJosh(svg, mood) {
   if (svg.dataset.drawn === mood) return;
   svg.dataset.drawn = mood; svg.setAttribute('role', 'img'); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); // he always stands on the bottom edge
-  svg.setAttribute('aria-label', MOODS[mood][0]); svg.innerHTML = MOODS[mood][1];
+  svg.setAttribute('aria-label', t(MOODS[mood][0])); svg.innerHTML = MOODS[mood][1];
 }
 for (const svg of document.querySelectorAll('svg[data-josh]')) drawJosh(svg, svg.dataset.josh);
+onLang(() => { for (const svg of document.querySelectorAll('svg[data-drawn]')) svg.setAttribute('aria-label', t(MOODS[svg.dataset.drawn][0])); });
 
-// The row under Josh's words. The bars move only while he can really hear you.
-export function setEars(spans, text) {
-  for (const s of spans) { s.textContent = text; s.parentElement.classList.toggle('on', /^(Listening|Heard|Josh heard|Mic is on)/.test(text)); s.parentElement.classList.toggle('thinking', /^Josh heard/.test(text)); }
+// The row under Josh's words. The bars move only while he can really hear you. text is the English, which also says what the bars do.
+export function setEars(spans, text, vals) {
+  for (const s of spans) { s.textContent = t(text, vals); s.parentElement.classList.toggle('on', /^(Listening|Heard|Josh heard|Mic is on)/.test(text)); s.parentElement.classList.toggle('thinking', /^Josh heard/.test(text)); }
 }
 for (const s of document.querySelectorAll('.ears span')) s.insertAdjacentHTML('beforebegin', '<i class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b></i>');
 // Long lines, and languages with long words, get smaller type so that the buttons stay on the screen.

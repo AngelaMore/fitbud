@@ -23,13 +23,14 @@
   <div class="open">
     <h1 class="logo">Fit<span>Bud</span></h1>
     <p class="big">Josh calls. You move.<br>Your streak grows.</p>
+    <div class="pills" id="hiLang" role="radiogroup" aria-label="Language"></div>
     <div class="stack"><button class="main" id="hiGo">Get started</button><button class="line" id="hiLogin">Log in</button><button class="text" id="hiGuest">Try without an account</button></div>
   </div>
 </section>
 
 <section id="login" class="red" hidden>
   <div class="stage">
-    <header><b class="brand">FitBud</b><select id="meetLang" aria-label="Josh speaks"></select></header>
+    <header><b class="brand">FitBud</b><select id="meetLang" aria-label="Language"></select></header>
     <div class="track steps" role="img" aria-label="Step 1 of 2"><i style="--p:1"></i><i style="--p:0"></i></div>
     <div class="name"><h1>Hi, I'm Josh</h1><p class="big">Your coach for 20 minutes a day</p></div>
     <svg class="josh" data-josh="wave" viewBox="-30 0 360 300"></svg>
@@ -111,7 +112,7 @@
 
 <section id="home" class="red">
   <div class="hero">
-    <header><b class="brand">FitBud</b><select id="lang" aria-label="Josh speaks"></select></header>
+    <header><b class="brand">FitBud</b><select id="lang" aria-label="Language"></select></header>
     <h1><span id="streak">0</span><span class="days" id="streakText"></span></h1>
     <svg data-josh="wave" viewBox="30 0 310 300"></svg>
   </div>

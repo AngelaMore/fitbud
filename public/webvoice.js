@@ -2,8 +2,8 @@
 import { translated } from './langs.js';
 const Ears = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 export const canHear = () => Boolean(Ears);
-// Like Saaras, it hears English in the nine translated languages, because that is what the orders are written in.
-const code = lang => lang === 'hi' ? 'hi-IN' : 'en-IN';
+// The orders are written in English, Hindi and Marathi. In the other languages it hears English.
+const code = lang => lang === 'hi' || lang === 'mr' ? `${lang}-IN` : 'en-IN';
 
 export class WebEars {
   // on: { open, hearing, text, lost(why) }

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
 import { CHAT, chatLine, cleanName, cleanSecs } from './public/chat-lines.js';
-import { cleanLang, translated } from './public/langs.js';
+import { cleanLang } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
@@ -53,9 +53,9 @@ async function chatSay(req, send, pay) {
   if (!Object.hasOwn(CHAT, id ?? '')) return send(404, 'text/plain', 'No such line');
   if (!sarvam.enabled()) return send(503, 'text/plain', 'Voice is not set up');
   const day = new Date().toDateString(); if (day !== namedDay) { namedDay = day; named = 0; }
-  let name = translated(lang) || !CHAT[id].en.includes('{name}') ? '' : cleanName(m.name); // a translator would change the name
+  let name = !CHAT[id][lang] || !CHAT[id].en.includes('{name}') ? '' : cleanName(m.name); // a translator would change the name
   if (name && ++named > MAX_NAMED) name = '';
-  const say = l => chatLine(id, l, { name, secs }), text = await sarvam.lineIn({ en: say('en'), hi: say('hi') }, lang, WORDS, pay);
+  const say = l => chatLine(id, l, { name, secs }), text = CHAT[id][lang] ? say(lang) : await sarvam.lineIn({ en: say('en') }, lang, WORDS, pay);
   if (name) pay(sarvam.PRICE.letter * text.length);
   const audio = name ? await sarvam.speak(text, lang) : await sarvam.speakCached(text, lang, CACHE, pay);
   send(200, 'application/json', JSON.stringify({ text, audio: audio.toString('base64') }), { 'cache-control': 'no-store' });

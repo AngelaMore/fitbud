@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // What someone wants from FitBud, and the ten exercises that go with it. Also the BMI behind Josh's suggestion.
 // Each workout is ten exercises of two minutes: two sets of 45 seconds, with 15 seconds of rest after each. It starts gently and ends with a stretch.
 // The choice of moves is general guidance and has not been checked by a physiotherapist.
@@ -21,15 +22,15 @@ export const bmiOf = (cm, kg) => Math.round(kg / (cm / 100) ** 2 * 10) / 10;
 export const BANDS = [18.5, 23, 25];
 export function readBody({ age, height, weight }) {
   const bmi = bmiOf(height, weight), kilos = [Math.ceil(18.5 * (height / 100) ** 2), Math.floor(22.9 * (height / 100) ** 2)];
-  if (age < 18) return { bmi, band: 'young', goal: 'fit', title: 'Your BMI', text: "You're still growing, so the adult ranges don't fit you. A doctor can check it on a growth chart." };
-  const doctor = bmi < 16 || bmi >= 35 ? ' Please talk to a doctor before you start.' : '';
-  if (bmi < 18.5) return { bmi, kilos, band: 'low', goal: 'gain', title: "In the underweight range", text: `Let's build some muscle together.${doctor}` };
-  if (bmi < 23) return { bmi, kilos, band: 'good', goal: 'fit', title: "In the healthy range", text: "Nice. Let's keep you strong." };
-  return { bmi, kilos, band: bmi < 25 ? 'over' : 'high', goal: 'loss', title: bmi < 25 ? "In the overweight range" : "In the obese range", text: `We'll take it one day at a time.${doctor}` };
+  if (age < 18) return { bmi, band: 'young', goal: 'fit', title: t('Your BMI'), text: t("You're still growing, so the adult ranges don't fit you. A doctor can check it on a growth chart.") };
+  const doctor = bmi < 16 || bmi >= 35 ? ` ${t('Please talk to a doctor before you start.')}` : '';
+  if (bmi < 18.5) return { bmi, kilos, band: 'low', goal: 'gain', title: t('In the underweight range'), text: t("Let's build some muscle together.") + doctor };
+  if (bmi < 23) return { bmi, kilos, band: 'good', goal: 'fit', title: t('In the healthy range'), text: t("Nice. Let's keep you strong.") };
+  return { bmi, kilos, band: bmi < 25 ? 'over' : 'high', goal: 'loss', title: bmi < 25 ? t('In the overweight range') : t('In the obese range'), text: t("We'll take it one day at a time.") + doctor };
 }
 // Josh speaks up once when a choice doesn't suit the numbers. It stays their choice.
 export function goalWord(goal, body) {
-  if (goal === 'loss' && body?.band === 'low') return "You're already below the healthy range. I'd pick weight gain or general fitness, and see a doctor before losing any weight.";
-  if (goal !== 'fit' && body?.band === 'young') return "While you're still growing, I'd pick general fitness.";
-  return GOALS[goal]?.note ?? 'What are we working towards?';
+  if (goal === 'loss' && body?.band === 'low') return t("You're already below the healthy range. I'd pick weight gain or general fitness, and see a doctor before losing any weight.");
+  if (goal !== 'fit' && body?.band === 'young') return t("While you're still growing, I'd pick general fitness.");
+  return t(GOALS[goal]?.note ?? 'What are we working towards?');
 }

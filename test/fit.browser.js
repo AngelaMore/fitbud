@@ -2,12 +2,17 @@
 // in reach, and the app fills the window. No Sarvam key is needed. SHOTS=folder keeps a picture of each.
 import assert from 'node:assert/strict';
 import { launch } from './harness.js';
+import { WORDS } from '../public/words.js';
+import { LIBRARY } from '../public/library.js';
+
+// SPEAK=hi or SPEAK=mr checks the app in Hindi or Marathi. The physio's pages are left out there.
+const SPEAK = process.env.SPEAK || 'en', say = en => SPEAK === 'en' ? en : WORDS[en][SPEAK === 'hi' ? 0 : 1], moves = ['march', 'armcircles'].map(m => LIBRARY[m].name[SPEAK]).join('|');
 
 const SIZES = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 700], [1024, 768], [1024, 1366], [1280, 720], [1366, 650], [1440, 900], [1920, 1080], [2560, 1440]].filter((_, i) => !process.env.PART || i % 3 === Number(process.env.PART)); // PART=0, 1 or 2 runs a third of them, so three can run side by side
 const port = 4900 + 20 * (Number(process.env.PART) || 0), url = `http://localhost:${port}`, t = await launch(port, { voice: false }), problems = [], errors = []; let step = '', checks = 0;
 const open = async (o = {}) => {
   const c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', permissions: ['camera'], ...o }); if (!process.env.FONTS) await c.route(/fonts\.g/, r => r.abort());
-  await c.addInitScript(() => { localStorage['josh.lang'] ??= '"en"'; localStorage['josh.week'] = JSON.stringify(Array(7).fill('abs')); });
+  await c.addInitScript(speak => { localStorage['josh.lang'] ??= JSON.stringify(speak); localStorage['josh.week'] = JSON.stringify(Array(7).fill('abs')); }, SPEAK);
   const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p;
 };
 
@@ -45,8 +50,8 @@ try {
   step = 'first time'; const fresh = await open({ first: true }); await fresh.goto(url); await fresh.waitForSelector('#hi:not([hidden])'); await fits(fresh, 'hi', 'hiLogin');
   await fresh.click('#hiGo'); await fits(fresh, 'login', 'loginGo'); await fresh.click('#loginGo'); await fits(fresh, 'login-wrong'); await fresh.click('#loginBack'); await fresh.click('#hiGuest'); await fits(fresh, 'about', 'aboutGo');
   await fresh.selectOption('#unit', 'ft'); await fresh.fill('#height', '5'); await fresh.fill('#inches', '11'); await fresh.fill('#weight', '150'); await fits(fresh, 'about-feet', 'aboutGo');
-  await fresh.selectOption('#unit', 'cm'); await fresh.fill('#weight', '43'); await t.until(fresh, 'bandTitle', 'underweight'); await fits(fresh, 'bmi', 'aboutGo'); await fresh.click('#aboutGo'); await fresh.fill('#myName', 'Venkatanarasimharajuvari'); await fresh.locator('#myName').blur(); await fits(fresh, 'home-first'); await fresh.click('#goMoves'); await fits(fresh, 'goal', 'goalGo'); await fresh.click('#goalGo'); await fits(fresh, 'moves', 'movesGo'); await fresh.click('#movesHome'); await fits(fresh, 'home-name'); await fresh.click('#goFull'); await fits(fresh, 'cam', 'camGo'); await fresh.click('#camGo'); await fresh.waitForSelector('#camView:not([hidden])'); await fits(fresh, 'cam-on', 'camGo');
-  await fresh.click('#camGo'); await t.until(fresh, 'move', 'March|Arm circles'); await fits(fresh, 'work-camera', 'pause'); await fresh.context().close();
+  await fresh.selectOption('#unit', 'cm'); await fresh.fill('#weight', '43'); await t.until(fresh, 'bandTitle', say('In the underweight range')); await fits(fresh, 'bmi', 'aboutGo'); await fresh.click('#aboutGo'); await fresh.fill('#myName', 'Venkatanarasimharajuvari'); await fresh.locator('#myName').blur(); await fits(fresh, 'home-first'); await fresh.click('#goMoves'); await fits(fresh, 'goal', 'goalGo'); await fresh.click('#goalGo'); await fits(fresh, 'moves', 'movesGo'); await fresh.click('#movesHome'); await fits(fresh, 'home-name'); await fresh.click('#goFull'); await fits(fresh, 'cam', 'camGo'); await fresh.click('#camGo'); await fresh.waitForSelector('#camView:not([hidden])'); await fits(fresh, 'cam-on', 'camGo');
+  await fresh.click('#camGo'); await t.until(fresh, 'move', moves); await fits(fresh, 'work-camera', 'pause'); await fresh.context().close();
   step = 'home'; await page.goto(url); await fits(page, 'home');
   await page.click('#myWeek summary'); await fits(page, 'home-week'); await page.click('#myWeek summary');
   step = 'call'; await page.click('#callNow'); await fits(page, 'ring', 'answer');
@@ -54,7 +59,7 @@ try {
   // Without a voice this one passes too quickly to measure, so it is held still.
   await page.evaluate(() => { const r = document.getElementById('ring'); r.dataset.look = 'short'; document.getElementById('talking').hidden = true; document.getElementById('offer').hidden = false; }); await fits(page, 'offer', 'startShort');
   await page.click('#notToday');
-  step = 'workout'; await page.click('#goFull'); await sees('move', 'March'); await fits(page, 'work', 'pause');
+  step = 'workout'; await page.click('#goFull'); await sees('move', moves); await fits(page, 'work', 'pause');
   await page.click('#pause'); await fits(page, 'work-paused', 'pause'); await page.click('#quit');
   step = 'bad day'; await page.click('#badDay'); await t.wait(300); await fits(page, 'vent', 'ventWalk'); await page.click('#ventBye');
   step = 'walk'; await page.click('#goWalk'); await t.wait(300); await fits(page, 'walk', 'walkPause'); await page.click('#walkQuit');
@@ -65,6 +70,7 @@ try {
   await page.waitForSelector('#done:not([hidden])', { timeout: 15000 }); await fits(page, 'done', 'home2');
   await page.click('#home2'); await fits(page, 'home-streak');
 
+  if (SPEAK === 'en') {
   step = 'physio'; const desk = await open(); await desk.goto(url + '/physio.html'); await desk.waitForSelector('#welcome:not([hidden])'); await fits(desk, 'physio-welcome');
   await desk.click('#create'); await desk.click('#add'); await desk.fill('#name', 'Asha'); await desk.fill('#planTitle', 'Knee week 1'); await desk.fill('#planNote', 'Go slowly on the stairs this week.');
   for (const i of [0, 1, 2]) await desk.locator('#library button').nth(i).click();
@@ -75,6 +81,7 @@ try {
   await page.click('#start'); await sees('target', 'of|Hold'); await fits(page, 'plan-work', 'pause'); 
   await page.click('#hurt'); await page.waitForSelector('#end:not([hidden])'); await fits(page, 'plan-end', 'back');
   const other = await open(); await other.goto(url + '/plan.html'); await t.until(other, 'hello', 'private link'); await fits(other, 'plan-none');
+  }
 
   assert.deepEqual(errors, []); assert.ok(!problems.length, `${problems.length} problems\n  ${problems.join('\n  ')}`);
   console.log(`PASS: ${checks} screens fit, at ${SIZES.length} sizes.`);

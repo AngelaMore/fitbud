@@ -67,9 +67,16 @@ Steps are an estimate from the motion sensor (`public/walk.js`). Phones share it
 
 ## Languages
 
-Josh speaks 11 languages. Hindi and English lines are written by hand in `public/lines.js`. Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu are translated from the English by Sarvam Translate, one line at a time as it's needed, and kept in `data/words` so each is paid for once. **A native speaker should check each one.** To correct a line, edit its file there and delete the matching audio in `data/voice`.
+The whole app is in **English, Hindi and Marathi**: every screen, Josh's voice and his captions. Pick one on the opening page, or change it at the top of the home screen. Until someone picks, FitBud follows the phone's language, or uses English.
 
-In those nine, Saaras turns speech into English first, so spoken commands and the self-harm check work the same way. Buttons and screen text are in English. Physio plans stay in Hindi or English, because nobody has checked translations of them.
+- Screen text is in `public/words.js`, with the English as the key. A missing translation shows in English, and `test/words.test.js` finds it.
+- Josh's lines are in `public/lines.js` and `public/chat-lines.js`, and the exercises in `public/library.js`.
+- In Marathi, Saaras turns speech into English before the app reads it, so spoken commands and the self-harm check work the same way. The backup voice listens in Marathi itself.
+- The Hindi and Marathi have not been checked by a native speaker yet. **Someone should read them, starting with the helpline page.**
+
+Josh can also speak Bengali, Gujarati, Kannada, Malayalam, Odia, Punjabi, Tamil and Telugu, with the screens in English. Those lines are translated by Sarvam Translate, one at a time as needed, and kept in `data/words` so each is paid for once. To correct one, edit its file there and delete the matching audio in `data/voice`.
+
+The physio's page is in English, and physio plans are in Hindi or English, because nobody has checked translations of them.
 
 ## Physio plans
 
@@ -107,7 +114,7 @@ Physio plans and accounts need a database there, because Vercel keeps no files. 
 | --- | --- |
 | Saaras v4, realtime | Hears commands during calls and workouts |
 | Bulbul v4 Flash | Josh's voice |
-| Sarvam Translate v1 | Puts Josh's lines and the workout instructions into nine more languages |
+| Sarvam Translate v1 | Puts Josh's lines and the workout instructions into eight more languages |
 | Sarvam 105B | Answers questions that start with "Josh", and talks with you on bad days and walks |
 
 ## Interface
