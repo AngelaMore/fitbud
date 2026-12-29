@@ -46,16 +46,17 @@ const SHE = {
 const OTHER = {
   bn: [[/জোশের/g, 'শান্তির'], [/জোশ/g, 'শান্তি']],
   gu: [[/જોશે /g, 'શાંતિએ '], [/જોશ/g, 'શાંતિ'], [/તમારો કોચ/g, 'તમારી કોચ'], [/હલાવતો/g, 'હલાવતી'], [/હસતો/g, 'હસતી']],
-  pa: [[/ਜੋਸ਼/g, 'ਸ਼ਾਂਤੀ'], [/ਤੁਹਾਡਾ ਕੋਚ/g, 'ਤੁਹਾਡੀ ਕੋਚ'], [/ਰਿਹਾ ਹੈ/g, 'ਰਹੀ ਹੈ'], [/ਦਾ (ਹੈ|ਹੋਇਆ)/g, (m, b) => 'ਦੀ ' + (b === 'ਹੈ' ? b : 'ਹੋਈ')], [/ੇਗਾ/g, 'ੇਗੀ']]
+  pa: [[/ਜੋਸ਼/g, 'ਸ਼ਾਂਤੀ'], [/ਤੁਹਾਡਾ ਕੋਚ/g, 'ਤੁਹਾਡੀ ਕੋਚ'], [/ਰਿਹਾ ਹੈ/g, 'ਰਹੀ ਹੈ'], [/ਦਾ (ਹੈ|ਹੋਇਆ)/g, (m, b) => 'ਦੀ ' + (b === 'ਹੈ' ? b : 'ਹੋਈ')], [/ੇਗਾ/g, 'ੇਗੀ']],
+  ta: [[/ஜோஷுக்கு/g, 'சாந்திக்கு'], [/ஜோஷ்/g, 'சாந்தி'], [/ஜோஷ(?=[ாிு])/g, 'சாந்திய']]
 };
-const HAS = { en: /\bJosh\b/, hi: /जोश/, mr: /जोश/, bn: /জোশ/, gu: /જોશ/, pa: /ਜੋਸ਼/ };
+const HAS = { en: /\bJosh\b/, hi: /जोश/, mr: /जोश/, bn: /জোশ/, gu: /જોશ/, pa: /ਜੋਸ਼/, ta: /ஜோஷ/ };
  export const SAYS_HER = Object.keys(HAS);
 // A sentence on the screen. lang is the screen's language, but a missing translation leaves it in English.
 export function aboutCoach(text, lang, coach) {
   if (coach !== 'her') return text;
   const l = HAS.en.test(text) ? 'en' : lang; if (!HAS[l]?.test(text)) return text;
   if (l === 'en') return NAME.en(SHE.en(text));
-  if (OTHER[l]) return text.split(/(?<=[।.!?])(?=\s)/).map(s => HAS[l].test(s) ? OTHER[l].reduce((x, [re, to]) => x.replace(re, to), s) : s).join('');
+  if (OTHER[l]) return text.split(/(?<=[।.!?])(?=\s)/).map(s => HAS[l].test(s) ? OTHER[l].reduce((x, [re, to]) => x.replace(re, to), s) : s.replace(/^ਸੁਣ ਰਿਹਾ ਹੈ/, 'ਸੁਣ ਰਹੀ ਹੈ')).join('');
   return text.split(/(?<=[।.!?])(?=\s)/).map(s => HAS[l].test(s) ? NAME[l](SHE[l](s)) : s.replace(/^सुन रहा है/, 'सुन रही है')).join('');
 }
 

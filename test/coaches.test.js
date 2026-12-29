@@ -1,7 +1,8 @@
 // Shanti says what Josh says, about herself, in every language written by hand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COACHES, aboutCoach, cleanCoach, lineBy } from '../public/coaches.js';
+import { readdirSync } from 'node:fs';
+import { COACHES, SAYS_HER, aboutCoach, cleanCoach, lineBy } from '../public/coaches.js';
 import { LINES } from '../public/lines.js';
 import { CHAT, chatLine } from '../public/chat-lines.js';
 import { WORDS } from '../public/words.js';
@@ -32,4 +33,11 @@ test('two voices, both quieter on bad days', () => {
 test('the choice follows the account, and both names are heard', () => {
   assert.equal(cleanData({ coach: 'her' }).coach, 'her'); assert.equal(cleanData({ coach: 'x' }).coach, undefined);
   for (const s of ['Shanti, how many are left?', 'शांति कितने बचे हैं', 'Josh, how many are left?']) assert.equal(parseCommand(s)?.action, 'ask', s);
+});
+test('every language with screens of its own can name Shanti', async () => {
+  for (const f of readdirSync(new URL('../public/words/', import.meta.url))) {
+    const lang = f.slice(0, 2), book = (await import('../public/words/' + f)).default; assert.ok(SAYS_HER.includes(lang), `${lang} is missing from coaches.js`);
+    const josh = book.Josh, her = aboutCoach(josh, lang, 'her'); assert.notEqual(her, josh);
+    for (const [en, s] of Object.entries(book)) if (/\bJosh\b/.test(en)) assert.ok(!aboutCoach(s, lang, 'her').includes(josh.slice(0, 3)), s);
+  }
 });
