@@ -5,7 +5,7 @@ import { mountCalendar, workingLine } from './calendar.js';
 import { joinLogs, shift } from './log.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName, moveName } from './easier.js';
-import { coach, firstLang, onLang, ready, screen, setCoach, setScreen, t } from './i18n.js';
+import { coach, coachName, firstLang, onLang, ready, screen, setCoach, setScreen, t } from './i18n.js';
 import { COACHES } from './coaches.js';
 import { parseCommand } from './commands.js';
 import { mountAvatar } from './avatar.js';
@@ -100,10 +100,10 @@ async function pickCoach(id) {
   const v = makeVoice(); await v.open(); if (v === voice && (visible('home') || visible('hi'))) v.say('meet');
 }
 onLang(() => {
-  const all = Object.entries(COACHES), name = c => c.name[screen()];
-  $('coaches').replaceChildren(); cards($('coaches'), 'coach', all.map(([id, c]) => [id, name(c), t(c.note)]), pickCoach)(coach());
+  const all = Object.entries(COACHES), name = coachName;
+  $('coaches').replaceChildren(); cards($('coaches'), 'coach', all.map(([id, c]) => [id, name(id), t(c.note)]), pickCoach)(coach());
   $('coaches').querySelectorAll('label').forEach((l, i) => l.append(portrait(all[i][0])));
-  $('hiCoach').replaceChildren(); pill($('hiCoach'), 'hiCoach', all.map(([id, c]) => [id, `${name(c)}, ${t(c.short)}`]), pickCoach)(coach());
+  $('hiCoach').replaceChildren(); pill($('hiCoach'), 'hiCoach', all.map(([id, c]) => [id, `${name(id)}, ${t(c.short)}`]), pickCoach)(coach());
 });
 
 function makeVoice() {
