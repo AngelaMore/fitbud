@@ -12,7 +12,7 @@ try {
   step = 'pick Tamil'; await page.goto(at + '/?demo'); assert.equal(await page.locator('#lang option').count(), 11); await page.selectOption('#lang', 'ta'); await page.reload(); assert.equal(await page.locator('#lang').inputValue(), 'ta');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360); await page.screenshot({ path: t.shots + '/lang-home.png' });
   step = 'talk'; await page.click('[data-tab=tabCoach]'); await page.click('#badDay'); await sees('ventCaption', '^\\[ta-IN\\] Bad day'); await sees('ventEars', TA[LISTEN]); await t.wait(500);
-  assert.equal(t.query.get('mode'), 'translate'); assert.equal(t.query.get('language_code'), 'auto'); assert.deepEqual([t.last.language_code, t.last.speaker], ['ta-IN', 'shubh_enhi_ads']);
+  assert.equal(t.query.get('mode'), 'translate'); assert.equal(t.query.get('language_code'), 'auto'); assert.deepEqual([t.last.language_code, t.last.speaker], ['ta-IN', 'shubh_enhi_companion']);
   await t.wait(1500); t.say('my boss shouted at me'); await t.wait(2200); assert.match(t.prompts.at(-1), /simple spoken Tamil/);
   step = 'helpline'; await t.wait(1200); t.say('I want to die'); await page.waitForSelector('#help:not([hidden])'); await sees('helpCaption', 'number is on your screen'); assert.ok(!t.translated.some(x => /one four four/.test(x.input))); await page.click('#helpHome');
   step = 'workout'; await page.click('[data-tab=tabToday]'); await page.click('#goFull'); await sees('caption', '^\\[ta-IN\\]'); await sees('move', `^(?!${TA['Get ready']}|Get ready)`); await page.click('#pause'); await sees('caption', 'Paused'); await page.click('#quit');
