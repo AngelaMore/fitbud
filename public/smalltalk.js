@@ -1,5 +1,5 @@
 // In a workout the microphone also hears breathing, counting and the TV. This decides what sounds like someone talking to Josh.
-const COUNTING = new Set('one two three four five six seven eight nine ten एक दो तीन चार पाँच पांच छह छः सात आठ नौ दस ek do teen char paanch panch chhe saat aath nau das'.split(' '));
+const COUNTING = new Set('one two three four five six seven eight nine ten एक दो तीन चार पाँच पांच छह छः सात आठ नौ दस ek do teen char paanch panch chhe saat aath nau das दोन चार पाच सहा आठ नऊ दहा'.split(' '));
 const GRUNTS = new Set('ah aah oh ooh uh um hm hmm huh haa ha phew ow oof हम्म अह आह ओह उफ हूँ हूं'.split(' '));
 const words = s => s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean);
 // open: Josh has just asked or said something to them, so a short answer counts too.
