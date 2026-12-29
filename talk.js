@@ -37,7 +37,7 @@ export class Talk {
     }
     this.moved++; this.pending = `${this.pending} ${text}`.trim().slice(-1500); this.arm();
   }
-  crisis() { this.stop(); this.history = []; this.tell({ t: 'crisis' }); }
+  crisis(hurt = false) { this.stop(); this.history = []; this.tell({ t: 'crisis', ...(hurt && { hurt }) }); }
 
   async answer() {
     if (this.over || this.busy || !this.pending) return;

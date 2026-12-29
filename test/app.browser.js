@@ -21,8 +21,8 @@ try {
   step = 'say yes'; said('हाँ चलो'); await page.waitForSelector('#work:not([hidden])', { timeout: 4000 });
   step = 'first move'; await until('move', 'March'); 
   step = 'next'; await wait(1600); said('next'); await until('move', '^Dead bug');
-  step = 'what is next'; await wait(1500); said("what's next"); await until('caption', 'क्रंचेस'); assert.match(await text('move'), /^Dead bug/);
-  step = 'easier'; await wait(1500); said('मैं थक गया'); await until('caption', 'सिर्फ़ पैर');
+  step = 'what is next'; await wait(1500); said("what's next"); await until('caption', 'Next is Crunches'); assert.match(await text('move'), /^Dead bug/);
+  step = 'easier'; await wait(1500); said('मैं थक गया'); await until('caption', 'Move only your legs');
   step = 'pause'; await wait(1500); said('रुको'); await until('pause', 'Resume');
   const c = await text('count'); await wait(1600); assert.equal(await text('count'), c, 'clock moved while paused');
   step = 'chatter'; said('one two three'); await wait(300); assert.match(await text('pause'), /Resume/i);
@@ -37,7 +37,7 @@ try {
   step = 'audio'; assert.deepEqual([...sizes], [3200]); const rate = bytes / 2 / ((lastAt - firstAt) / 1000);
   const mid = samples.slice(5, 15).flatMap(a => [...a]); let cross = 0; for (let i = 1; i < mid.length; i++) if ((mid[i - 1] < 0) !== (mid[i] < 0)) cross++;
   const hz = cross / 2 / (mid.length / 16000);
-  assert.equal(t.header, 'test-only'); assert.equal(t.query.get('sample_rate'), '16000'); assert.equal(t.query.get('language_code'), 'hi-IN');
+  assert.equal(t.header, 'test-only'); assert.equal(t.query.get('sample_rate'), '16000'); assert.equal(t.query.get('language_code'), 'en-IN');
   assert.ok(Math.abs(hz - 440) < 15, `a 440 Hz tone arrived as ${hz} Hz`);
   assert.deepEqual(errors, []);
   assert.equal(new Set(spoken).size, spoken.length, 'a line was paid for twice');

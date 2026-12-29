@@ -1,4 +1,5 @@
 import { LINES } from './lines.js';
+import { lineBy } from './coaches.js';
 import { translated } from './langs.js';
 import { soundsLike } from './smalltalk.js';
 import { CHAT, chatLine } from './chat-lines.js';
@@ -12,6 +13,9 @@ export class Voice {
   // extra goes along when the microphone opens, so that the server knows which physio session this is.
   constructor(lang, on, extra = () => ({})) { this.lang = lang; this.on = on; this.extra = extra; this.clips = new Map(); this.lines = new Map(); this.saying = ''; this.until = 0; this.replying = 0; this.turns = false; this.webEars = null; }
   // on.backup: 'spare' uses the browser's own ears and mouth when Sarvam can't be reached, 'only' never asks Sarvam. Without it there is no backup.
+  // on.coach: which of the two coaches is talking.
+  get coach() { return this.on.coach ?? 'josh'; }
+  line(id) { return lineBy(id, LINES[id], this.coach); }
   get hears() { return Boolean(this.ws || this.webEars?.live); }
   async open() {
     if (!this.ctx) {
@@ -34,13 +38,13 @@ export class Voice {
   }
   // Josh's line in the user's language. If the translation can't be had, English is better than nothing.
   words(id) {
-    if (!this.lines.has(id)) this.lines.set(id, fetch(`/api/line?line=${id}&lang=${this.lang}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(() => { this.lines.delete(id); return LINES[id].en; }));
+    if (!this.lines.has(id)) this.lines.set(id, fetch(`/api/line?line=${id}&lang=${this.lang}&coach=${this.coach}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(() => { this.lines.delete(id); return this.line(id).en; }));
     return this.lines.get(id);
   }
   load(id, headers) {
     if (LINES[id] && !LINES[id][this.lang]) this.words(id);
     if (!this.clips.has(id)) {
-      const p = fetch(id.startsWith('/') ? id : `/api/say?line=${id}&lang=${this.lang}`, { headers }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
+      const p = fetch(id.startsWith('/') ? id : `/api/say?line=${id}&lang=${this.lang}&coach=${this.coach}`, { headers }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b));
       p.catch(() => this.clips.delete(id)); this.clips.set(id, p);
     }
     return this.clips.get(id);
@@ -48,17 +52,18 @@ export class Voice {
   // own is for a physio's words, which are not in LINES: { text, headers }, with id as the address of the audio.
   // Resolves true if he got to the end without something else being said.
   async say(id, own) {
-    const turn = this.start(), text = own?.text ?? LINES[id][this.lang] ?? await this.words(id);
+    const turn = this.start(), text = own?.text ?? this.line(id)[this.lang] ?? await this.words(id);
     if (this.turn !== turn) return false;
     this.on.caption(text);
     try { if (this.on.backup === 'only') throw new Error('browser voice'); const clip = await this.load(id, own?.headers); if (this.turn === turn) await this.play(clip, text); }
-    catch { if (this.turn === turn) await this.spare(text, LINES[id], turn); }
+    catch { if (this.turn === turn) await this.spare(text, own ? null : this.line(id), turn); }
     return this.turn === turn;
   }
   start() { if (this.webTalk) { this.webTalk = 0; hushMouth(); this.on.speaking?.(false); } this.replying = 0; return this.turn = Symbol(); }
   // No audio from Sarvam: the browser's voice if it may, or else just time to read the caption.
   async spare(text, line, turn) {
     const said = this.on.backup && await webSay(text, line ? webLang(text, line, this.lang) : this.lang, {
+      coach: this.coach,
       started: secs => { if (this.turn !== turn) return; this.src?.stop(); this.src = null; this.webTalk = performance.now(); this.saying = plain(text); this.until = performance.now() + secs * 1500 + 900; this.on.speaking?.(true, secs); },
       word: () => { if (this.turn === turn) this.webTalk = performance.now(); }
     });
@@ -70,13 +75,13 @@ export class Voice {
   // answer: the next cue waits for it, as it does for his other answers.
   async tell(id, vals = {}, answer = false) {
     const turn = this.start(), line = CHAT[id]; if (answer) this.replying = performance.now() + 6000;
-    if (line[this.lang]) this.on.caption(chatLine(id, this.lang, vals));
+    if (line[this.lang]) this.on.caption(chatLine(id, this.lang, vals, this.coach));
     const early = this.early; this.early = null;
     const got = await (early?.id === id && early.name === vals.name ? early.made : this.make(id, vals));
     if (this.turn !== turn) return false;
-    const text = got?.text ?? chatLine(id, this.lang, vals); this.on.caption(text);
+    const text = got?.text ?? chatLine(id, this.lang, vals, this.coach); this.on.caption(text);
     if (got) { if (answer) this.replying = performance.now() + got.clip.duration * 1000; await this.play(got.clip, text); }
-    else { await this.spare(text, { en: chatLine(id, 'en', vals) }, turn); }
+    else { await this.spare(text, { en: chatLine(id, 'en', vals, this.coach) }, turn); }
     if (this.turn !== turn) return false;
     if (answer) this.replying = 0; return true;
   }
@@ -84,7 +89,7 @@ export class Voice {
   async make(id, vals) {
     if (this.on.backup === 'only') return null;
     try {
-      const r = await fetch('/api/chat-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line: id, lang: this.lang, ...vals }), signal: AbortSignal.timeout(7000) });
+      const r = await fetch('/api/chat-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line: id, lang: this.lang, coach: this.coach, ...vals }), signal: AbortSignal.timeout(7000) });
       if (!r.ok) throw new Error(r.status); const m = await r.json(); return { text: m.text, clip: await this.decode(m.audio) };
     } catch { return null; }
   }
@@ -158,7 +163,7 @@ export class Voice {
       if (this.next !== ws) return ws.close();
       this.ws = ws;
       const known = this.said.length ? { before: { history: this.said, offered: this.offered } } : {};
-      this.send({ t: 'hello', lang: this.lang, mode: this.mode, ...known, ...this.extra() });
+      this.send({ t: 'hello', lang: this.lang, coach: this.coach, mode: this.mode, ...known, ...this.extra() });
       if (!this.node) {
         const src = this.ctx.createMediaStreamSource(this.stream); this.node = new AudioWorkletNode(this.ctx, 'mic');
         this.node.port.onmessage = e => {
@@ -187,7 +192,7 @@ export class Voice {
       }
       if (m.t === 'reply') this.sayAudio(m.text, m.audio).catch(() => {}).then(() => { this.on.replied?.(); if (m.offer) this.on.offer?.(); });
       if (m.t === 'reply_failed') this.on.failed?.(m.offer);
-      if (m.t === 'crisis') this.on.crisis?.();
+      if (m.t === 'crisis') this.on.crisis?.(m.hurt);
       if (m.t === 'hearing' && !(this.mode === 'workout' && performance.now() < this.until)) this.on.hearing?.(); // not when it may be his own voice
       if (m.t === 'talked_out') this.on.talkedOut?.();
     };
