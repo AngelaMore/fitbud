@@ -10,7 +10,7 @@ import { cleanLang, translated } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall, parseVent, parseWalk } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
-import { heardIn, sound, tongue, writtenIn } from './tongue.js';
+import { heardIn, saidIn, sound, tongue, writtenIn } from './tongue.js';
 import { openPlans } from './store.js';
 import { openAccounts } from './accounts.js';
 import { allowed, gate } from './gate.js';
@@ -182,8 +182,9 @@ wss.on('connection', (ws, req) => {
   const parse = text => mode === 'call' ? parseCall(text) : mode === 'vent' ? parseVent(text, talk.offered) : mode === 'walk' ? parseWalk(text) : parseCommand(text);
   function heardNext(text, { language, confidence } = {}) {
     if (!text.trim()) return;
-    const l = tongue(language), next = heardIn({ language, confidence, text }, spoken); if (!planned || next === 'en' || next === 'hi') spoken = next; // nobody has checked a physio's plan in the others
-    if (translated(lang) || !language || l === 'en' || l === 'hi' || isCrisis(text) || (parse(text)?.action ?? 'ask') !== 'ask') return heard(text, text).catch(e => console.error(e.message));
+    const l = saidIn(language, text), next = heardIn({ language, confidence, text }, spoken); if (!planned || next === 'en' || next === 'hi') spoken = next; // nobody has checked a physio's plan in the others
+    if (confidence < 0.6) console.log('Unsure of the language:', language, confidence, 'answering in', spoken); // never the words
+    if (translated(lang) || (!l && !language) || l === 'en' || l === 'hi' || isCrisis(text) || (parse(text)?.action ?? 'ask') !== 'ask') return heard(text, text).catch(e => console.error(e.message));
     queue = queue.then(async () => {
       if (ws.readyState !== 1) return;
       let plain = text; try { pay(sarvam.PRICE.letter * text.length); plain = await sarvam.inEnglish(text, l ? sarvam.CODES[l] : language); } catch (e) { console.error(e.message); }
