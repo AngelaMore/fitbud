@@ -1,6 +1,20 @@
 // Every word on the screens, as 'English': ['Hindi', 'Marathi']. Edit freely. Keep the parts in {braces}: the app fills them in.
 // The Hindi and Marathi are written by hand and should be checked by someone who grew up with each language.
 export const WORDS = {
+  // The four sections of home, and the headings in them
+  'Sections': ['हिस्से', 'विभाग'],
+  'Today': ['आज', 'आज'],
+  'Coach': ['कोच', 'कोच'],
+  'Me': ['मेरा', 'माझे'],
+  'Move with Josh': ['जोश के साथ कसरत', 'जोशसोबत व्यायाम'],
+  'Your week': ['आपका हफ़्ता', 'तुमचा आठवडा'],
+  'Pain and physio': ['दर्द और फ़िज़ियो', 'वेदना आणि फिजिओ'],
+  'Talk and call': ['बातचीत और कॉल', 'गप्पा आणि कॉल'],
+  'Your daily call': ['आपकी रोज़ की कॉल', 'तुमचा रोजचा कॉल'],
+  'Your progress': ['आपकी प्रगति', 'तुमची प्रगती'],
+  'Your details': ['आपकी जानकारी', 'तुमची माहिती'],
+  'Settings': ['सेटिंग', 'सेटिंग'],
+  'Privacy and safety': ['निजता और सुरक्षा', 'गोपनीयता आणि सुरक्षितता'],
   // The choice of coach
   'Your coach': ['आपका कोच', 'तुमचा कोच'],
   'Full of energy': ['जोश से भरपूर', 'उत्साहाने भरलेला'],
@@ -132,7 +146,6 @@ export const WORDS = {
   // Camera check
   'Camera check': ['कैमरा जाँच', 'कॅमेरा तपासणी'],
   'Prop your phone up and step back': ['फ़ोन टिकाकर रखें और पीछे हटें', 'फोन टेकवून ठेवा आणि मागे सरका'],
-  'Can you see your head and feet?': ['सिर और पैर दिख रहे हैं?', 'डोके आणि पाय दिसतात का?'],
   'Turn on the camera': ['कैमरा चालू करें', 'कॅमेरा सुरू करा'],
   'Try the camera again': ['कैमरा फिर से आज़माएँ', 'कॅमेरा पुन्हा सुरू करून पाहा'],
   'Start without the camera': ['कैमरे के बिना शुरू करें', 'कॅमेऱ्याशिवाय सुरू करा'],
@@ -140,7 +153,6 @@ export const WORDS = {
   'Looking good. Josh is ready when you are.': ['बढ़िया। आप तैयार हों तो जोश भी तैयार है।', 'छान. तुम्ही तयार असाल तर जोशही तयार आहे.'],
   'Looking good, {name}. Josh is ready when you are.': ['बढ़िया, {name}। आप तैयार हों तो जोश भी तैयार है।', 'छान, {name}. तुम्ही तयार असाल तर जोशही तयार आहे.'],
   "I can't reach the camera. Allow it in your browser, or start without it.": ['कैमरा नहीं खुल रहा। ब्राउज़र में इजाज़त दें, या इसके बिना शुरू करें।', 'कॅमेरा उघडत नाही. ब्राउझरमध्ये परवानगी द्या, किंवा त्याशिवाय सुरू करा.'],
-  "The camera is a mirror, so that you can check your own form. The picture never leaves this device, and Josh can't see it: he can hear you.": ['कैमरा एक आईना है, ताकि आप अपना पोज़ खुद देख सकें। तस्वीर इस डिवाइस से बाहर नहीं जाती। जोश इसे देख नहीं सकता, वह आपको सुन सकता है।', 'कॅमेरा म्हणजे आरसा, म्हणजे तुमची पोझ तुम्हीच पाहू शकता. चित्र या डिव्हाइसबाहेर जात नाही. जोशला ते दिसत नाही, तो तुम्हाला ऐकू शकतो.'],
   'You, as in a mirror': ['आप, जैसे आईने में', 'तुम्ही, आरशात दिसता तसे'],
 
   // Home
@@ -184,7 +196,6 @@ export const WORDS = {
   'with Josh, 15 min': ['जोश के साथ, 15 मिनट', 'जोशसोबत, 15 मिनिटे'],
   'Bad day?': ['दिन खराब गया?', 'दिवस वाईट गेला?'],
   'Tell Josh': ['जोश को बताएँ', 'जोशला सांगा'],
-  'See your own form': ['अपना पोज़ देखें', 'तुमची पोझ पाहा'],
   'Month before': ['पिछला महीना', 'मागचा महिना'],
   'Month after': ['अगला महीना', 'पुढचा महिना'],
   ', done': [', पूरा', ', पूर्ण'],
@@ -436,6 +447,7 @@ export const WORDS = {
   'Warms up your {muscles}': ['इनका वॉर्म-अप: {muscles}', 'यांचा वॉर्म-अप: {muscles}'],
   'Next, works your {muscles}': ['अब आगे इन पर असर: {muscles}', 'पुढे यांचा व्यायाम: {muscles}'],
   'Works your {muscles}': ['इन पर असर: {muscles}', 'यांचा व्यायाम: {muscles}'],
+  'Not in your week. You can add it by changing a day in the calendar.': ['यह आपके हफ़्ते में नहीं है। कैलेंडर में किसी दिन का वर्कआउट बदलकर इसे जोड़ सकते हैं।', 'हे तुमच्या आठवड्यात नाही. कॅलेंडरमध्ये एखाद्या दिवसाचा वर्कआउट बदलून ते जोडू शकता.'],
   'Works your {muscles}.': ['इन पर असर: {muscles}।', 'यांचा व्यायाम: {muscles}.'],
   'Workouts': ['वर्कआउट', 'वर्कआउट'],
   'Weight': ['वज़न', 'वजन'],
@@ -489,7 +501,7 @@ export const WORDS = {
   "Pick from {lo} to {hi} kg. Below {lo} kg isn't healthy for your height, so FitBud won't plan for it.": ['{lo} से {hi} किलो के बीच चुनें। {lo} किलो से कम आपकी लंबाई के लिए सेहतमंद नहीं है, इसलिए FitBud उसका प्लान नहीं बनाएगा।', '{lo} ते {hi} किलोमध्ये निवडा. {lo} किलोपेक्षा कमी तुमच्या उंचीसाठी निरोगी नाही, म्हणून FitBud त्याचा प्लॅन करणार नाही.'],
   'Enter a target from {lo} to {hi} kg.': ['{lo} से {hi} किलो के बीच लक्ष्य लिखें।', '{lo} ते {hi} किलोमधील लक्ष्य लिहा.'],
   'Your target is saved.': ['आपका लक्ष्य सेव हो गया।', 'तुमचे लक्ष्य सेव्ह झाले.'],
-  'Weight is hidden. You can turn it on again on the home screen.': ['वज़न छिपा दिया है। आप इसे होम स्क्रीन पर फिर चालू कर सकते हैं।', 'वजन लपवले आहे. तुम्ही ते होम स्क्रीनवर पुन्हा चालू करू शकता.'],
+  'Weight is hidden. You can turn it on again under Me.': ['वज़न छिपा दिया है। आप इसे "मेरा" में फिर चालू कर सकते हैं।', 'वजन लपवले आहे. तुम्ही ते "माझे" मध्ये पुन्हा चालू करू शकता.'],
   'Weight is back in your calendar.': ['वज़न फिर से आपके कैलेंडर में है।', 'वजन पुन्हा तुमच्या कॅलेंडरमध्ये आहे.'],
   '{n} of {all} sets in the last 7 days': ['पिछले 7 दिन में {all} में से {n} सेट', 'मागच्या 7 दिवसांत {all} पैकी {n} सेट'],
   'Not in your week. You can add it by changing a day in the calendar.': ['आपके हफ़्ते में नहीं है। कैलेंडर में कोई दिन बदलकर इसे जोड़ सकते हैं।', 'तुमच्या आठवड्यात नाही. कॅलेंडरमध्ये एखादा दिवस बदलून ते जोडू शकता.'],
@@ -534,5 +546,20 @@ export const WORDS = {
   'Your muscles light up here as you work them.': ['जैसे-जैसे आप मेहनत करेंगे, आपकी मांसपेशियां यहां चमकेंगी।', 'तुम्ही व्यायाम कराल तसे तुमचे स्नायू इथे उजळतील.'],
   'Not worked in the last 7 days: {muscles}.': ['पिछले 7 दिन में इन पर काम नहीं हुआ: {muscles}।', 'मागच्या 7 दिवसांत यांचा व्यायाम झाला नाही: {muscles}.'],
   'Your week now has a day off between hard days.': ['अब आपके हफ़्ते में कड़ी मेहनत वाले दिनों के बीच एक दिन का गैप है।', 'आता तुमच्या आठवड्यात जोरदार दिवसांच्या मध्ये एक दिवस सुट्टी आहे.'],
-  '5 sets or more': ['5 सेट या ज़्यादा', '5 सेट किंवा जास्त']
+  '5 sets or more': ['5 सेट या ज़्यादा', '5 सेट किंवा जास्त'],
+  // Josh counting through the camera
+  "Josh counts your reps from where your joints are. That's worked out on this device, and the picture never leaves it. The first time takes about 9 MB of data.": ['जोश आपके जोड़ों की जगह देखकर रेप गिनता है। यह काम इसी डिवाइस पर होता है, और तस्वीर इससे बाहर नहीं जाती। पहली बार लगभग 9 MB डेटा लगता है।', 'जोश तुमच्या सांध्यांची जागा पाहून रेप मोजतो. हे काम याच डिव्हाइसवर होते, आणि चित्र याबाहेर जात नाही. पहिल्यांदा सुमारे 9 MB डेटा लागतो.'],
+  'So Josh can count your reps': ['ताकि जोश आपके रेप गिन सके', 'म्हणजे जोश तुमचे रेप मोजू शकेल'],
+  'Getting ready to count your reps': ['आपके रेप गिनने की तैयारी हो रही है', 'तुमचे रेप मोजायची तयारी सुरू आहे'],
+  "I can't count on this device, but you can still see yourself": ['इस डिवाइस पर गिनती नहीं हो सकती, पर आप खुद को देख सकते हैं', 'या डिव्हाइसवर मला मोजता येत नाही, पण तुम्ही स्वतःला पाहू शकता'],
+  'I can see all of you': ['आप पूरे दिख रहे हैं', 'तुम्ही पूर्ण दिसत आहात'],
+  'Step back until I can see your feet': ['पीछे जाएँ, जब तक आपके पैर न दिखें', 'तुमचे पाय दिसेपर्यंत मागे जा'],
+  'Step back': ['पीछे जाएँ', 'मागे जा'],
+  'reps': ['रेप', 'रेप'],
+  'steps': ['कदम', 'पावले'],
+  'seconds': ['सेकंड', 'सेकंद'],
+  'Reps': ['रेप', 'रेप'],
+  'Steps': ['कदम', 'पावले'],
+  'Seconds held': ['सेकंड रुके', 'सेकंद धरले'],
+  'Motivate me': ['हौसला बढ़ाओ', 'प्रोत्साहन द्या'],
 };

@@ -18,8 +18,11 @@ const GROUPS = [
 ];
 // A question about the clock can be longer than an order.
 const TIME = ['how much time', 'how much longer', 'time left', 'time is left', 'how long left', 'how long is left', 'how long to go', 'how many seconds', 'कितना समय', 'कितना टाइम', 'कितनी देर', 'कितने सेकंड', 'kitna samay', 'kitna time', 'kitni der', 'kitne second', 'किती वेळ', 'किती सेकंद'];
+const REPS = ['how many reps', 'how many have i done', 'how many did i do', 'what is my count', "what's my count", 'कितने रेप', 'कितने हुए', 'कितने कर लिए', 'kitne rep', 'kitne hue', 'kitne kar liye', 'किती झाले', 'किती रेप'];
+const CHEER = ['motivate me', 'motivation', 'cheer me', 'encourage me', 'push me', 'मोटिवेट', 'मोटिवेशन', 'हौसला', 'हिम्मत दो', 'motivate karo', 'hausla', 'himmat do', 'प्रोत्साहन', 'हिंमत द्या'];
 // Checked before 'easier', so that "I'm tired, I need a break" stops the clock.
-const BREAK = ['need a break', 'need break', 'take a break', 'a quick break', 'a short break', 'break please', 'ब्रेक चाहिए', 'ब्रेक लेना', 'ब्रेक दो', 'break chahiye', 'break do', 'ब्रेक हवा', 'ब्रेक पाहिजे', 'ब्रेक घेऊ'];
+const BREAK = ['need a break', 'need break', 'take a break', 'a quick break', 'a short break', 'break please', 'ब्रेक चाहिए', 'ब्रेक लेना', 'ब्रेक दो', 'break chahiye', 'break do', 'ब्रेक हवा', 'ब्रेक पाहिजे', 'ब्रेक घेऊ',
+  'need some rest', 'need a rest', 'need a little rest', 'need to rest', 'want to rest', 'आराम चाहिए', 'विश्रांती हवी', 'विश्रांती पाहिजे'];
 const COACH = /^(?:hey |hi |हे )?(?:coach|josh|shanti|shanthi|कोच|जोश|शांति|शान्ति|शांती)\s+(.+)/;
 
 // On the coach's call the same words mean something different: "I'm tired" is a reason to offer the short version.
@@ -44,6 +47,8 @@ export function parseCommand(raw) {
   const coach = text.match(COACH);
   if (coach) text = coach[1];
   if (text.split(' ').length <= 9 && has(text, TIME)) return { action: 'time', text: text.slice(0, 200) };
+  if (text.split(' ').length <= 9 && has(text, REPS)) return { action: 'reps', text: text.slice(0, 200) };
+  if (text.split(' ').length <= 6 && has(text, CHEER) && !has(text, NEGATED)) return { action: 'cheer', text: text.slice(0, 200) };
   if (text.split(' ').length <= 9 && has(text, BREAK) && !has(text, NEGATED)) return { action: 'pause' };
   if (text.split(' ').length <= 6) {
     for (const [action, phrases] of GROUPS) {
@@ -58,8 +63,8 @@ export function parseCommand(raw) {
 
 // Bad days and walks. Words that point to self-harm are checked before anything else, and match from the start of a word.
 const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life', 'take my life', 'take my own life', 'suicid', 'want to die', 'wanna die', 'wish i was dead', 'wish i were dead', 'better off dead', 'hurt myself', 'hurting myself', 'harm myself', 'harming myself', 'self harm', 'cutting myself', "don't want to live", "don't want to be alive", 'no reason to live', 'end it all',
-  'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत',
-  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du',
+  'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत', 'मरना है', 'मर जाना है', 'मर जाऊं',
+  'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du', 'marna hai', 'mar jana hai', 'mar jau', 'marayche', 'maraycha',
   'आत्महत्त्या', 'मरायचं', 'मरायचंय', 'मरावंसं', 'मरून जावंसं', 'मरण्याची इच्छा', 'जगायचं नाही', 'जगायचंच नाही', 'जगावंसं वाटत नाही', 'जगण्याची इच्छा नाही', 'जगण्यात अर्थ नाही', 'जीव द्याव', 'जीव द्यायचा', 'जीव देणार', 'स्वतःला संपव', 'स्वतःला मार', 'स्वतःला इजा', 'स्वत:ला संपव', 'स्वत:ला इजा', 'आयुष्य संपव'];
 const flat = s => strip(s).replace(/ँ/g, 'ं');
 export const isCrisis = raw => { const text = ' ' + flat(raw); return CRISIS.some(p => text.includes(' ' + flat(p))); };

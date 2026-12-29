@@ -15,7 +15,7 @@ try {
   const until = (id, re) => t.until(page, id, re);
   step = 'home'; await page.goto('http://localhost:4800/?demo'); await wait(300); await page.screenshot({ path: shots + '/1-home.png', fullPage: true });
   assert.equal(await text('streak'), '0');
-  step = 'ring'; await page.click('#callNow'); await wait(300); await page.screenshot({ path: shots + '/2-ring.png' });
+  step = 'ring'; await page.click('[data-tab=tabCoach]'); await page.click('#callNow'); await wait(300); await page.screenshot({ path: shots + '/2-ring.png' });
   step = 'answer'; await page.click('#answer'); await until('callEars', 'Listening'); await wait(1500);
   await page.screenshot({ path: shots + '/3-call.png' });
   step = 'say yes'; said('हाँ चलो'); await page.waitForSelector('#work:not([hidden])', { timeout: 4000 });
@@ -37,7 +37,7 @@ try {
   step = 'audio'; assert.deepEqual([...sizes], [3200]); const rate = bytes / 2 / ((lastAt - firstAt) / 1000);
   const mid = samples.slice(5, 15).flatMap(a => [...a]); let cross = 0; for (let i = 1; i < mid.length; i++) if ((mid[i - 1] < 0) !== (mid[i] < 0)) cross++;
   const hz = cross / 2 / (mid.length / 16000);
-  assert.equal(t.header, 'test-only'); assert.equal(t.query.get('sample_rate'), '16000'); assert.equal(t.query.get('language_code'), 'en-IN');
+  assert.equal(t.header, 'test-only'); assert.equal(t.query.get('sample_rate'), '16000'); assert.equal(t.query.get('language_code'), 'auto');
   assert.ok(Math.abs(hz - 440) < 15, `a 440 Hz tone arrived as ${hz} Hz`);
   assert.deepEqual(errors, []);
   assert.equal(new Set(spoken).size, spoken.length, 'a line was paid for twice');

@@ -42,12 +42,25 @@ const SHE = {
   hi: s => s.replace(/सकता/g, 'सकती').replace(re(`(ता|रहा)(?= है${end})`), m => m.slice(0, -1) + 'ी').replace(re(`गा${end}`), 'गी').replace(/आपका कोच/g, 'आपकी कोच').replace(/का कोच है/g, 'की कोच है'),
   mr: s => s.replace(re(`(?<=[\\u0900-\\u097f])तो${end}`), 'ते').replace(/ तो /g, ' ती ').replace(/जोश हा /g, 'जोश ही ').replace(/तुमचा कोच/g, 'तुमची कोच')
 };
-const HAS = { en: /\bJosh\b/, hi: /जोश/, mr: /जोश/ };
+// The languages with a file in words/: her name with its endings, and the verbs that change with it. Each needs an entry here, or her screens would say Josh.
+const OTHER = {
+  bn: [[/জোশের/g, 'শান্তির'], [/জোশ/g, 'শান্তি']],
+  gu: [[/જોશે /g, 'શાંતિએ '], [/જોશ/g, 'શાંતિ'], [/તમારો કોચ/g, 'તમારી કોચ'], [/હલાવતો/g, 'હલાવતી'], [/હસતો/g, 'હસતી']],
+  pa: [[/ਜੋਸ਼/g, 'ਸ਼ਾਂਤੀ'], [/ਤੁਹਾਡਾ ਕੋਚ/g, 'ਤੁਹਾਡੀ ਕੋਚ'], [/ਰਿਹਾ ਹੈ/g, 'ਰਹੀ ਹੈ'], [/ਦਾ (ਹੈ|ਹੋਇਆ)/g, (m, b) => 'ਦੀ ' + (b === 'ਹੈ' ? b : 'ਹੋਈ')], [/ੇਗਾ/g, 'ੇਗੀ']],
+  ta: [[/ஜோஷுக்கு/g, 'சாந்திக்கு'], [/ஜோஷ்/g, 'சாந்தி'], [/ஜோஷ(?=[ாிு])/g, 'சாந்திய']],
+  te: [[/జోష్\u200c?/g, 'శాంతి']],
+  kn: [[/ಜೋಶ್\u200c?/g, 'ಶಾಂತಿ']],
+  ml: [[/ജോഷിന്റെ/g, 'ശാന്തിയുടെ'], [/ജോഷിനോട്/g, 'ശാന്തിയോട്'], [/ജോഷിനൊപ്പ/g, 'ശാന്തിക്കൊപ്പ'], [/ജോഷിന്/g, 'ശാന്തിക്ക്'], [/ജോഷ്/g, 'ശാന്തി']],
+  od: [[/ଜୋଶ/g, 'ଶାନ୍ତି']]
+};
+const HAS = { en: /\bJosh\b/, hi: /जोश/, mr: /जोश/, bn: /জোশ/, gu: /જોશ/, pa: /ਜੋਸ਼/, ta: /ஜோஷ/, te: /జోష్/, kn: /ಜೋಶ್/, ml: /ജോഷ/, od: /ଜୋଶ/ };
+ export const SAYS_HER = Object.keys(HAS);
 // A sentence on the screen. lang is the screen's language, but a missing translation leaves it in English.
 export function aboutCoach(text, lang, coach) {
   if (coach !== 'her') return text;
-  const l = HAS.en.test(text) ? 'en' : lang; if (!HAS[l].test(text)) return text;
+  const l = HAS.en.test(text) ? 'en' : lang; if (!HAS[l]?.test(text)) return text;
   if (l === 'en') return NAME.en(SHE.en(text));
+  if (OTHER[l]) return text.split(/(?<=[।.!?])(?=\s)/).map(s => HAS[l].test(s) ? OTHER[l].reduce((x, [re, to]) => x.replace(re, to), s) : s.replace(/^ਸੁਣ ਰਿਹਾ ਹੈ/, 'ਸੁਣ ਰਹੀ ਹੈ')).join('');
   return text.split(/(?<=[।.!?])(?=\s)/).map(s => HAS[l].test(s) ? NAME[l](SHE[l](s)) : s.replace(/^सुन रहा है/, 'सुन रही है')).join('');
 }
 
@@ -56,7 +69,7 @@ const softer = new Map();
 export function lineBy(id, line, coach) {
   if (coach !== 'her' || !line) return line;
   if (HER[id]) return HER[id];
-  if (!/^(meet|start|call|offer|decline|half|push|round|rest|done|paus|resum|hurt|vent|walk|plan|cheer|set|last|help|time|break|back|skip|easi|ask|praise|small)/.test(id)) return line;
+  if (!/^(meet|start|call|offer|decline|half|push|round|rest|done|paus|resum|hurt|vent|walk|plan|cheer|set|last|help|time|break|back|skip|easi|ask|praise|small|go_|count_|hold_|nudge|see_|safe_|reps)/.test(id)) return line;
   if (!softer.has(line)) softer.set(line, Object.fromEntries(Object.entries(line).map(([l, s]) => { const k = NAME[l] ? l : 'en'; return [l, NAME[k](I[k](s)).replace(/!/g, k === 'hi' ? '।' : '.')]; })));
   return softer.get(line);
 }
