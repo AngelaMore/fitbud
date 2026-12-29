@@ -65,7 +65,7 @@ const softer = new Map();
 export function lineBy(id, line, coach) {
   if (coach !== 'her' || !line) return line;
   if (HER[id]) return HER[id];
-  if (!/^(meet|start|call|offer|decline|half|push|round|rest|done|paus|resum|hurt|vent|walk|plan|cheer|set|last|help|time|break|back|skip|easi|ask|praise|small)/.test(id)) return line;
+  if (!/^(meet|start|call|offer|decline|half|push|round|rest|done|paus|resum|hurt|vent|walk|plan|cheer|set|last|help|time|break|back|skip|easi|ask|praise|small|go_|count_|hold_|nudge|see_|safe_|reps)/.test(id)) return line;
   if (!softer.has(line)) softer.set(line, Object.fromEntries(Object.entries(line).map(([l, s]) => { const k = NAME[l] ? l : 'en'; return [l, NAME[k](I[k](s)).replace(/!/g, k === 'hi' ? '।' : '.')]; })));
   return softer.get(line);
 }
