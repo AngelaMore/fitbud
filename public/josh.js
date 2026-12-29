@@ -1,3 +1,4 @@
+import { coach, onLang, t } from './i18n.js';
 // Josh himself. One drawing, five moods. The shirt takes its colour from --shirt, so he stands out on every background.
 const SKIN = '#b8704a', SHADE = '#8f5236', INK = '#141c30';
 const line = (d, stroke, width) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -19,16 +20,42 @@ const MOODS = {
   gentle: ['Josh with a gentle smile', body + line('M115 117q11 -3 23 -9M185 117q-11 -3 -23 -9', INK, 7) + eyes + line('M128 162Q150 180 172 162', INK, 7)],
   cheer: ['Josh cheering with both arms up', `${armUp}<g transform="translate(300 0) scale(-1 1)">${armUp}</g>${body}${line('M114 113q12 -10 25 -5M186 113q-12 -10 -25 -5', INK, 7)}${line('M117 133q10 -13 20 0M163 133q10 -13 20 0', INK, 6)}<path d="M118 150H182Q180 190 150 190Q120 190 118 150Z" fill="${INK}"/><path d="M123 150H177L175 160H125Z" fill="#fff"/><path d="M132 182Q150 168 168 182Q161 190 150 190Q139 190 132 182Z" fill="#ff8f86"/>`]
 };
-export function drawJosh(svg, mood) {
-  if (svg.dataset.drawn === mood) return;
-  svg.dataset.drawn = mood; svg.setAttribute('role', 'img'); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); // he always stands on the bottom edge
-  svg.setAttribute('aria-label', MOODS[mood][0]); svg.innerHTML = MOODS[mood][1];
+// Shanti, in the same moods: a side plait, a teal top, and a smaller, softer smile.
+const HAIR = '#4a2c3f', TEAL = '#2fc0ae';
+const herArm = `${line('M232 250L298 200L288 100', SKIN, 26)}<path d="M232 250L268 223" fill="none" stroke="${TEAL}" stroke-width="46" stroke-linecap="round"/><circle cx="288" cy="88" r="20" fill="${SKIN}"/>`;
+const herWave = `<g class="wave">${herArm}${line('M277 80l-6 -23M286 76l0 -27M297 79l8 -23M272 94l-17 -7', SKIN, 10)}</g>`;
+const plait = [[92, 204, -14], [87, 224, 14], [92, 244, -14], [88, 263, 14]].map(([x, y, turn]) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="13" transform="rotate(${turn} ${x} ${y})" fill="${HAIR}" stroke="#2f1a28" stroke-width="2.5"/>`).join('') + `<rect x="80" y="273" width="19" height="9" rx="4" fill="#fff"/><path d="M81 282Q90 306 98 282Z" fill="${HAIR}"/>`;
+const herBody = `<path d="M82 128Q74 24 150 22Q226 24 218 128L210 192Q150 214 90 192Z" fill="${HAIR}"/><path d="M46 304Q48 226 112 211H188Q252 226 254 304Z" fill="${TEAL}"/><path d="M116 210Q150 262 184 210Z" fill="${SHADE}"/><rect x="129" y="170" width="42" height="52" rx="19" fill="${SHADE}"/>
+<circle cx="95" cy="138" r="11" fill="${SHADE}"/><circle cx="205" cy="138" r="11" fill="${SHADE}"/><circle cx="94" cy="155" r="5" fill="#ffd27a"/><circle cx="206" cy="155" r="5" fill="#ffd27a"/><rect x="95" y="58" width="110" height="139" rx="55" fill="${SKIN}"/><path d="M90 132Q80 34 150 30Q220 34 210 132Q206 92 174 62Q144 102 90 132Z" fill="${HAIR}"/>${plait}${line('M150 136q6 8 -1 10', SHADE, 4)}`;
+const herBrow = line('M116 116q11 -7 22 -3M184 116q-11 -7 -22 -3', HAIR, 5);
+const herEyes = [127, 173].map(x => { const out = x < 150 ? -1 : 1; return `<circle cx="${x}" cy="131" r="6.5" fill="${INK}"/><circle cx="${x + 2.2}" cy="128.5" r="2" fill="#fff"/>${line(`M${x - out * 7} 126q${out * 8} -6 ${out * 16} 1`, INK, 3.5)}`; }).join('');
+const restful = line('M118 131q9 7 18 0M164 131q9 7 18 0', INK, 4.5), lips = '#a8434f', herSmile = `<path d="M130 160Q150 166 170 160Q165 178 150 178Q135 178 130 160Z" fill="#fff" stroke="${lips}" stroke-width="4" stroke-linejoin="round"/>`;
+const HERS = {
+  wave: herWave + herBody + herBrow + herEyes + herSmile,
+  smile: herBody + herBrow + herEyes + herSmile,
+  talk: `${herBody}${herBrow}${herEyes}<path d="M134 160Q150 155 166 160Q165 180 150 180Q135 180 134 160Z" fill="${INK}" stroke="${lips}" stroke-width="4"/>`,
+  live: `<g class="breath">${herBody}<g class="brow">${herBrow}</g><g class="eyes">${herEyes}</g><path class="shut" d="M132 162Q150 175 168 162" fill="none" stroke="${lips}" stroke-width="6" stroke-linecap="round"/><g class="mouth"><path d="M132 159Q150 154 168 159Q167 182 150 182Q133 182 132 159Z" fill="${INK}" stroke="${lips}" stroke-width="4"/></g></g>`,
+  gentle: herBody + herBrow + restful + line('M132 163Q150 176 168 163', lips, 6),
+  cheer: `${herArm}<g transform="translate(300 0) scale(-1 1)">${herArm}</g>${herBody}${herBrow}${restful}${herSmile}`
+};
+// Draws the chosen coach, or the one named in who.
+export function drawJosh(svg, mood, who = coach()) {
+  if (svg.dataset.drawn === mood && svg.dataset.who === who) return;
+  svg.dataset.drawn = mood; svg.dataset.who = who; svg.setAttribute('role', 'img'); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); // always standing on the bottom edge
+  svg.setAttribute('aria-label', t(MOODS[mood][0])); svg.innerHTML = who === 'her' ? HERS[mood] : MOODS[mood][1];
+}
+// A small head and shoulders for the coach picker, where the name stands beside it.
+export function portrait(who) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '62 8 176 176'); svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = who === 'her' ? HERS.smile : MOODS.smile[1]; return svg;
 }
 for (const svg of document.querySelectorAll('svg[data-josh]')) drawJosh(svg, svg.dataset.josh);
+onLang(() => { for (const svg of document.querySelectorAll('svg[data-drawn]')) svg.setAttribute('aria-label', t(MOODS[svg.dataset.drawn][0])); });
+document.addEventListener('coach', () => { for (const svg of document.querySelectorAll('svg[data-drawn]')) drawJosh(svg, svg.dataset.drawn); });
 
-// The row under Josh's words. The bars move only while he can really hear you.
-export function setEars(spans, text) {
-  for (const s of spans) { s.textContent = text; s.parentElement.classList.toggle('on', /^(Listening|Heard|Josh heard|Mic is on)/.test(text)); s.parentElement.classList.toggle('thinking', /^Josh heard/.test(text)); }
+// The row under Josh's words. The bars move only while he can really hear you. text is the English, which also says what the bars do.
+export function setEars(spans, text, vals) {
+  for (const s of spans) { s.textContent = t(text, vals); s.parentElement.classList.toggle('on', /^(Listening|Heard|Josh heard|Mic is on)/.test(text)); s.parentElement.classList.toggle('thinking', /^Josh heard/.test(text)); }
 }
 for (const s of document.querySelectorAll('.ears span')) s.insertAdjacentHTML('beforebegin', '<i class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b></i>');
 // Long lines, and languages with long words, get smaller type so that the buttons stay on the screen.

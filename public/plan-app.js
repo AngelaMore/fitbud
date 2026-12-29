@@ -5,6 +5,8 @@ import { dayKey } from './workout.js';
 import { mountFigure } from './figure.js';
 import { drawJosh, setBars, setBig, setCaption, setEars } from './josh.js';
 import { Voice } from './voice.js';
+import { coach, setCoach, t } from './i18n.js';
+import { aboutCoach } from './coaches.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -17,6 +19,9 @@ const key = store.get('plan', '');
 // A physio's plan stays in Hindi or English: nobody has checked machine translations of it.
 const planLang = l => l === 'hi' ? 'hi' : 'en';
 let lang = planLang(store.get('lang', 'hi')), plan, run, voice, timer, wake, shown = '', turn = 0, lastLeft = null;
+// The coach is the one chosen at home. This page is in English, so its few sentences about Josh only need the name changed.
+setCoach(store.get('coach')); document.title = aboutCoach(document.title, 'en', coach());
+for (const walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT); walk.nextNode();) walk.currentNode.data = aboutCoach(walk.currentNode.data, 'en', coach());
 const fig = mountFigure($('workFig'));
 
 function show(id) { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; scrollTo(0, 0); }
@@ -67,12 +72,12 @@ async function open() {
   if (!key) { $('hello').textContent = 'Open the private link your physio sent you.'; return; }
   $('loading').hidden = false;
   try { plan = await api('GET', ''); home(); }
-  catch (e) { $('hello').textContent = e.status ? e.message : "Josh can't reach FitBud. Check your internet, then reload this page."; }
+  catch (e) { $('hello').textContent = e.status ? e.message : t("Josh can't reach FitBud. Check your internet, then reload this page."); }
   $('loading').hidden = true;
 }
 
 function makeVoice() {
-  return voice ??= new Voice(lang, {
+  return voice ??= new Voice(lang, { coach: coach(),
     caption: t => { $('planCaption').hidden = false; setCaption(['caption', 'planCaption', 'endCaption', 'helpCaption'].map($), t); },
     ears: (on, why) => ears(on ? (run ? 'Listening. Say "done", "pause", "what\'s next" or "it hurts".' : 'Listening. Say "start", or "not today".') : why || ''),
     crisis: help,
@@ -123,7 +128,7 @@ function help(hurt) {
   const v = voice; voice = null; stop(); v?.hush(); v?.deafen(); show('help'); voice = v; voice?.say('help');
 }
 
-const sayOwn = (part, text, item) => voice.say(`/api/plan/say?session=${run.s.id}&item=${item}&part=${part}`, { text, headers: { 'x-key': key } });
+const sayOwn = (part, text, item) => voice.say(`/api/plan/say?session=${run.s.id}&item=${item}&part=${part}&coach=${coach()}`, { text, headers: { 'x-key': key } });
 async function sayItem(i) {
   const it = run.s.items[i], mine = shown, v = voice;
   await (it.ex ? v.say(it.ex) : sayOwn('how', `${it.name}. ${it.how}`, i));

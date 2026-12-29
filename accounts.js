@@ -1,4 +1,4 @@
-// Accounts: an email and a password, and a copy of the streak, week, plan, gender, height and weight, so they follow someone to another phone.
+// Accounts: an email and a password, and a copy of the streak, week, plan, workout log, gender, height and weights, so they follow someone to another phone.
 // Kept in the Upstash database when there is one, otherwise in a file.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -8,7 +8,9 @@ import { oops } from './plans.js';
 import { DAYS } from './public/routines.js';
 import { GOALS, within } from './public/goals.js';
 import { LANGS } from './public/langs.js';
+import { COACHES } from './public/coaches.js';
 import { cleanName } from './public/chat-lines.js';
+import { cleanAim, joinLogs, joinScales } from './public/log.js';
 
 const STAY = 90 * 86400, WINDOW = 15 * 60, MAX_FILE_KEYS = 5000;
 const hash = s => createHash('sha256').update('fitbud:' + s).digest('hex'), crypt = promisify(scrypt);
@@ -56,8 +58,11 @@ export function cleanData(d) {
   if (Array.isArray(d?.week) && d.week.length === 7 && d.week.every(x => typeof x === 'string' && Object.hasOwn(DAYS, x))) out.week = d.week;
   if (typeof d?.goal === 'string' && Object.hasOwn(GOALS, d.goal)) out.goal = d.goal;
   if (typeof d?.lang === 'string' && Object.hasOwn(LANGS, d.lang)) out.lang = d.lang;
+  if (typeof d?.coach === 'string' && Object.hasOwn(COACHES, d.coach)) out.coach = d.coach;
   if (typeof d?.time === 'string' && /^\d\d:\d\d$/.test(d.time)) out.time = d.time;
   const b = d?.body; if (b && within('height', b.height) && within('weight', b.weight)) out.body = { ...(b.gender === 'male' || b.gender === 'female' ? { gender: b.gender } : {}), height: b.height, weight: b.weight };
+  const log = joinLogs(d?.log), scale = joinScales(d?.scale), aim = cleanAim(d?.aim);
+  if (log.length) out.log = log; if (Object.keys(scale).length) out.scale = scale; if (aim) out.aim = aim; if (typeof d?.noscale === 'boolean') out.noscale = d.noscale;
   return out;
 }
 
@@ -97,6 +102,7 @@ export class Accounts {
   async save(token, input) {
     const { id, a } = await this.find(token), next = cleanData(input);
     next.days = dates([...a.data.days, ...next.days]); next.rested = dates([...a.data.rested, ...next.rested]);
+    if (next.log) next.log = joinLogs(a.data.log, next.log); if (next.scale) next.scale = joinScales(a.data.scale, next.scale);
     a.data = { ...a.data, ...next }; await this.keep.set(`account:${id}`, a); return { data: a.data };
   }
   async leave(token) { if (token) await this.keep.remove(`login:${hash(token)}`); }

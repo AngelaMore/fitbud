@@ -2,8 +2,8 @@
 import { translated } from './langs.js';
 const Ears = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 export const canHear = () => Boolean(Ears);
-// Like Saaras, it hears English in the nine translated languages, because that is what the orders are written in.
-const code = lang => lang === 'hi' ? 'hi-IN' : 'en-IN';
+// The orders are written in English, Hindi and Marathi. In the other languages it hears English.
+const code = lang => lang === 'hi' || lang === 'mr' ? `${lang}-IN` : 'en-IN';
 
 export class WebEars {
   // on: { open, hearing, text, lost(why) }
@@ -28,18 +28,18 @@ const mouth = globalThis.speechSynthesis;
 // Some phones only let a page speak if the first time follows a tap. This also makes the browser load its voices.
 export function wakeMouth() { try { mouth?.getVoices(); mouth?.speak(new SpeechSynthesisUtterance('')); } catch {} }
 export function hushMouth() { try { mouth?.cancel(); } catch {} }
-const CALM = /male|ravi|prabhat|madhur|hemant|rishi|aaron|daniel/i, NOT = /female/i;
-function voiceFor(lang) {
+const MAN = /\bmale|ravi|prabhat|madhur|hemant|rishi|aaron|daniel/i, WOMAN = /female|heera|neerja|kalpana|swara|aarohi|lekha|veena|kiyara|isha|samantha|zira|google हिन्दी/i;
+function voiceFor(lang, coach) {
   const fit = (mouth?.getVoices() ?? []).filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang === 'od' ? 'or' : lang));
-  const score = v => (/-IN$/i.test(v.lang.replace('_', '-')) ? 2 : 0) + (CALM.test(v.name) && !NOT.test(v.name) ? 1 : 0);
+  const score = v => (/-IN$/i.test(v.lang.replace('_', '-')) ? 2 : 0) + ((coach === 'her' ? WOMAN : MAN).test(v.name) ? 3 : 0);
   return fit.sort((a, b) => score(b) - score(a))[0];
 }
 // Speaks, and resolves true once it is over. False means the browser has no voice for this language.
-export function webSay(text, lang, { started, word } = {}) {
-  const voice = voiceFor(lang); if (!voice) return Promise.resolve(false);
+export function webSay(text, lang, { started, word, coach } = {}) {
+  const voice = voiceFor(lang, coach); if (!voice) return Promise.resolve(false);
   return new Promise(done => {
-    const u = new SpeechSynthesisUtterance(text), secs = text.length / 13 + 0.6; let began = false;
-    u.voice = voice; u.lang = voice.lang; u.rate = 1.02; u.pitch = 0.95; u.volume = 1;
+    const u = new SpeechSynthesisUtterance(text), secs = text.length / (coach === 'her' ? 11.5 : 14) + 0.6; let began = false;
+    u.voice = voice; u.lang = voice.lang; u.rate = coach === 'her' ? 0.9 : 1.1; u.pitch = coach === 'her' ? 1 : 1.02; u.volume = 1;
     const end = ok => { clearTimeout(limit); done(ok); };
     const limit = setTimeout(() => { mouth.cancel(); end(began); }, (secs * 2 + 3) * 1000); // some browsers never say that they have finished
     u.onstart = () => { began = true; started?.(secs); }; u.onboundary = () => word?.();
