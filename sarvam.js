@@ -12,7 +12,7 @@ const KEY = process.env.SARVAM_API_KEY || '';
 const BASE = process.env.SARVAM_BASE || 'https://api.sarvam.ai';
 export const enabled = () => Boolean(KEY);
 // Rupees, from docs.sarvam.ai/api/getting-started/pricing in December 2026, with 18% GST. A letter costs the same to speak and to translate.
-export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02, meaning: 0.003, page: 1 * 1.18 };
+export const PRICE = { second: 0.49 / 60 * 1.18, letter: 2 / 1000 * 1.18, answer: 0.02, meaning: 0.003, page: 1 * 1.18, dictate: 0.5 / 60 * 1.18 };
 export const CODES = Object.fromEntries(Object.keys(LANGS).map(l => [l, l + '-IN']));
 // One voice for every language, so Josh stays one person. It was made for Hindi and English, so listen to the others before relying on them.
 const VOICE = process.env.SARVAM_VOICE || 'bulbul:v4-flash';
@@ -122,6 +122,14 @@ export async function readPaper(photo, type, schema, instructions, lang, gone = 
     if (status === 'failed' || status === 'rejected') return null;
   }
   throw new Error('Sarvam Document AI took too long');
+}
+
+// A short clip, in any language, made into the JSON that rules asks for. Returns null if nothing usable was said.
+export async function dictate(clip, rules) {
+  const form = new FormData(); form.set('file', new Blob([clip], { type: 'audio/wav' }), 'log.wav'); form.set('model', 'dictate-v1'); form.set('output_rules', rules);
+  const r = await fetch(`${BASE}/v2/dictate`, { method: 'POST', headers: { 'api-subscription-key': KEY }, body: form, redirect: 'error', signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`Sarvam Dictate answered ${r.status}`); // its message could repeat what was said
+  const { output } = await r.json(); return output && !output.degraded ? output.text : null;
 }
 
 const KEYTERMS = {

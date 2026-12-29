@@ -19,6 +19,8 @@ const number = v => Number.isInteger(v) && v >= 0 ? v : null;
 const plain = v => v.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().split(' ').map(w => w.replace(/(?<=[a-z]{3})s$/, '')).join(' ');
 const KNOWN = new Map(Object.entries(LIBRARY).flatMap(([id, e]) => [[plain(e.name.en), id], [plain(e.name.hi), id]]));
 
+export const knownMove = name => KNOWN.get(plain(name));
+
 // How sure Sarvam was about the least certain thing it read for one exercise.
 const surest = a => { const all = Object.values(a ?? {}).filter(x => x?.sources?.length && typeof x.confidence === 'number').map(x => x.confidence); return all.length ? Math.min(...all) : 1; };
 

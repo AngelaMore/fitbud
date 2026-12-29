@@ -21,13 +21,14 @@ const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/G
 export async function launch(port, { voice = true } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'josh-')), shots = process.env.SHOTS || path.join(dir, 'shots'); mkdirSync(shots, { recursive: true });
   const wav = path.join(dir, 'mic.wav'), clip = tone(300, 0.4, 24000); writeFileSync(wav, tone(440, 5, 48000));
-  const t = { shots, spoken: [], prompts: [], asked: [], histories: [], translated: [], heardIn: [], papers: [], polls: 0, paper: {}, sorted: [], sort: () => ({ crisis: { noul: 0 }, meaning: { choice: 'other', probabilities: { other: 1 } } }), answer: 'Four moves left. You can do this.', onAudio: () => {}, wait: ms => new Promise(r => setTimeout(r, ms)) };
+  const t = { shots, spoken: [], prompts: [], asked: [], histories: [], translated: [], heardIn: [], papers: [], clips: [], dictated: '', polls: 0, paper: {}, sorted: [], sort: () => ({ crisis: { noul: 0 }, meaning: { choice: 'other', probabilities: { other: 1 } } }), answer: 'Four moves left. You can do this.', onAudio: () => {}, wait: ms => new Promise(r => setTimeout(r, ms)) };
   const fake = http.createServer(async (q, r) => {
     const parts = []; for await (const c of q) parts.push(c); const b = Buffer.concat(parts);
     r.setHeader('content-type', 'application/json');
     if (q.url === '/doc-ai/v1/job/extract') { t.papers.push(b.toString('latin1')); return r.end('{"job_id":"job-1","status":"pending"}'); }
     if (q.url === '/doc-ai/v1/job/job-1/status') return r.end(JSON.stringify({ status: t.polls++ ? 'completed' : 'running' }));
     if (q.url === '/doc-ai/v1/job/job-1/results') return r.end(JSON.stringify(t.paper));
+    if (q.url === '/v2/dictate') { t.clips.push(b); return r.end(JSON.stringify({ transcript: 'x', text: 'x', degraded: null, output: { text: t.dictated, degraded: null } })); }
     const j = JSON.parse(b);
     if (q.url === '/v2/systemone') { t.sorted.push(j); return r.end(JSON.stringify({ answers: t.sort(j) })); }
     if (q.url === '/text-to-speech') { t.spoken.push(j.text); t.last = j; return r.end(JSON.stringify({ audios: [clip.toString('base64')] })); }

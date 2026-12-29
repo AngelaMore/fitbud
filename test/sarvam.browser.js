@@ -1,7 +1,7 @@
 // Prism and Document AI, from the screen to the stand-in for Sarvam and back.
 import assert from 'node:assert/strict';
 import { launch } from './harness.js';
-const t = await launch(4840), url = 'http://localhost:4840'; let step = '';
+const t = await launch(5120), url = 'http://localhost:5120'; let step = '';
 try {
   const errors = [], c = await t.browser.newContext({ viewport: { width: 1200, height: 900 }, permissions: ['microphone'] });
   await c.route(/fonts\.g/, r => r.abort()); await c.addInitScript(() => { localStorage['josh.lang'] ??= '"en"'; });

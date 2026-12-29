@@ -10,6 +10,7 @@ import { isCrisis, parseCommand, parseCall, parseWalk } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
 import { meaning, questions } from './understand.js';
+import { RULES, clipSeconds, understood } from './said.js';
 import { INSTRUCTIONS, SCHEMA, fromPaper, pictureType } from './paper.js';
 import { openPlans } from './store.js';
 import { openAccounts } from './accounts.js';
@@ -32,10 +33,10 @@ const MAX_ASKS = 10;
 const METER_MS = Number(process.env.METER_MS || 5000);
 const MAX_CUSTOM = Number(process.env.MAX_CUSTOM_LINES || 100); // new pieces of physio text spoken per day
 
-async function readJson(req) {
+async function readJson(req, most = 64 * 1024) {
   if (!/^application\/json\b/.test(req.headers['content-type'] || '')) throw Object.assign(new Error('Send JSON.'), { status: 415 });
   const parts = []; let size = 0;
-  for await (const c of req) { if ((size += c.length) > 64 * 1024) throw Object.assign(new Error('That is too long.'), { status: 413 }); parts.push(c); }
+  for await (const c of req) { if ((size += c.length) > most) throw Object.assign(new Error('That is too long.'), { status: 413 }); parts.push(c); }
   try { return JSON.parse(Buffer.concat(parts)); } catch { throw Object.assign(new Error('That is not JSON.'), { status: 400 }); }
 }
 
@@ -66,6 +67,25 @@ async function paperPlan(req, url, res, pay) {
   } finally { reading--; }
 }
 
+// "3 sets of 10 squats": the page sends a clip of up to 15 seconds and gets back numbers for the workout log. The clip is not kept.
+let saying = 0;
+async function dictated(req, pay) {
+  const no = (why, status) => Object.assign(new Error(why), { status });
+  if (!sarvam.enabled()) throw no("Speaking to the log isn't set up here yet. Type it in.", 503);
+  if (!/^audio\/wav$/.test(req.headers['content-type'] || '')) throw no('Send a WAV clip.', 415);
+  if (saying >= MAX_READING) throw no('Too many people are speaking right now. Try again in a minute.', 429);
+  saying++;
+  try {
+    const parts = []; let size = 0;
+    for await (const c of req) { if ((size += c.length) > 44 + 32000 * 17) throw no('That was too long. Keep it under 15 seconds.', 413); parts.push(c); }
+    const clip = Buffer.concat(parts), secs = clipSeconds(clip); if (!secs) throw no('That was too short, or not a WAV clip.', 415);
+    try { pay(secs * sarvam.PRICE.dictate); } catch { throw no("Today's limit for speaking is used up. Type it in instead.", 429); }
+    let said; try { said = await sarvam.dictate(clip, RULES); } catch (e) { console.error(e.message); throw no("That didn't work just now. Try again, or type it in.", 502); }
+    const got = understood(said); if (!got) throw no("I didn't catch an exercise or a weight. Try again, or type it in.", 422);
+    return got;
+  } finally { saying--; }
+}
+
 let customDay = '', customSaid = new Set();
 function mayCustomSay(text) {
   const day = new Date().toDateString(); if (day !== customDay) { customDay = day; customSaid = new Set(); }
@@ -90,6 +110,7 @@ async function chatSay(req, send, pay) {
   send(200, 'application/json', JSON.stringify({ text, audio: audio.toString('base64') }), { 'cache-control': 'no-store' });
 }
 
+const LOG = 1024 * 1024; // an account carries years of workouts
 // The login lives in a cookie that scripts can't read. Other sites can't send it, and every change has to be JSON.
 async function accountApi(req, url, send) {
   if (!accounts) throw Object.assign(new Error("Accounts aren't switched on here yet. You can still use FitBud without one."), { status: 503 });
@@ -97,12 +118,12 @@ async function accountApi(req, url, send) {
   const cookie = (value, age) => ({ 'set-cookie': `fitbud_in=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
   const json = (body, code = 200, extra = {}) => send(code, 'application/json', JSON.stringify(body), { 'cache-control': 'no-store', ...extra });
   if (route === 'POST /api/account/join' || route === 'POST /api/account/login') {
-    const joining = url.pathname.endsWith('join'), { token: fresh, ...me } = await accounts[joining ? 'join' : 'enter'](visitor(req), await readJson(req));
+    const joining = url.pathname.endsWith('join'), { token: fresh, ...me } = await accounts[joining ? 'join' : 'enter'](visitor(req), await readJson(req, LOG));
     return json(me, joining ? 201 : 200, cookie(fresh, 90 * 86400));
   }
   if (route === 'POST /api/account/logout') { await readJson(req); await accounts.leave(token); return json({}, 200, cookie('', 0)); }
   if (route === 'GET /api/account') return json(await accounts.me(token));
-  if (route === 'PUT /api/account') return json(await accounts.save(token, await readJson(req)));
+  if (route === 'PUT /api/account') return json(await accounts.save(token, await readJson(req, LOG)));
   send(404, 'text/plain', 'Not found');
 }
 
@@ -147,10 +168,11 @@ const server = http.createServer(async (req, res) => {
   try {
     if (await gate(req, res)) return;
     const url = new URL(req.url, 'http://x'), who = visitor(req), pay = rupees => budget.pay(who, rupees);
-    if (/\/(say|line|chat-line|read)$/.test(url.pathname)) { await budget.refresh(who); res.on('finish', () => budget.later(who)); }
+    if (/\/(say|line|chat-line|read|dictate)$/.test(url.pathname)) { await budget.refresh(who); res.on('finish', () => budget.later(who)); }
     if (/^\/api\/(physio|plan)(\/|$)/.test(url.pathname)) return await planApi(req, url, send, res, pay);
     if (/^\/api\/account(\/|$)/.test(url.pathname)) return await accountApi(req, url, send);
     if (url.pathname === '/api/chat-line' && req.method === 'POST') return await chatSay(req, send, pay);
+    if (url.pathname === '/api/dictate' && req.method === 'POST') return send(200, 'application/json', JSON.stringify(await dictated(req, pay)), { 'cache-control': 'no-store' });
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
     if (url.pathname === '/api/status') return send(200, 'application/json', JSON.stringify({ voice: sarvam.enabled(), locked: !allowed(req) }), { 'cache-control': 'no-store' });
     if (url.pathname === '/api/say' || url.pathname === '/api/line') {
