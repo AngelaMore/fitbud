@@ -250,7 +250,7 @@ export default {
   'Quiet. The microphone is off.': 'നിശ്ശബ്ദം. മൈക്ക് ഓഫാണ്.',
   'Start again': 'തുടരൂ',
   'Keep this screen on, and keep your eyes on the road.': 'സ്ക്രീൻ ഓണാക്കി വയ്ക്കൂ, കണ്ണ് റോഡിൽ വേണം.',
-  'Talk to a real person': 'ഒരാളോട് സംസാരിക്കൂ',
+  'Talk to a real person': 'സഹായം തേടൂ',
   "This sounds bigger than a bad day. You don't have to carry it alone.": 'ഇത് ഒരു മോശം ദിവസത്തേക്കാൾ വലുതായി തോന്നുന്നു. നിങ്ങൾ ഒറ്റയ്ക്ക് ചുമക്കേണ്ടതില്ല.',
   "Tele MANAS is free, day and night, in 20 Indian languages. It's run by the Government of India.": 'Tele MANAS സൗജന്യമാണ്, രാവും പകലും, 20 ഇന്ത്യൻ ഭാഷകളിൽ. ഇത് നടത്തുന്നത് ഇന്ത്യാ ഗവൺമെന്റാണ്.',
   'Call Tele MANAS, 14416': 'Tele MANAS വിളിക്കൂ, 14416',
