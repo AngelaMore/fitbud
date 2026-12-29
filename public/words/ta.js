@@ -132,6 +132,7 @@ export default {
   'Start with Josh, 20 min': 'ஜோஷுடன் தொடங்கு, 20 நிமிடம்',
   'Camera check': 'கேமரா சோதனை',
   'Prop your phone up and step back': 'ஃபோனை நிறுத்தி வைத்து பின்னால் செல்லுங்கள்',
+  'Camera': 'கேமரா',
   'Turn on the camera': 'கேமராவை இயக்கு',
   'Try the camera again': 'கேமராவை மீண்டும் முயல்',
   'Start without the camera': 'கேமரா இல்லாமல் தொடங்கு',

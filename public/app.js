@@ -158,7 +158,7 @@ async function begin(kind, id = todayId()) {
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
   show('work'); ears(''); lastIdx = -1; lastLeft = null; rests = skips = 0; endSet(); saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; hurtNow = false; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
   session = new Session(todays(doing, demo ? 'demo' : kind)); pacer = new Coach(session.steps); coachAt = -Infinity; totals = {}; fig.set(session.steps[0].move); paused(false);
-  if (store.get('cam') === 'on') cameraOn($('mirror')).then(on => { if (!on || !session) return; eyes().watch($('mirror')); for (const id of WATCHED) v.load(id).catch(() => {}); });
+  if (store.get('cam') === 'on') watchMe();
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : doing === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
   for (const id of new Set([...session.steps.flatMap(s => s.move === 'rest' ? ['rest'] : [s.move, 'form_' + s.move]), 'push1', 'push2', 'push3', 'last10', 'done'])) v.load(id).catch(() => {});
@@ -350,13 +350,24 @@ async function cameraOn(view) {
   try {
     const stream = camera ?? await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } } });
     if (mine !== camTry) { if (stream !== camera) stream.getTracks().forEach(t => t.stop()); return false; }
-    camera = stream; view.srcObject = stream; view.hidden = false; $('eye').hidden = view !== $('mirror'); $('work').classList.toggle('mirrored', view === $('mirror')); return true;
+    camera = stream; view.srcObject = stream; view.hidden = false; $('eye').hidden = view !== $('mirror'); $('work').classList.toggle('mirrored', view === $('mirror')); $('camToggle').setAttribute('aria-pressed', 'true'); return true;
   } catch { return false; }
 }
 function cameraOff() {
-  camTry++; watcher?.close(); bodyAt = -Infinity; $('eye').hidden = true; camera?.getTracks().forEach(t => t.stop()); camera = null; $('work').classList.remove('mirrored');
+  camTry++; watcher?.close(); bodyAt = -Infinity; $('eye').hidden = true; camera?.getTracks().forEach(t => t.stop()); camera = null; $('work').classList.remove('mirrored'); $('camToggle').setAttribute('aria-pressed', 'false');
   for (const v of [$('camView'), $('mirror')]) { v.srcObject = null; v.hidden = true; }
 }
+// The camera inside a workout: by itself if it was on last time, or with the button beside the microphone.
+async function watchMe() {
+  const mine = session, on = await cameraOn($('mirror')); if (!session || session !== mine) return;
+  if (!on) return camera || toast(t("I can't reach the camera. Allow it in your browser, or start without it."));
+  document.getElementById('toast')?.replaceChildren(); // it may still say that the camera can't be reached
+  eyes().watch($('mirror')); for (const id of WATCHED) voice.load(id).catch(() => {});
+}
+$('camToggle').onclick = async () => {
+  if (camera) { store.set('cam', 'off'); cameraOff(); return drawTally(); }
+  $('camToggle').disabled = true; await watchMe(); $('camToggle').disabled = false; if (camera) store.set('cam', 'on');
+};
 let camKind = 'full', camDay;
 function camCheck(kind, id) {
   camKind = kind; camDay = id; show('cam'); $('camGo').textContent = t('Turn on the camera'); $('camGo').disabled = false;
