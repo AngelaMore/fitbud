@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LINES, MOVE_NAMES } from './public/lines.js';
 import { CHAT, chatLine, cleanName, cleanSecs } from './public/chat-lines.js';
-import { cleanLang } from './public/langs.js';
+import { cleanLang, translated } from './public/langs.js';
 import { isCrisis, parseCommand, parseCall } from './commands.js';
 import * as sarvam from './sarvam.js';
 import { Talk } from './talk.js';
+import { heardIn, sound, tongue, writtenIn } from './tongue.js';
 import { openPlans } from './store.js';
 import { openAccounts } from './accounts.js';
 import { allowed, gate } from './gate.js';
@@ -148,14 +149,15 @@ const wss = new WebSocketServer({ server, maxPayload: 32 * 1024, verifyClient: (
 } });
 wss.on('connection', (ws, req) => {
   const who = visitor(req), pay = rupees => budget.pay(who, rupees), known = budget.refresh(who);
-  let ear = null, lang = 'hi', mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
+  let ear = null, lang = 'hi', spoken = 'hi', // the language they chose, and the one they last spoke
+     mode = 'workout', now = { move: 'Rest', movesLeft: 0, minutesLeft: 0 }, asks = 0, asking = false, physio = null;
   const modeOf = m => ['call', 'vent', 'walk'].includes(m) ? m : 'workout', talking = () => mode === 'vent' || mode === 'walk';
   let planned = false; // a physio session was named, even if it is still being looked up
   // In a workout Josh chats too, but never during a physio's plan: there he only repeats the plan.
   const chatty = () => mode === 'workout' && !planned, setTalk = () => talking() || chatty() ? talk.setMode(mode) : talk.drop();
   const tell = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   // What people tell Josh is held in memory for this connection only, and never logged.
-  const talk = new Talk({ tell, think: async o => { pay(sarvam.PRICE.answer); return sarvam.chat({ ...o, now }, lang); }, voice: async text => { pay(sarvam.PRICE.letter * text.length); return sarvam.speak(text, lang); } });
+  const talk = new Talk({ tell, think: async o => { pay(sarvam.PRICE.answer); return sarvam.chat({ ...o, now }, spoken); }, voice: async (text, how) => { pay(sarvam.PRICE.letter * text.length); return sarvam.speak(text, how.lang ?? spoken, sound(how.mood)); } });
   if (!sarvam.enabled()) { tell({ t: 'off', why: 'Voice is not set up on the server.' }); return ws.close(); }
   if (wss.clients.size > MAX_LISTENERS) { tell({ t: 'off', why: 'Too many people are talking to Josh right now.' }); return ws.close(); }
   const spent = () => { tell({ t: 'off', why: "Josh has used up today's talking time. Use the buttons, and talk to him again tomorrow." }); ws.close(); };
@@ -172,21 +174,33 @@ wss.on('connection', (ws, req) => {
   known.then(() => { if (!budget.left(who)) spent(); });
   const limit = setTimeout(() => { tell({ t: 'off', why: 'Josh has stopped listening. Use the buttons.' }); ws.close(); }, MAX_MINUTES * 60000);
 
-  async function heard(text) {
-    if (!text.trim()) return;
-    if (talking()) return talk.heard(text);
-    if (!physio && isCrisis(text)) return talk.crisis();
-    let cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
+  // One sentence at a time, because some need translating first.
+  let queue = Promise.resolve();
+  const heardNext = (text, how) => queue = queue.then(() => heard(text, how)).catch(e => console.error(e.message));
+  // The orders and the self-harm check know English and Hindi. If a sentence is in another language, they get it in English.
+  async function plainly(text, language) {
+    const l = tongue(language); if (translated(lang) || !language || l === 'en' || l === 'hi') return text;
+    try { pay(sarvam.PRICE.letter * text.length); return await sarvam.inEnglish(text, l ? sarvam.CODES[l] : language); }
+    catch (e) { console.error(e.message); return text; }
+  }
+  async function heard(text, { language, confidence } = {}) {
+    if (!text.trim() || ws.readyState !== 1) return;
+    spoken = heardIn({ language, confidence, text }, spoken);
+    const plain = await plainly(text, language);
+    if (talking()) return talk.heard(text, plain, spoken);
+    if (!physio && (isCrisis(text) || isCrisis(plain))) return talk.crisis();
+    const parse = mode === 'call' ? parseCall : parseCommand; let cmd = parse(text) ?? parse(plain);
     if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
-    tell({ t: 'heard', text, cmd });
+    if (cmd?.action === 'ask' && chatty() && plain !== text) cmd = { ...cmd, text }; // he answers their own words
+    tell({ t: 'heard', text, cmd, lang: spoken });
     if (chatty()) return cmd?.action === 'ask' ? talk.ask(cmd.text) : cmd && talk.drop();
     if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
     asking = true; asks++;
     try {
       pay(sarvam.PRICE.answer);
-      const reply = await sarvam.askPhysio(cmd.text, lang, await plans.session(physio.key, physio.session));
+      const reply = await sarvam.askPhysio(cmd.text, spoken, await plans.session(physio.key, physio.session));
       pay(sarvam.PRICE.letter * reply.length);
-      tell({ t: 'reply', text: reply, audio: (await sarvam.speak(reply, lang)).toString('base64') });
+      const l = writtenIn(reply, spoken); tell({ t: 'reply', text: reply, lang: l, audio: (await sarvam.speak(reply, l)).toString('base64') });
     } catch (e) { console.error(e.message); tell({ t: 'reply_failed' }); }
     asking = false;
   }
@@ -202,8 +216,8 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
     if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', name: cleanName(m.name) };
     if (m.t === 'hello' && !ear && budget.left(who)) {
-      lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
-      ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
+      lang = cleanLang(m.lang); spoken = tongue(m.spoken) ?? lang; mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
+      ear = sarvam.listen(lang, { onFinal: heardNext, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });
       listenFor();
     }
   });
