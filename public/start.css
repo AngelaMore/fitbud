@@ -11,8 +11,8 @@
 .steps{position:relative;z-index:1;margin:max(18px,env(safe-area-inset-top)) 24px 0}.steps i{height:8px}
 .fill{display:grid;gap:12px}.fill .asks .ask{min-width:0}.panel h2.caption{min-height:0}
 .joined{display:flex;background:var(--raise);border:2px solid var(--edge);border-radius:16px}.joined input{flex:1;min-width:0;border:0;min-height:48px;background:none}
-.joined :is(select,button){flex:none;width:auto;min-height:48px;padding:0 12px;background:none;border:0;border-left:2px solid var(--edge);border-radius:0 14px 14px 0;font-size:17px;font-weight:700}
-.joined select option{background:var(--raise);color:var(--text)}
+.joined select{--end:12px;padding-left:12px}.joined button{padding:0 12px}
+.joined :is(select,button){flex:none;width:auto;min-height:48px;background-color:transparent;border:0;border-left:2px solid var(--edge);border-radius:0 14px 14px 0;font-size:17px;font-weight:700}
 .joined #height:has(~#inches:not([hidden])),.joined #inches{padding-right:0}
 .ask input[aria-invalid],.joined:has([aria-invalid]){border-color:var(--coral)}.joined input[aria-invalid]{border:0}
 .wrong{display:flex;gap:8px;font-weight:700;line-height:1.25;color:var(--coral)}.wrong:empty{display:none}
