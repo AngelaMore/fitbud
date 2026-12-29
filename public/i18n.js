@@ -15,9 +15,12 @@ export async function ready(lang) {
 }
 export const coach = () => who;
 export const screenLang = lang => TWO.includes(lang) || books[lang] ? lang : 'en';
+const word = text => at === 'en' || !text ? text : books[at] ? Object.hasOwn(books[at], text) ? books[at][text] : text : Object.hasOwn(WORDS, text) ? WORDS[text][TWO.indexOf(at)] : text;
+// Either coach's name in the screen's letters, whoever is chosen.
+export const coachName = id => aboutCoach(word('Josh'), at, id);
 // t('Move {n} of {all}', { n: 2, all: 5 }). Values are put in as they are, so translate them first if they are words.
 export function t(text, vals) {
-  const said = aboutCoach(at === 'en' || !text ? text : books[at] ? Object.hasOwn(books[at], text) ? books[at][text] : text : Object.hasOwn(WORDS, text) ? WORDS[text][TWO.indexOf(at)] : text, at, who);
+  const said = aboutCoach(word(text), at, who);
   return vals ? said.replace(/\{(\w+)\}/g, (all, k) => Object.hasOwn(vals, k) ? String(vals[k]) : all) : said;
 }
 // Dates and lists in the screen's language. The digits stay 0 to 9, like every other number in the app.

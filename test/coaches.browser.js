@@ -8,6 +8,7 @@ try {
   const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); const sees = (id, re) => t.until(p, id, re), coach = () => p.evaluate(() => document.documentElement.dataset.coach);
   step = 'first page'; await p.goto(at); assert.equal(await coach(), 'josh'); await p.locator('#hiCoach label').nth(1).click(); assert.equal(await coach(), 'her'); assert.match(await text(p, 'hi'), /Shanti calls/); await t.wait(500);
   assert.equal(t.last.speaker, 'roopa_hi_companion'); assert.ok(t.last.pace < 1); assert.match(t.last.text, /I'm Shanti/); assert.match(await p.getAttribute('#hi .josh', 'aria-label'), /^Shanti/);
+  step = 'names in a language of its own'; await p.selectOption('#hiLang', 'bn'); await sees('hiCoach', 'জোশ[^]*শান্তি'); await p.selectOption('#hiLang', 'en'); await sees('hiCoach', 'Josh[^]*Shanti');
   step = 'kept'; await p.click('#hiGuest'); await p.click('#aboutSkip'); await p.reload(); assert.equal(await coach(), 'her'); assert.match(await text(p, 'ready'), /Shanti/); assert.ok(await p.isChecked('#coaches input[value=her]'));
   step = 'chat'; await p.click('#goFull'); await p.click('#camSkip'); await sees('caption', 'March|Shanti'); await sees('ears', 'Chat with Shanti'); await t.wait(1200); t.answer = 'Four left. Breathe.'; t.say('Shanti, how many are left?'); await sees('caption', 'Four left');
   assert.match(t.prompts.at(-1), /^You are Shanti/); assert.match(t.prompts.at(-1), /calm and soothing/); assert.equal(t.last.speaker, 'roopa_hi_companion'); await p.click('#quit');
