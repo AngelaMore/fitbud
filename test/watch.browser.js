@@ -1,0 +1,45 @@
+// Josh watching through the camera, in Chrome. Made-up bodies stand in for the body finder, except in the last step, which starts the real one.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { launch } from './harness.js';
+const port = 5010 + 4 * (process.env.PART || 0), url = `http://localhost:${port}`, t = await launch(port), { shots, wait } = t, errors = [], outside = []; let step = '';
+const people = await readFile(new URL('./people.js', import.meta.url), 'utf8');
+const open = async (o = {}, real = false) => {
+  const c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone', 'camera'], ...o }); await c.route(/fonts\.g/, r => r.abort()); await c.route('**/people.js', r => r.fulfill({ contentType: 'text/javascript', body: people }));
+  await c.addInitScript(real => {
+    localStorage['josh.lang'] = '"en"'; localStorage['josh.name'] = '"Asha"'; localStorage['josh.week'] = JSON.stringify(Array(7).fill('legs'));
+    if (real) return; const real1 = window.Worker; window.doing = null;
+    window.Worker = class { constructor(u) { if (!u.endsWith('watch-worker.js')) return new real1(u); setTimeout(() => this.onmessage({ data: { t: 'ready' } }), 300); }
+      postMessage({ frame, now }) { const wide = frame.width / frame.height; frame.close(); setTimeout(() => this.onmessage?.({ data: { t: 'body', body: window.doing ? { ...window.doing(now), wide } : null, now } }), 15); } terminate() { this.onmessage = null; window.letGo = (window.letGo || 0) + 1; } };
+  }, real);
+  const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('request', r => { if (!r.url().startsWith(url) && !/fonts\.g|^data:|^blob:/.test(r.url())) outside.push(r.url()); }); return p;
+};
+const does = (p, pose, each = 1900, o = {}) => p.evaluate(async ([pose, each, o]) => { const { POSES, PAIRED, seen } = await import('/people.js'); window.doing = pose && (now => seen(POSES[pose](PAIRED.has(pose) ? Math.sin(now / each * Math.PI) : (1 - Math.cos(now / each * 2 * Math.PI)) / 2), { yaw: 45, shake: 0.006, ...o })); }, [pose, each, o]);
+const sees = (p, id, re, ms = 25000) => p.waitForFunction(([i, r]) => new RegExp(r, 'i').test(document.getElementById(i).textContent), [id, re], { timeout: ms });
+const tally = async p => Number(await p.textContent('#tallyNo')), record = p => p.evaluate(() => { window.captions = []; new MutationObserver(() => window.captions.push(document.getElementById('caption').textContent)).observe(document.getElementById('caption'), { childList: true, characterData: true, subtree: true }); });
+const one = async () => {
+  step = 'camera check'; const p = await open(); await p.goto(url); await p.click('#camCheck'); await does(p, null); await p.click('#camGo'); await sees(p, 'camHint', 'Step back until I can see your feet'); await does(p, 'still'); await sees(p, 'camHint', 'I can see all of you'); await wait(1500); await p.screenshot({ path: shots + '/watch-1-check.png' }); await p.click('#cam #camGo');
+  step = 'posture first'; await record(p); await sees(p, 'caption', 'March on the spot'); await sees(p, 'caption', '^Stand tall');
+  step = 'marching is counted'; await does(p, 'march', 700); await sees(p, 'move', 'March'); await sees(p, 'tallyNo', '^[4-9]$'); assert.equal(await p.textContent('#tallyWhat'), 'steps'); assert.ok(await p.isVisible('#bones'));
+  step = 'squats are counted'; await p.click('#next'); await p.click('#next'); await sees(p, 'move', '^Squats'); assert.ok(await tally(p) <= 1, 'a new exercise starts at nought'); await does(p, 'squats'); await sees(p, 'tallyNo', '^4$'); await p.screenshot({ path: shots + '/watch-2-squats.png' }); await sees(p, 'caption', 'Five done');
+  step = 'the pause stops the count'; await p.click('#pause'); const held = await tally(p); await wait(2500); assert.equal(await tally(p), held); await p.click('#pause'); await sees(p, 'tallyNo', `^${held + 1}$`);
+  step = 'asking for the count'; t.say('how many reps'); await sees(p, 'caption', '^\\d+ so far, Asha'); await wait(1500); t.say('motivate me'); await sees(p, 'caption', 'Asha.*(move at a time|do it well|Slow and strong)');
+  t.answer = 'Nice.'; await wait(2500); t.say('my office was boring today'); await sees(p, 'caption', '^Nice'); assert.match(t.prompts.at(-1), /camera has counted \d+ of this move/);
+  step = 'the rest starts with the number'; await p.waitForFunction(() => document.getElementById('work').dataset.look === 'rest', null, { timeout: 40000 }); const got = await p.evaluate(() => window.captions.length); await wait(1500); assert.ok((await p.evaluate(n => window.captions.slice(n - 1), got)).length); assert.ok(await p.isHidden('#tally'));
+  step = 'the sum at the end'; for (let i = 0; i < 80 && await p.isHidden('#done'); i++) { await p.click('#next', { timeout: 1500 }).catch(() => {}); await wait(150); }
+  await p.waitForSelector('#done:not([hidden])', { timeout: 45000 }); assert.match(await p.innerText('#counted'), /Reps\s*\d+/i); assert.match(await p.innerText('#counted'), /Steps\s*\d+/i); assert.ok(await p.evaluate(() => window.letGo) >= 1, 'the body finder is let go'); const log = await p.evaluate(() => JSON.parse(localStorage['josh.log'])), of = m => log.find(e => e.move === m); assert.ok(of('squats')?.reps >= 6 && of('squats').by === 'camera', JSON.stringify(log)); assert.ok(of('march')?.reps >= 4, JSON.stringify(log)); await wait(1800); await p.screenshot({ path: shots + '/watch-3-done.png' }); for (const [width, height] of [[320, 568], [844, 390]]) { await p.setViewportSize({ width, height }); await wait(300); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: `${shots}/watch-3-done-${width}.png` }); } await p.context().close();
+};
+const two = async () => {
+  step = 'standing around'; const p = await open(); await p.goto(url); await p.evaluate(() => { localStorage['josh.cam'] = '"on"'; }); await does(p, 'still'); await p.click('#goFull'); await record(p); await sees(p, 'move', 'March'); await sees(p, 'caption', "You've stopped. If you need a rest"); assert.equal(await tally(p), 0);
+  step = 'and joining in'; await does(p, 'march', 700); await sees(p, 'caption', 'That one counts');
+  step = 'something else than squats'; await p.click('#next'); await p.click('#next'); await sees(p, 'move', '^Squats'); await does(p, 'wave'); await sees(p, 'caption', "isn't the move yet"); assert.equal(await tally(p), 0);
+  step = 'walking off'; await does(p, null); await sees(p, 'tallyWhat', 'Step back'); await p.screenshot({ path: shots + '/watch-4-lost.png' }); await sees(p, 'caption', "can't see all of you");
+  step = 'pain'; await wait(1500); t.say('my knee hurts'); await sees(p, 'pause', 'Resume'); await does(p, 'still'); await wait(1200); await p.click('#pause'); await sees(p, 'caption', 'Only if the pain is gone'); await sees(p, 'move', '^Half squats');
+  const n = await p.evaluate(() => window.captions.length); await wait(14000); const later = (await p.evaluate(n => window.captions.slice(n), n)).join(' | '); assert.ok(!/stopped|move yet|No rush|Halfway|Strong|Ten seconds/.test(later), later); await p.context().close();
+};
+const three = async () => {
+  step = 'the real body finder'; const p = await open({}, true); await p.goto(url); await p.click('#camCheck'); await p.click('#camGo'); await sees(p, 'camHint', 'Step back until', 30000); await wait(1500); await p.click('#camGo'); await p.waitForSelector('#eye:not([hidden])'); await sees(p, 'move', 'March'); await sees(p, 'tallyWhat', 'Step back'); await p.context().close(); // Chrome's test picture has nobody in it
+};
+try { const run = { 1: one, 2: two, 3: three }; for (const k of (process.env.PART ?? '321')) await run[k](); assert.deepEqual(errors, []); assert.deepEqual(outside, [], 'nothing goes to another site'); console.log(`PASS (Josh watching). Screens: ${shots}`); }
+catch (e) { console.error(`FAIL at "${step}":`, e.message); process.exitCode = 1; }
+finally { await t.close(); }

@@ -18,6 +18,9 @@ import { worthAnswering } from './smalltalk.js';
 import { mountAccount } from './account.js';
 import { mountStart, picture } from './start.js';
 import { GOALS } from './goals.js';
+import { Coach, GAP } from './coach.js';
+import { Reps, counts, holds, inView, steps as inSteps } from './reps.js';
+import { Watcher } from './watch.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
 const $ = id => document.getElementById(id);
@@ -29,7 +32,7 @@ const store = {
   drop(k) { try { localStorage.removeItem('josh.' + k); } catch {} }
 };
 let account = null;
-let lang = firstLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
+let lang = firstLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, wake, ringer, call = 0;
 const fig = mountFigure($('workFig'), { muscles: true }), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 const avatar = mountAvatar($('face'), $('caption'), $('sub'), () => voice?.level() ?? 0);
 const me = () => ({ name: store.get('name', '') });
@@ -139,7 +142,7 @@ const ears = (text, vals) => { earsSay = text; setEars(['ears', 'callEars', 'ven
 // In most languages their words come back in English, which would look odd in the middle of a Marathi page.
 const earsHeard = text => screen() !== 'en' && translated(lang) ? ears('Heard you.') : ears('Heard: "{text}"', { text });
 function stopAll() {
-  saveWork(); $('muscleSheet').close();
+  endSet(); saveWork(); $('muscleSheet').close();
   clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk(); cameraOff();
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
 }
@@ -148,11 +151,12 @@ let doing = 'quick'; // the workout of this session, which isn't always today's
 async function begin(kind, id = todayId()) {
   doing = id;
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
-  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = skips = 0; saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
-  session = new Session(todays(doing, demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false); if (store.get('cam') === 'on') cameraOn($('mirror'));
+  show('work'); ears(''); lastIdx = -1; lastLeft = null; rests = skips = 0; endSet(); saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; hurtNow = false; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
+  session = new Session(todays(doing, demo ? 'demo' : kind)); pacer = new Coach(session.steps); coachAt = -Infinity; totals = {}; fig.set(session.steps[0].move); paused(false);
+  if (store.get('cam') === 'on') cameraOn($('mirror')).then(on => { if (!on || !session) return; eyes().watch($('mirror')); for (const id of WATCHED) v.load(id).catch(() => {}); });
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : doing === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
-  for (const id of new Set([...session.steps.map(s => s.move), 'push1', 'push2', 'push3', 'done'])) v.load(id).catch(() => {});
+  for (const id of new Set([...session.steps.flatMap(s => s.move === 'rest' ? ['rest'] : [s.move, 'form_' + s.move]), 'push1', 'push2', 'push3', 'last10', 'done'])) v.load(id).catch(() => {});
   navigator.wakeLock?.request('screen').then(w => { if (session) wake = w; else w.release(); }).catch(() => {});
 }
 
@@ -172,7 +176,7 @@ function saveWork() {
   if (moves.size) store.set('log', joinLogs(store.get('log', []), [...moves].map(([move, e]) => ({ id: `${run}-${move}`, day: dayKey(e.at), at: hm(e.at), move, sets: e.sets, reps: counted[move], secs: heldFor[move] ?? e.secs, by: move in counted || move in heldFor ? 'camera' : 'timer' }))));
 }
 const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-addEventListener('pagehide', saveWork);
+addEventListener('pagehide', () => { endSet(); saveWork(); });
 
 function tick() {
   const p = session.pos(), steps = session.steps, s = steps[p.idx], isRest = s.move === 'rest'; clockIn(p);
@@ -183,22 +187,69 @@ function tick() {
   const after = steps[p.idx + 1], name = isRest && after ? t('Rest, then {move}', { move: nameOf(after.move).toLowerCase() }) : nameOf(s.move);
   $('move').textContent = held ? t('Paused: {move}', { move: name.toLowerCase() }) : name;
   if (p.idx !== lastIdx) {
-    lastIdx = p.idx; lastLeft = null;
+    endSet(); lastIdx = p.idx; lastLeft = null; pacer.begin(p.idx); coachAt = performance.now(); set = isRest ? null : new Reps(s.move, eased.has(s.move), performance.now()); drawTally();
     const next = steps[p.idx + 1], rounds = Math.max(...steps.map(x => x.round || 0)), moves = Math.max(...steps.map(x => x.n || 0));
     $('round').textContent = s.set ? t('Move {n} of {all}', { n: s.n, all: moves }) : s.round ? t('Round {n} of {all}', { n: s.round, all: rounds }) : t(p.idx ? 'Stretch' : 'Warm-up');
     $('moveNo').textContent = s.set ? t(', set {n} of {all}', { n: s.set, all: s.sets }) : s.n ? t(', move {n} of {all}', { n: s.n, all: moves }) : '';
     fig.set(figOf(isRest && next ? next.move : s.move)); showWorks(isRest && next ? next.move : s.move, isRest);
     voice.beep(true); tellServer();
     // Rests are for a word between friends, unless they are already talking.
-    const line = isRest ? performance.now() - lastTalk > 8000 ? restLine ?? restTalk(s) : 'rest' : s.set > 1 ? 'set_next' : eased.has(s.move) ? 'easy_' + s.move : s.move, lead = skipped; skipped = null; restLine = null;
+    const line = isRest ? performance.now() - lastTalk > 8000 ? restCount(restLine ?? restTalk(s)) : 'rest' : s.set > 1 ? 'set_next' : eased.has(s.move) ? 'easy_' + s.move : s.move, lead = skipped; skipped = null; restLine = null;
     cue(isRest && next?.round > s.round ? (next.round < rounds ? 'round_next' : doing === 'quick' ? 'round2' : 'round_last') : line, lead);
   }
   if (p.left !== lastLeft && session.paused === null) {
     lastLeft = p.left;
     if (p.left <= 3) voice.beep(false);
     if (after?.move === 'rest' && !(steps[p.idx + 2]?.round > s.round) && p.left === Math.min(6, s.secs - 1)) { restLine = restTalk(after); voice.prepare(restLine, me()); }
-    if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2) && !voice.talking() && performance.now() - lastTalk > 6000) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
   }
+  // What the coach picks is said only into a silence: never over a cue, an answer or someone who is talking.
+  const now = performance.now();
+  if (!isRest && session.paused === null && !voice.talking() && now > voice.replying && now - lastTalk > 6000 && now - coachAt > GAP) {
+    const line = pacer.next({ left: p.left, now, set: seeing(now) ? set : null, eased: eased.has(s.move) });
+    if (line) { coachAt = now; voice.say(line); }
+  }
+}
+
+// What the camera sees. watch.js finds the joints, reps.js counts, coach.js decides what Josh says about it.
+const WATCHED = ['count_1', 'count_5', 'count_10', 'back_on', 'nudge_still', 'nudge_wrong', 'see_lost', 'safe_slow'];
+let watcher = null, pacer = null, coachAt = 0, set = null, setOf = null, bodyAt = -Infinity, totals = {};
+const eyes = () => watcher ??= new Watcher({ body: seen, state: s => { if (visible('cam')) camWords(); if (s === 'failed') drawTally(); } });
+const seeing = now => now - bodyAt < 2500;
+function seen(body, now) {
+  bodyAt = performance.now(); drawBones(body);
+  if (visible('cam')) return camWords(body);
+  if (!session || !set || session.paused !== null || session.pos().countIn || session.pos().idx !== lastIdx) return;
+  setOf ??= set; set.easier = eased.has(set.move);
+  const got = set.see(body, now); if (got === 'rep') { voice.tap(); $('eye').classList.add('hit'); setTimeout(() => $('eye').classList.remove('hit'), 200); if (set.count % 5 === 0) tellServer(); }
+  drawTally();
+}
+function drawTally() {
+  const on = Boolean(set) && seeing(performance.now()), hold = on && holds(set.move), no = !on ? '' : hold ? Math.floor(set.held / 1000) : counts(set.move) ? set.count : '';
+  $('eye').classList.toggle('lost', on && !set.seen); $('tally').hidden = !on || (no === '' && set.seen); $('tallyNo').textContent = no;
+  $('tallyWhat').textContent = !on ? '' : t(!set.seen ? 'Step back' : hold ? 'seconds' : inSteps(set.move) ? 'steps' : 'reps');
+}
+// Every set ends here once: by the clock, by a skip, or because the workout stopped.
+function endSet() {
+  if (set && setOf === set && (set.count || set.held >= 1000)) tallied(set.move, { reps: set.count, secs: Math.round(set.held / 1000) });
+  if (set) lastSet = { move: set.move, count: set.count, watched: setOf === set && seeing(performance.now()) && performance.now() - set.seenAt < 8000 }; set = setOf = null;
+}
+let lastSet = null;
+function tallied(move, { reps, secs }) {
+  if (holds(move)) countHold(move, secs); else countReps(move, reps); // for the calendar
+  const kind = holds(move) ? 'held' : inSteps(move) ? 'steps' : 'reps'; totals[kind] = (totals[kind] ?? 0) + (holds(move) ? secs : reps);
+}
+// After a set he counted, the rest starts with the number. Asking how they are still comes first when it is time for that.
+function restCount(line) {
+  if (!lastSet?.watched || !counts(lastSet.move) || line.startsWith('ask')) return line;
+  return lastSet.count >= 3 ? 'reps' + (rests % 2 + 1) : lastSet.count ? line : 'rest_none';
+}
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+function drawBones(body) {
+  const v = $('mirror'), c = $('bones'), w = c.clientWidth, h = c.clientHeight; if (!w || !v.videoWidth) return;
+  const k = Math.min(3, devicePixelRatio || 1); if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  const g = c.getContext('2d'), size = Math.max(c.width / v.videoWidth, c.height / v.videoHeight), at = ([x, y]) => [x * v.videoWidth * size + (c.width - v.videoWidth * size) / 2, y * v.videoHeight * size + (c.height - v.videoHeight * size) / 2];
+  g.clearRect(0, 0, c.width, c.height); if (!body) return; g.lineWidth = 2.5 * k; g.lineCap = 'round'; g.strokeStyle = inView(body) ? '#4aa6ff' : '#ffc24b';
+  for (const [a, b] of BONES) if (body.flat[a][3] > 0.5 && body.flat[b][3] > 0.5) { g.beginPath(); g.moveTo(...at(body.flat[a])); g.lineTo(...at(body.flat[b])); g.stroke(); }
 }
 
 // The muscles of this move, or of the next one during a rest. The clock waits while someone reads about them.
@@ -218,7 +269,10 @@ async function cue(line, lead) {
   if (!session || v !== voice || at !== lastIdx) return;
   if (lead && !(await v.tell(lead)) || !session || v !== voice || at !== lastIdx) return;
   if (line.startsWith('ask')) lastAsked = performance.now() + 3000;
-  CHAT[line] ? v.tell(line, me()) : v.say(line);
+  const done = await (CHAT[line] ? v.tell(line, me()) : v.say(line)), step = session?.steps[at];
+  // Then how to hold themselves, at every start, unless the move has changed or they have begun to talk.
+  if (!done || v !== voice || at !== lastIdx || !step || step.move === 'rest' || step.secs < 20 || session.paused !== null || performance.now() - lastTalk < 3000) return;
+  coachAt = performance.now(); v.say('form_' + step.move);
 }
 // Anything in a workout that isn't a command but sounds like talk goes to Josh. Their words stay off the screen.
 let lastAsked = -Infinity, rests = 0, restLine = null, small = 0;
@@ -265,7 +319,8 @@ $('mic').onclick = () => {
   else { micLook(true); ears(''); voice.listen('workout'); }
 };
 // Phrases to tap, for trying Josh without a microphone. They go the same way as spoken words, in English, whatever the button says.
-const QUICK = ['Too hard', 'How much time left?', 'Pause', "I'm tired", 'Skip this'];
+const QUICK = ['Too hard', 'How much time left?', 'Pause', "I'm tired", 'Motivate me', 'Skip this'];
+$('quick').addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }); }); // for Tab only: a chip that moves under a finger misses the tap
 onLang(() => $('quick').replaceChildren(...QUICK.map(text => {
   const b = document.createElement('button'); b.type = 'button'; b.dataset.say = text; b.textContent = t(text); if (text === 'Pause') b.id = 'quickPause';
   b.onclick = () => { const s = session, said = b.dataset.say; hearing(); setTimeout(() => { if (session === s) hear(said, parseCommand(said)); }, 450); };
@@ -290,11 +345,11 @@ async function cameraOn(view) {
   try {
     const stream = camera ?? await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } } });
     if (mine !== camTry) { if (stream !== camera) stream.getTracks().forEach(t => t.stop()); return false; }
-    camera = stream; view.srcObject = stream; view.hidden = false; $('work').classList.toggle('mirrored', view === $('mirror')); return true;
+    camera = stream; view.srcObject = stream; view.hidden = false; $('eye').hidden = view !== $('mirror'); $('work').classList.toggle('mirrored', view === $('mirror')); return true;
   } catch { return false; }
 }
 function cameraOff() {
-  camTry++; camera?.getTracks().forEach(t => t.stop()); camera = null; $('work').classList.remove('mirrored');
+  camTry++; watcher?.close(); bodyAt = -Infinity; $('eye').hidden = true; camera?.getTracks().forEach(t => t.stop()); camera = null; $('work').classList.remove('mirrored');
   for (const v of [$('camView'), $('mirror')]) { v.srcObject = null; v.hidden = true; }
 }
 let camKind = 'full', camDay;
@@ -306,9 +361,15 @@ $('camGo').onclick = async () => {
   if (camera) { store.set('cam', 'on'); $('camView').hidden = true; return begin(camKind, camDay); }
   $('camGo').disabled = true; const ok = await cameraOn($('camView')); if (!visible('cam')) return ok && !session && cameraOff();
   $('camGo').disabled = false; $('camGo').textContent = t(ok ? 'Start with Josh' : 'Try the camera again');
-  $('camHint').textContent = t(ok ? 'Can you see your head and feet?' : 'Prop your phone up and step back');
+  if (ok) eyes().watch($('camView')); camWords();
   $('camCaption').textContent = ok ? named('Looking good. Josh is ready when you are.', 'Looking good, {name}. Josh is ready when you are.') : t("I can't reach the camera. Allow it in your browser, or start without it.");
 };
+// Before the workout he says whether he can see enough of them to count.
+function camWords(body) {
+  if (!camera) { $('camHint').textContent = t('Prop your phone up and step back'); return; }
+  const say = t({ loading: 'Getting ready to count your reps', failed: "I can't count on this device, but you can still see yourself" }[watcher?.state] ?? (body && inView(body) ? 'I can see all of you' : 'Step back until I can see your feet'));
+  if ($('camHint').textContent !== say) $('camHint').textContent = say;
+}
 $('camSkip').onclick = () => { store.set('cam', 'off'); cameraOff(); begin(camKind, camDay); };
 $('camCheck').onclick = () => camCheck('full');
 // The check comes once, before the first workout started by hand. Answering Josh's call goes straight in.
@@ -333,24 +394,28 @@ function tellServer() {
   if (walk) return voice.send({ t: 'walk', minutesLeft: Math.ceil(walk.pos().left / 60) });
   if (!session) return;
   const p = session.pos(), later = session.steps.slice(p.idx + 1);
-  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, ...me(), movesLeft: session.steps[p.idx].set ? new Set(later.filter(s => s.n > session.steps[p.idx].n).map(s => s.n)).size : later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
+  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, reps: seeing(performance.now()) && set && counts(set.move) ? set.count : null, ...me(), movesLeft: session.steps[p.idx].set ? new Set(later.filter(s => s.n > session.steps[p.idx].n).map(s => s.n)).size : later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
 }
 
+let hurtNow = false, cheers = 0;
 function act(action) {
   if (!session) return;
   const p = session.pos(), move = session.steps[p.idx].move;
-  if (action === 'pause' && session.pause()) { tick(); voice.tell('break', me(), true); paused(true); tellServer(); }
-  if (action === 'resume' && session.resume()) { voice.tell('back', me(), true); paused(false); tellServer(); }
+  if (action === 'pause' && session.pause()) { pacer.paused++; tick(); voice.tell('break', me(), true); paused(true); tellServer(); }
+  if (action === 'resume' && session.resume()) { set?.again(performance.now()); hurtNow ? voice.say('hurt_back') : voice.tell('back', me(), true); hurtNow = false; paused(false); tellServer(); }
   if (action === 'next' && session.paused === null && !p.countIn) { if (session.next()) { skipped = 'skip' + (skips++ % 2 + 1); tick(); } else voice.say('last_move'); }
   if (action === 'time') voice.tell(session.paused !== null ? 'time_paused' : move === 'rest' ? 'time_rest' : 'time', { ...me(), secs: p.left }, true);
   if (action === 'whatnext') { const n = session.steps.slice(session.pos().idx + 1).find(s => s.move !== 'rest' && !(s.set && s.n === session.steps[session.pos().idx].n)); voice.say(n ? 'upnext_' + n.move : 'last_move'); }
   if (action === 'easier') ease();
-  if (action === 'hurt') { session.pause(); tick(); voice.say('hurt'); paused(true); }
+  if (action === 'cheer') voice.tell('cheer' + (cheers++ % 3 + 1), me(), true);
+  if (action === 'reps') seeing(performance.now()) && set && counts(set.move) ? voice.tell('reps_now', { ...me(), secs: set.count }, true) : voice.tell('reps_off', {}, true);
+  // After pain he stops cheering and nudging for good, and the move is the easier one if they go on.
+  if (action === 'hurt') { session.pause(); pacer.hurt = hurtNow = true; const m = move === 'rest' ? session.steps[p.idx + 1]?.move : move; if (m && !eased.has(m)) { eased.add(m); fig.set(figOf(m)); } tick(); voice.say('hurt'); paused(true); }
 }
 function paused(on) { $('pause').textContent = t(on ? 'Resume' : 'Pause'); const q = $('quickPause'); q.dataset.say = on ? "I'm ready" : 'Pause'; q.textContent = t(q.dataset.say); $('next').disabled = on; fig.freeze(on); }
 
 function finish() {
-  saveWork(); $('muscleSheet').close(); clearInterval(timer); timer = null; session = null; paused(false); voice.deafen(); cameraOff();
+  endSet(); saveWork(); $('muscleSheet').close(); clearInterval(timer); timer = null; session = null; paused(false); voice.deafen(); cameraOff();
   celebrate('done');
 }
 const finished = day => { if (!days.includes(day)) { days.push(day); days.sort(); store.set('days', days); } };
@@ -358,6 +423,9 @@ const finished = day => { if (!days.includes(day)) { days.push(day); days.sort()
 function celebrate(line) {
   finished(dayKey());
   const n = streak(); setBig($('doneStreak'), n); $('doneText').textContent = t(n === 1 ? 'day. The streak starts here.' : 'days in a row');
+  const sums = line === 'done' ? [['Reps', totals.reps], ['Steps', totals.steps], ['Seconds held', totals.held]].filter(([, x]) => x) : [];
+  $('counted').hidden = !sums.length; $('counted').style.gridTemplateColumns = `repeat(${sums.length}, 1fr)`;
+  $('counted').replaceChildren(...sums.map(([name, x]) => { const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = t(name); dd.textContent = x; box.append(dt, dd); return box; }));
   show('done'); voice.say(line);
 }
 
