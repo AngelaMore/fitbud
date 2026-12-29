@@ -18,6 +18,15 @@ export const CHAT = {
   praise1: { en: 'You crushed that one, {name}. Breathe.', hi: 'कमाल कर दिया, {name}। साँस लो।' },
   praise2: { en: "Good work, {name}. Drop your shoulders, I'm right here.", hi: 'बढ़िया, {name}। कंधे ढीले छोड़ो, मैं यहीं हूँ।' },
   praise3: { en: 'That was solid, {name}. Sip some water.', hi: 'ज़बरदस्त, {name}। थोड़ा पानी पी लो।' },
+  // What the camera counted. {secs} is the number here.
+  reps1: { en: "That's {secs}, {name}. Good work, now breathe.", hi: 'पूरे {secs} हुए, {name}। बढ़िया, अब साँस लो।' },
+  reps2: { en: 'I counted {secs}, {name}. Shake it out and rest.', hi: 'मैंने {secs} गिने, {name}। शरीर ढीला छोड़ो, आराम करो।' },
+  reps_now: { en: '{secs} so far, {name}. Nice and steady.', hi: 'अब तक {secs} हुए, {name}। ऐसे ही, आराम से।' },
+  reps_off: { en: "I'm not counting right now. Follow the clock with me.", hi: 'अभी मैं गिन नहीं रहा। मेरे साथ घड़ी देखकर करो।' },
+  // When someone asks for a push.
+  cheer1: { en: 'You chose to be here, {name}. One breath, one move at a time.', hi: 'आप आज यहाँ हैं, {name}, यही बड़ी बात है। एक साँस, एक मूव।' },
+  cheer2: { en: "I'm right here, {name}. Do what you can, and do it well.", hi: 'मैं यहीं हूँ, {name}। जितना हो सके, अच्छे से करो।' },
+  cheer3: { en: 'Every bit counts, {name}. Slow and strong.', hi: 'थोड़ा थोड़ा भी गिना जाता है, {name}। धीरे और मज़बूती से।' },
   // Small talk for when Sarvam can't be reached and the browser is doing the listening.
   small1: { en: "I hear you, {name}. I'm right here with you.", hi: 'सुन रहा हूँ, {name}। मैं यहीं साथ हूँ।' },
   small2: { en: "Ha, fair enough! Keep breathing, you're doing well.", hi: 'हाहा, सही बात! साँस लेते रहो, बढ़िया चल रहा है।' },

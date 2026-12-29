@@ -33,7 +33,11 @@ button.mic[aria-pressed=false]{background:none;color:inherit;box-shadow:inset 0 
 .mirror{object-fit:cover;transform:scaleX(-1);background:#000}
 #camView{position:absolute;z-index:1;left:50%;bottom:56px;height:calc(100% - 176px);aspect-ratio:3/4;max-width:calc(100% - 48px);translate:-50% 0;border-radius:28px;border:4px solid var(--blue)}
 #cam:has(#camView:not([hidden])) .josh{display:none}
-#mirror{position:absolute;right:var(--side,24px);top:92px;width:104px;height:138px;border-radius:20px;border:3px solid var(--blue)}
+#eye{position:absolute;right:var(--side,24px);top:92px;width:104px;height:138px;border-radius:20px;border:3px solid var(--blue);overflow:hidden;container-type:size}
+#eye>:is(video,canvas){position:absolute;inset:0;width:100%;height:100%}#bones{transform:scaleX(-1)}
+#eye.lost{border-color:var(--amber)}#eye.hit{border-color:var(--text)}
+#tally{position:absolute;inset:auto 0 0;display:grid;justify-items:center;padding:4px 4px 5px;background:#07090ecc;color:var(--text);text-align:center;font-weight:700}
+#tally strong{font-size:44cqw;line-height:.9;font-variant-numeric:tabular-nums}#tally strong:empty{display:none}#tally span{font-size:max(12px,14cqw);line-height:1.1}
 .mirrored .num{font-size:min(230px,24dvh,calc((100cqw - 130px)/(.6*max(2,var(--d,2)))))}
 #cam .name h1,#meet .name h1{font-size:46px;line-height:1}#cam .name .big,#meet .name .big{font-size:21px}
 
@@ -43,14 +47,14 @@ button.mic[aria-pressed=false]{background:none;color:inherit;box-shadow:inset 0 
 #myName{width:150px;font-size:18px;margin-top:8px}
 
 /* Little height: a smaller Josh, and everything closer together */
-@media(max-height:720px){.face{width:60px;height:60px}.said{min-height:72px}#work .said .caption{font-size:18px}#work .said .caption.long{font-size:16px}#mirror{width:78px;height:104px;top:76px}}
+@media(max-height:720px){.face{width:60px;height:60px}.said{min-height:72px}#work .said .caption{font-size:18px}#work .said .caption.long{font-size:16px}#eye{width:78px;height:104px;top:76px}}
 @media(max-height:600px) and (orientation:portrait){#cam .name{padding-top:12px}#cam .name h1{font-size:32px}#cam .name .big{font-size:17px}#camView{height:calc(100% - 118px);bottom:44px}.num{font-size:17dvh}#work .figure{flex-basis:30px;min-height:30px}#work .panel{gap:8px;padding-top:14px}}
 @media(max-width:350px),(max-height:480px){.face{width:44px;height:44px}.said{min-height:60px}#work .said .caption{font-size:17px}#work .said .caption.long{font-size:15px}}
 @media(min-width:560px) and (orientation:landscape){
 .with{margin-block:auto;gap:clamp(12px,2vw,28px)}.quick{--gut:0px}
 #work .said .caption{font-size:clamp(17px,3.8dvh,36px)}#work .said .caption.long{font-size:clamp(15px,3.2dvh,30px)}
 #cam .name h1,#meet .name h1{font-size:clamp(32px,min(9dvh,13cqw),84px)}#cam .josh,#meet .josh{height:56dvh}
-#camView{left:calc(50% - 20px);bottom:5dvh;height:calc(100% - 34dvh)}#mirror{width:auto;aspect-ratio:3/4;height:24dvh;right:var(--side);top:clamp(76px,14dvh,132px)}
+#camView{left:calc(50% - 20px);bottom:5dvh;height:calc(100% - 34dvh)}#eye{width:auto;aspect-ratio:3/4;height:24dvh;right:var(--side);top:clamp(76px,14dvh,132px)}
 .mirrored .num{font-size:min(44dvh,calc((100cqw - 26dvh)/(.6*max(2,var(--d,2)))))}}
 @media(min-width:900px) and (min-height:700px) and (orientation:landscape){.face{width:min(22dvh,190px);height:min(22dvh,190px)}.quick{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.face[data-state=listening]::before{opacity:.35;transform:scale(1.18)}}

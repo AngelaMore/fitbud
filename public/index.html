@@ -105,7 +105,7 @@
   <div class="panel">
     <p class="caption" id="camCaption" aria-live="polite"></p>
     <div class="stack"><button class="main" id="camGo">Turn on the camera</button><button class="line" id="camSkip">Start without the camera</button></div>
-    <p class="small">The camera is a mirror, so that you can check your own form. The picture never leaves this device, and Josh can't see it: he can hear you.</p>
+    <p class="small">Josh counts your reps from where your joints are. That's worked out on this device, and the picture never leaves it. The first time takes about 9 MB of data.</p>
   </div>
 </section>
 
@@ -133,7 +133,7 @@
       <button class="card" id="callNow"><i class="pic" data-prop="phone"></i><b>Get a call</b> Josh rings you now</button>
       <button class="card" id="goWalk"><i class="pic" data-prop="shoe"></i><b>Walk</b> with Josh, 15 min</button>
       <button class="card" id="badDay"><i class="pic" data-prop="heart"></i><b>Bad day?</b> Tell Josh</button>
-      <button class="card" id="camCheck"><i class="pic" data-prop="camera"></i><b>Camera check</b> See your own form</button>
+      <button class="card" id="camCheck"><i class="pic" data-prop="camera"></i><b>Camera check</b> So Josh can count your reps</button>
     </div>
     <div class="white month">
       <div class="row"><button class="round" id="monthBack" aria-label="Month before"></button><h2 id="monthName" aria-live="polite"></h2><button class="round" id="monthOn" aria-label="Month after"></button></div>
@@ -211,7 +211,7 @@
     <div class="num" id="count" role="timer">0</div>
     <h1 id="move"></h1>
     <svg class="figure" id="workFig" role="img" aria-label="How to do this move"></svg>
-    <video id="mirror" class="mirror" playsinline muted autoplay hidden aria-label="You, as in a mirror"></video>
+    <div id="eye" hidden><video id="mirror" class="mirror" playsinline muted autoplay hidden aria-label="You, as in a mirror"></video><canvas id="bones" aria-hidden="true"></canvas><div id="tally" hidden><strong id="tallyNo"></strong><span id="tallyWhat"></span></div></div>
   </div>
   <div class="panel">
     <div class="with">
@@ -230,6 +230,7 @@
   </div>
   <div class="panel">
     <p class="caption" id="doneCaption" aria-live="polite"></p>
+    <dl class="stats" id="counted" hidden></dl>
     <button class="main" id="home2">See you tomorrow, Josh</button>
   </div>
 </section>

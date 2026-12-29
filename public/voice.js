@@ -111,6 +111,12 @@ export class Voice {
     o.frequency.value = high ? 880 : 520; g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
     o.connect(g).connect(this.back); o.start(); o.stop(t + 0.2);
   }
+  // A small click for each rep he counts.
+  tap() {
+    if (this.ctx?.state !== 'running') return;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
+    o.frequency.value = 1180; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.connect(g).connect(this.back); o.start(); o.stop(t + 0.08);
+  }
   // While Josh is speaking in a conversation, or in a language that is heard as English, he sends silence, or he would answer his own voice.
   talking() { return performance.now() < this.until - 600; }
   hush() { this.turn = null; this.until = this.replying = 0; this.src?.stop(); this.src = null; if (this.webTalk) { this.webTalk = 0; hushMouth(); } this.on.speaking?.(false); }

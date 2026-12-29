@@ -20,7 +20,7 @@ const DATA = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/fitbud' : path.
 const CACHE = path.join(DATA, 'voice'), WORDS = path.join(DATA, 'words');
 const plans = await openPlans(path.join(DATA, 'plans.json')).load();
 const accounts = await openAccounts(path.join(DATA, 'accounts.json'));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(self), geolocation=()' };
 
 // Limits so that a stranger with the link can't burn through the Sarvam credits.
@@ -133,7 +133,7 @@ const server = http.createServer(async (req, res) => {
     }
     const file = path.normalize(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
     if (!file.startsWith(PUBLIC + path.sep)) return send(404, 'text/plain', 'Not found');
-    send(200, TYPES[path.extname(file)] || 'application/octet-stream', await readFile(file), { 'cache-control': 'no-cache' });
+    send(200, TYPES[path.extname(file)] || 'application/octet-stream', await readFile(file), { 'cache-control': url.pathname.startsWith('/vendor/pose/') ? 'public, max-age=604800' : 'no-cache' }); // the body finder is 17 MB and never changes
   } catch (e) {
     if (res.headersSent) return res.end();
     if (e.status) return send(e.status, 'application/json', JSON.stringify({ error: e.message }), { 'cache-control': 'no-store', ...(e.status === 413 ? { connection: 'close' } : {}) });
@@ -177,7 +177,7 @@ wss.on('connection', (ws, req) => {
     if (talking()) return talk.heard(text);
     if (!physio && isCrisis(text)) return talk.crisis();
     let cmd = mode === 'call' ? parseCall(text) : parseCommand(text);
-    if (planned && cmd?.action === 'time') cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such order, so Josh answers from the plan
+    if (planned && ['time', 'reps', 'cheer'].includes(cmd?.action)) cmd = { action: 'ask', text: cmd.text }; // a physio's plan has no such orders, so Josh answers from the plan
     tell({ t: 'heard', text, cmd });
     if (chatty()) return cmd?.action === 'ask' ? talk.ask(cmd.text) : cmd && talk.drop();
     if (!physio || cmd?.action !== 'ask' || asking || asks >= MAX_ASKS) return;
@@ -200,7 +200,7 @@ wss.on('connection', (ws, req) => {
     // The phone knows what Josh is saying right now, so it leaves out his own echo before passing chat on.
     if (m.t === 'chat' && chatty() && typeof m.text === 'string') talk.heard(m.text.slice(0, 500));
     if (m.t === 'walk') talk.minutesLeft = Math.max(0, Math.trunc(Number(m.minutesLeft)) || 0);
-    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', name: cleanName(m.name) };
+    if (m.t === 'move' && Object.hasOwn(MOVE_NAMES, m.move ?? '')) now = { move: MOVE_NAMES[m.move], movesLeft: Math.trunc(Number(m.movesLeft)) || 0, minutesLeft: Math.trunc(Number(m.minutesLeft)) || 0, easier: m.easier === true, paused: m.paused === true, resting: m.move === 'rest', reps: Number.isInteger(m.reps) ? cleanSecs(m.reps) : null, name: cleanName(m.name) };
     if (m.t === 'hello' && !ear && budget.left(who)) {
       lang = cleanLang(m.lang); mode = modeOf(m.mode); setTalk(); if (m.before) talk.recall(m.before);
       ear = sarvam.listen(lang, { onFinal: heard, onPartial: () => { if (talking()) talk.hearing(); else if (chatty()) { tell({ t: 'hearing' }); talk.nudge(); } }, onClose: () => { tell({ t: 'off', why: "Josh can't hear you right now. Use the buttons." }); ws.close(); } });

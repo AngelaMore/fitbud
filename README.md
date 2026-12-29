@@ -17,7 +17,7 @@ The first pages come in this order:
 
 "Pick a goal" on the home screen offers weight loss, weight gain or general fitness, and Josh suggests one from the BMI. Each goal has 10 exercises: two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every day but the rest day.
 
-Step 2 can be skipped. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
+Step 2 can be skipped. Before the first workout there's a camera check, so that [Josh can count your reps](#josh-watches). You can start without it.
 
 In a workout the microphone is on until you tap the mic button. What you can say:
 
@@ -36,6 +36,26 @@ In a workout the microphone is on until you tap the mic button. What you can say
 - Edit what he says in `public/chat-lines.js`.
 
 **Backup voice.** If Sarvam can't be reached in a workout, or the day's credits are used up, the browser listens and speaks through the Web Speech API. Orders work as usual, but chat gets simple set replies. Not every browser can listen; the phrases always work. Add `?voice=browser` to try it.
+
+## Josh watches
+
+With the camera on, Josh counts what you do and talks about it as it happens. At the start of every set he says how to do the move and how to hold your posture.
+
+| What happens | What Josh does |
+| --- | --- |
+| You do the reps | A click and a number for each one. He speaks up at 1, 5, 10, 15, 20 and 30, and the rest starts with your count |
+| You stop | Asks if you need a rest, then offers an easier version, then leaves you be |
+| You do something else | Says that isn't the move yet. It doesn't count |
+| You don't go far enough | One tip for that move. It doesn't count |
+| You rush, slow right down or start cutting reps short | Tells you to slow down or rest. After "you're getting tired" he stops cheering for that set |
+| You say it hurts | Pauses, switches to the easier version, and neither cheers nor nudges again in that workout |
+| You leave the picture | "Step back" shows on the picture, and he says so |
+
+- **Counted:** squats, reverse lunges, jumping jacks, high knees, marching, side bends, push-ups, wide push-ups, mountain climbers, crunches and bridges. **Timed:** plank and squat hold. For the other moves he only notices whether you're moving. In stretches he leaves you alone.
+- **The picture stays on the device.** [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) runs in the browser (`public/watch-worker.js`) and gives 33 joints. `public/reps.js` counts from those, and `public/coach.js` picks what Josh says. Only the count goes to the server, so that he can answer questions about it.
+- The model and its code are in `public/vendor/pose` (17 MB, about 9 MB to download, once). It is version 0.10.35 on purpose: version 1.5.0 sends usage figures to Google.
+- **Not yet tried on many real people.** It was tuned on made-up bodies and on FitBud's own 3D figure. Floor moves and dark rooms will be the hardest. The limits are at the top of `RULES` in `public/reps.js`, and a physiotherapist hasn't checked them or the posture lines.
+- Without a camera he follows the clock: halfway, ten seconds left, more than half done, the last five minutes. "Motivate me" and "How many reps?" work any time.
 
 ## 3D
 
@@ -120,7 +140,7 @@ The week picker, progress ring, pop-up messages, fold-out, listening badges, loa
 
 ## Privacy
 
-The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser, and also on this server if you make an account: it keeps your email, name, gender, height, weight, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Without an account, your gender, height and weight never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
+The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device: the body finder runs in the browser, and only the number of reps goes to this server. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser, and also on this server if you make an account: it keeps your email, name, gender, height, weight, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Without an account, your gender, height and weight never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
 
 ## Tests
 
