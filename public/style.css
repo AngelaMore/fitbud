@@ -62,7 +62,11 @@ header,.row{display:flex;justify-content:space-between;align-items:center;gap:12
 .hero h1{position:relative;z-index:1;margin-top:14px}
 #streak{display:flex;align-items:flex-end;height:166px;font-size:min(210px,calc(160px/(.6*var(--d,1))));line-height:.84;color:var(--blue);text-shadow:0 0 44px #2f8dff99}
 .days{display:block;max-width:160px;font-size:24px;line-height:1.1}
-select{font:700 17px var(--font);color:var(--text);background:var(--raise);border:2px solid var(--edge);border-radius:24px;min-height:48px;padding:0 12px}
+/* Our own dropdown arrow: the browser's sits against the border and ignores padding. --end is the gap after the arrow. */
+select{--end:16px;appearance:none;font:700 17px var(--font);color:var(--text);background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23b3c0d2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right var(--end) center/12px 8px no-repeat;border:2px solid var(--edge);border-radius:24px;min-height:48px;padding:0 calc(var(--end) + 22px) 0 16px;text-overflow:ellipsis;cursor:pointer}
+select option{background:var(--raise);color:var(--text)}
+@media(hover:hover){select:hover{border-color:var(--soft)}}
+@media(forced-colors:active){select{appearance:auto;background-image:none;padding-right:12px}}
 #lang{max-width:60%}
 .langs{display:flex;background:var(--raise);border-radius:26px;padding:3px}
 .langs button{min-height:44px;padding:0 14px;font-size:16px;border-radius:22px}.langs [aria-pressed=true]{background:var(--blue);color:var(--on)}
@@ -139,8 +143,8 @@ main.wide{max-width:none;min-height:calc(100% - 70px)}
 main.wide section{--full:0;max-width:1040px;margin:0 auto;gap:16px;padding:28px clamp(16px,4vw,40px) 40px;background:none}
 main.wide button.main{align-self:flex-start;min-width:min(100%,320px)}
 main.wide header{flex-wrap:wrap}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end;margin-top:8px}
-.field{display:grid;gap:4px;font-weight:600;font-size:15px}.field input,.field textarea,.field select{font:600 17px var(--font);color:var(--text);background:var(--raise);border:2px solid var(--edge);border-radius:14px;min-height:50px;padding:6px 12px;width:100%}.field textarea{min-height:76px;resize:vertical}.fields+.field{margin-top:10px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end;margin-top:8px}.fields:has(#area){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.field{display:grid;gap:4px;font-weight:600;font-size:15px}.field input,.field textarea{font:600 17px var(--font);color:var(--text);background:var(--raise);border:2px solid var(--edge);border-radius:14px;min-height:50px;padding:6px 12px;width:100%}.field select{background-color:var(--raise);border-radius:14px;min-height:50px;padding-left:12px;width:100%;font-weight:600}.field textarea{min-height:76px;resize:vertical}.fields+.field{margin-top:10px}
 .check{display:flex;gap:10px;align-items:center;min-height:48px;font-weight:600}.check input{width:24px;height:24px;accent-color:var(--blue)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;align-items:start}.cols>div{display:grid;gap:14px}
 .pick{max-height:520px;overflow:auto;padding:4px}.pick li{display:flex;justify-content:space-between;align-items:center;gap:12px}
