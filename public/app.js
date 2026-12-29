@@ -56,6 +56,11 @@ const best = () => Math.max(0, ...days.slice(-400).map(k => { const [y, m, d] = 
 const todays = (id, kind) => routine(id, kind, days.length < FIRST);
 const shortDay = w => t(w.slice(0, 3)); // cutting a Hindi word short would break its letters
 
+// Home has four sections, one at a time. Coming back from a screen leads to the section it was opened from.
+const tabs = [...$('tabs').children];
+function openTab(id) { for (const b of tabs) { const on = b.dataset.tab === id; on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); $(b.dataset.tab).hidden = !on; } }
+for (const b of tabs) b.onclick = () => { openTab(b.dataset.tab); scrollTo(0, 0); };
+
 function home() {
   stopAll(); show('home');
   const n = streak(), today = days.includes(dayKey()), id = todayId(), steps = todays(id, demo ? 'demo' : 'full'), resting = dayFor(week) === 'rest';
@@ -474,7 +479,7 @@ $('callNow').onclick = ring; $('talk').onclick = () => { show('ring'); ears('');
 $('yes').onclick = () => answerWith('accept'); $('short').onclick = () => answerWith('short'); $('no').onclick = () => answerWith('decline');
 $('startShort').onclick = () => { call++; begin('short'); }; $('notToday').onclick = home;
 $('pause').onclick = () => act(session?.paused === null ? 'pause' : 'resume');
-$('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = home;
+$('easier').onclick = () => act('easier'); $('next').onclick = () => act('next'); $('quit').onclick = home; $('home2').onclick = () => { openTab('tabToday'); home(); };
 $('lang').onchange = () => { speakIn($('lang').value); home(); };
 $('callTime').onchange = e => { if (e.target.value) { store.set('time', e.target.value); toast(t('Josh will call at {time} if FitBud is open.', { time: e.target.value })); } };
 
@@ -487,7 +492,7 @@ setInterval(() => {
 function reread() { lang = firstLang(store.get('lang')); setScreen(lang); setCoach(store.get('coach')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
 account = mountAccount(store, () => { reread(); if (visible('home')) start.due() ? start.about(true) : home(); });
 const calendar = mountCalendar({ store, days: () => days, week: () => week, setWeek: w => { week = w; store.set('week', week); setPlan(week[editing]); }, finished, home: () => { if (visible('home')) home(); }, toast, start: () => go('full'),
-  editWeek: i => { $('myWeek').open = true; editing = i; setDay(i); setPlan(week[i]); $('myWeek').scrollIntoView({ block: 'center' }); $('myWeek').querySelector('summary').focus({ preventScroll: true }); } });
+  editWeek: i => { openTab('tabWorkouts'); $('myWeek').open = true; editing = i; setDay(i); setPlan(week[i]); $('myWeek').scrollIntoView({ block: 'center' }); $('myWeek').querySelector('summary').focus({ preventScroll: true }); } });
 $('sore').onclick = () => calendar.sore(() => begin('full', 'stretch'));
 const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) speakIn(v); return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
 $('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = () => start.about();

@@ -4,7 +4,7 @@ import { launch } from './harness.js';
 const port = 4970, url = `http://localhost:${port}`, t = await launch(port, { voice: false }), problems = []; let step = '', words = 0;
 const c = await t.browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', first: true, permissions: ['camera'] }); await c.route(/fonts\.g/, r => r.abort());
 await c.addInitScript(() => { localStorage['josh.lang'] ??= '"en"'; }); const p = await c.newPage();
-const STILL = '.still .dock{position:static!important}';
+const STILL = '.still :is(.dock,.tabs){position:static!important}';
 
 async function look(name) {
   step = name; await p.waitForTimeout(process.env.LOOK === '3d' ? 900 : 150); // 3D takes a moment to draw a new page
@@ -49,12 +49,12 @@ async function tabs(name, least) {
 try {
   await p.goto(url); await look('opening'); await tabs('opening', 3); await p.click('#hiGo'); await look('login'); await p.click('#loginGo'); await look('login, wrong'); await tabs('login', 8);
   await p.click('#loginBack'); await p.click('#hiGuest'); await look('about'); await tabs('about', 5); await p.fill('#height', '165'); await p.fill('#weight', '60'); await p.click('#gender label'); await p.waitForTimeout(600); await look('BMI');
-  await p.click('#aboutGo'); await look('new home'); await p.click('#goMoves'); await look('goal'); await tabs('goal', 3); await p.click('#goalGo'); await look('exercises'); await tabs('exercises', 3);
+  await p.click('#aboutGo'); await look('new home'); await p.click('[data-tab=tabWorkouts]'); await p.click('#goMoves'); await look('goal'); await tabs('goal', 3); await p.click('#goalGo'); await look('exercises'); await tabs('exercises', 3);
   await p.click('#movesGo'); await look('camera check'); await p.click('#camSkip'); await t.until(p, 'move', 'March'); await look('workout'); await tabs('workout', 8);
   await p.evaluate(() => { document.getElementById('work').dataset.look = 'rest'; }); await look('rest'); await p.click('#pause'); await look('paused'); await p.click('#quit');
   await p.evaluate(() => { const d = new Date(); localStorage['josh.days'] = JSON.stringify([1, 2, 3].map(() => { d.setDate(d.getDate() - 1); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })); }); await p.reload(); await p.waitForTimeout(900);
-  await p.click('#myWeek summary'); await look('home'); await tabs('home', 16); await p.click('#callNow'); await look('call'); await p.click('#answer'); await look('on the line'); await p.evaluate(() => document.getElementById('no').click()); await p.reload(); await p.waitForTimeout(900);
-  await p.click('#badDay'); await look('bad day'); await p.click('#ventBye'); await p.click('#goWalk'); await look('walk'); await p.click('#walkQuit');
+  await p.click('[data-tab=tabWorkouts]'); await p.click('#myWeek summary'); await look('home'); await tabs('home', 13); await p.click('[data-tab=tabCoach]'); await look('coach section'); await tabs('coach section', 11); await p.click('[data-tab=tabMe]'); await look('me section'); await tabs('me section', 8); await p.click('[data-tab=tabToday]'); await tabs('today section', 20); await p.click('[data-tab=tabCoach]'); await p.click('#callNow'); await look('call'); await p.click('#answer'); await look('on the line'); await p.evaluate(() => document.getElementById('no').click()); await p.reload(); await p.waitForTimeout(900);
+  await p.click('[data-tab=tabCoach]'); await p.click('#badDay'); await look('bad day'); await p.click('#ventBye'); await p.click('[data-tab=tabWorkouts]'); await p.click('#goWalk'); await look('walk'); await p.click('#walkQuit');
   for (const id of ['help', 'done']) { await p.evaluate(id => { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; }, id); await look(id); }
   await p.goto(url + '/physio.html'); await p.waitForSelector('#welcome:not([hidden])'); await look('physio'); await p.click('#create'); await look('physio people'); await p.click('#add'); await p.fill('#name', 'Asha'); await p.fill('#planTitle', 'Knee'); await p.locator('#library button').first().click(); await look('physio plan'); await p.click('#save'); await p.waitForSelector('#person:not([hidden])'); await look('physio person');
   const key = await p.evaluate(async () => (await (await fetch('/api/physio', { headers: { 'x-key': location.hash.slice(1) } })).json()).people[0].key); await p.goto(`${url}/plan.html#${key}`); await t.until(p, 'hello', 'Asha'); await look('plan'); await p.click('#start'); await t.until(p, 'target', 'of|Hold'); await look('plan workout'); await p.click('#hurt'); await look('plan end');

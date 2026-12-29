@@ -1,6 +1,20 @@
 // Every word on the screens, as 'English': ['Hindi', 'Marathi']. Edit freely. Keep the parts in {braces}: the app fills them in.
 // The Hindi and Marathi are written by hand and should be checked by someone who grew up with each language.
 export const WORDS = {
+  // The four sections of home, and the headings in them
+  'Sections': ['हिस्से', 'विभाग'],
+  'Today': ['आज', 'आज'],
+  'Coach': ['कोच', 'कोच'],
+  'Me': ['मेरा', 'माझे'],
+  'Move with Josh': ['जोश के साथ कसरत', 'जोशसोबत व्यायाम'],
+  'Your week': ['आपका हफ़्ता', 'तुमचा आठवडा'],
+  'Pain and physio': ['दर्द और फ़िज़ियो', 'वेदना आणि फिजिओ'],
+  'Talk and call': ['बातचीत और कॉल', 'गप्पा आणि कॉल'],
+  'Your daily call': ['आपकी रोज़ की कॉल', 'तुमचा रोजचा कॉल'],
+  'Your progress': ['आपकी प्रगति', 'तुमची प्रगती'],
+  'Your details': ['आपकी जानकारी', 'तुमची माहिती'],
+  'Settings': ['सेटिंग', 'सेटिंग'],
+  'Privacy and safety': ['निजता और सुरक्षा', 'गोपनीयता आणि सुरक्षितता'],
   // The choice of coach
   'Your coach': ['आपका कोच', 'तुमचा कोच'],
   'Full of energy': ['जोश से भरपूर', 'उत्साहाने भरलेला'],
@@ -489,7 +503,7 @@ export const WORDS = {
   "Pick from {lo} to {hi} kg. Below {lo} kg isn't healthy for your height, so FitBud won't plan for it.": ['{lo} से {hi} किलो के बीच चुनें। {lo} किलो से कम आपकी लंबाई के लिए सेहतमंद नहीं है, इसलिए FitBud उसका प्लान नहीं बनाएगा।', '{lo} ते {hi} किलोमध्ये निवडा. {lo} किलोपेक्षा कमी तुमच्या उंचीसाठी निरोगी नाही, म्हणून FitBud त्याचा प्लॅन करणार नाही.'],
   'Enter a target from {lo} to {hi} kg.': ['{lo} से {hi} किलो के बीच लक्ष्य लिखें।', '{lo} ते {hi} किलोमधील लक्ष्य लिहा.'],
   'Your target is saved.': ['आपका लक्ष्य सेव हो गया।', 'तुमचे लक्ष्य सेव्ह झाले.'],
-  'Weight is hidden. You can turn it on again on the home screen.': ['वज़न छिपा दिया है। आप इसे होम स्क्रीन पर फिर चालू कर सकते हैं।', 'वजन लपवले आहे. तुम्ही ते होम स्क्रीनवर पुन्हा चालू करू शकता.'],
+  'Weight is hidden. You can turn it on again under Me.': ['वज़न छिपा दिया है। आप इसे "मेरा" में फिर चालू कर सकते हैं।', 'वजन लपवले आहे. तुम्ही ते "माझे" मध्ये पुन्हा चालू करू शकता.'],
   'Weight is back in your calendar.': ['वज़न फिर से आपके कैलेंडर में है।', 'वजन पुन्हा तुमच्या कॅलेंडरमध्ये आहे.'],
   '{n} of {all} sets in the last 7 days': ['पिछले 7 दिन में {all} में से {n} सेट', 'मागच्या 7 दिवसांत {all} पैकी {n} सेट'],
   'Not in your week. You can add it by changing a day in the calendar.': ['आपके हफ़्ते में नहीं है। कैलेंडर में कोई दिन बदलकर इसे जोड़ सकते हैं।', 'तुमच्या आठवड्यात नाही. कॅलेंडरमध्ये एखादा दिवस बदलून ते जोडू शकता.'],

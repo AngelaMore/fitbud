@@ -15,7 +15,7 @@ try {
   const until = (id, re) => t.until(page, id, re);
   step = 'home'; await page.goto('http://localhost:4800/?demo'); await wait(300); await page.screenshot({ path: shots + '/1-home.png', fullPage: true });
   assert.equal(await text('streak'), '0');
-  step = 'ring'; await page.click('#callNow'); await wait(300); await page.screenshot({ path: shots + '/2-ring.png' });
+  step = 'ring'; await page.click('[data-tab=tabCoach]'); await page.click('#callNow'); await wait(300); await page.screenshot({ path: shots + '/2-ring.png' });
   step = 'answer'; await page.click('#answer'); await until('callEars', 'Listening'); await wait(1500);
   await page.screenshot({ path: shots + '/3-call.png' });
   step = 'say yes'; said('हाँ चलो'); await page.waitForSelector('#work:not([hidden])', { timeout: 4000 });

@@ -119,44 +119,66 @@
     <svg data-josh="wave" viewBox="30 0 310 300"></svg>
   </div>
   <div class="sheet">
-    <p class="ready" id="ready"></p>
-    <div class="white month">
-      <div class="row"><button class="round" id="monthBack" aria-label="Month before"></button><h2 id="monthName" aria-live="polite"></h2><button class="round" id="monthOn" aria-label="Month after"></button></div>
-      <div class="pills" id="monthView" role="radiogroup" aria-label="Show in the calendar"></div>
-      <table aria-labelledby="monthName"><thead><tr id="monthDays"></tr></thead><tbody id="monthBody"></tbody></table>
-      <p class="small" id="monthKey"></p>
+    <div class="tab" id="tabToday">
+      <p class="ready" id="ready"></p>
+      <div class="white month">
+        <div class="row"><button class="round" id="monthBack" aria-label="Month before"></button><h2 id="monthName" aria-live="polite"></h2><button class="round" id="monthOn" aria-label="Month after"></button></div>
+        <div class="pills" id="monthView" role="radiogroup" aria-label="Show in the calendar"></div>
+        <table aria-labelledby="monthName"><thead><tr id="monthDays"></tr></thead><tbody id="monthBody"></tbody></table>
+        <p class="small" id="monthKey"></p>
+      </div>
+      <div class="white today">
+        <div class="daycard"><div><p class="daily">Exercise of the day</p><h2 id="todayTitle"></h2><p id="todayText"></p></div><span id="todayPic"></span></div>
+        <div class="stack">
+          <button class="main" id="goFull">Start</button>
+          <button class="line" id="goShort">Only have 3 minutes</button>
+          <a class="button line" id="planLink" href="/plan.html" hidden>Open your physio's plan</a>
+        </div>
+      </div>
+      <div class="white weigh" id="weighNudge" hidden><p><b>Time for your weekly weigh-in</b>Mornings are best, before you eat. Once a week is enough.</p><div class="pair"><button class="line" id="weighNow">Add weight</button><button class="text" id="weighLater">Not this week</button></div></div>
+      <div class="white weigh" id="clash" hidden><p id="clashText"></p><button class="line" id="spaceOut">Space them out for me</button></div>
+      <p class="tip" id="tip"></p>
     </div>
-    <div class="white weigh" id="weighNudge" hidden><p><b>Time for your weekly weigh-in</b>Mornings are best, before you eat. Once a week is enough.</p><div class="pair"><button class="line" id="weighNow">Add weight</button><button class="text" id="weighLater">Not this week</button></div></div>
-    <div class="daycard white"><div><p class="daily">Exercise of the day</p><h2 id="todayTitle"></h2><p id="todayText"></p></div><span id="todayPic"></span></div>
-    <div class="stack">
-      <button class="main" id="goFull">Start</button>
-      <button class="line" id="goShort">Only have 3 minutes</button>
-      <a class="button line" id="planLink" href="/plan.html" hidden>Open your physio's plan</a>
-      <button class="text" id="sore">Sore or in pain?</button>
+    <div class="tab" id="tabWorkouts" hidden>
+      <h2 class="more">Move with Josh</h2>
+      <div class="grid">
+        <button class="card" id="goMoves"><i class="pic" data-prop="dumbbell"></i><b id="goMovesTitle"></b><span id="goMovesText"></span></button>
+        <button class="card" id="goWalk"><i class="pic" data-prop="shoe"></i><b>Walk</b> with Josh, 15 min</button>
+        <button class="card" id="camCheck"><i class="pic" data-prop="camera"></i><b>Camera check</b> See your own form</button>
+      </div>
+      <h2 class="more">Your week</h2>
+      <details class="white" id="myWeek"><summary>Change my week</summary><div class="pills" id="dayPills" role="radiogroup" aria-label="Which day"></div><div class="plans" id="dayPlans" role="radiogroup" aria-label="Workout for that day"></div></details>
+      <h2 class="more">Pain and physio</h2>
+      <button class="line" id="sore">Sore or in pain?</button>
+      <a class="button card" id="physio" href="/physio.html"><i class="pic" data-prop="clipboard"></i><b>Physio plans</b> For physiotherapists: build a plan and follow it live</a>
     </div>
-    <div class="white weigh" id="clash" hidden><p id="clashText"></p><button class="line" id="spaceOut">Space them out for me</button></div>
-    <div class="white mymuscles"><div class="two" aria-hidden="true"><svg class="bodymap" id="mapFront"></svg><svg class="bodymap" id="mapBack"></svg></div><div><h2>Your muscles this week</h2><p id="muscleText"></p><button class="line" id="muscleMore">See how they grow</button></div></div>
-    <dl class="stats"><div><dt>This week</dt><dd id="statWeek"></dd></div><div><dt>Best streak</dt><dd id="statBest"></dd></div><div><dt>Days done</dt><dd id="statDays"></dd></div></dl>
-    <p class="tip" id="tip"></p>
-    <h2 class="more">Your coach</h2>
-    <div class="plans coaches" id="coaches" role="radiogroup" aria-label="Your coach"></div>
-    <h2 class="more">More with Josh</h2>
-    <div class="grid">
-      <button class="card" id="goMoves"><i class="pic" data-prop="dumbbell"></i><b id="goMovesTitle"></b><span id="goMovesText"></span></button>
-      <button class="card" id="talk"><i class="pic" data-prop="bubble"></i><b>Talk to Josh</b> Start by voice</button>
-      <button class="card" id="callNow"><i class="pic" data-prop="phone"></i><b>Get a call</b> Josh rings you now</button>
-      <button class="card" id="goWalk"><i class="pic" data-prop="shoe"></i><b>Walk</b> with Josh, 15 min</button>
-      <button class="card" id="badDay"><i class="pic" data-prop="heart"></i><b>Bad day?</b> Tell Josh</button>
-      <button class="card" id="camCheck"><i class="pic" data-prop="camera"></i><b>Camera check</b> See your own form</button>
+    <div class="tab" id="tabCoach" hidden>
+      <h2 class="more">Your coach</h2>
+      <div class="plans coaches" id="coaches" role="radiogroup" aria-label="Your coach"></div>
+      <h2 class="more">Talk and call</h2>
+      <div class="grid">
+        <button class="card" id="talk"><i class="pic" data-prop="bubble"></i><b>Talk to Josh</b> Start by voice</button>
+        <button class="card" id="callNow"><i class="pic" data-prop="phone"></i><b>Get a call</b> Josh rings you now</button>
+        <button class="card" id="badDay"><i class="pic" data-prop="heart"></i><b>Bad day?</b> Tell Josh</button>
+      </div>
+      <h2 class="more">Your daily call</h2>
+      <div class="white">
+        <label class="time">Josh calls you at <input type="time" id="callTime"></label>
+        <label class="time">Josh calls me <input id="myName" autocomplete="given-name" maxlength="24" placeholder="Your name"></label>
+      </div>
     </div>
-    <div class="white">
-      <label class="time">Josh calls you at <input type="time" id="callTime"></label>
-      <label class="time">Josh calls me <input id="myName" autocomplete="given-name" maxlength="24" placeholder="Your name"></label>
-      <div class="links"><button class="text" id="myBody">My BMI</button><button class="text" id="inOut"></button><button class="text" id="flat"></button><button class="text" id="scaleOn" hidden>Show my weight</button></div>
+    <div class="tab" id="tabMe" hidden>
+      <h2 class="more">Your progress</h2>
+      <dl class="stats"><div><dt>This week</dt><dd id="statWeek"></dd></div><div><dt>Best streak</dt><dd id="statBest"></dd></div><div><dt>Days done</dt><dd id="statDays"></dd></div></dl>
+      <div class="white mymuscles"><div class="two" aria-hidden="true"><svg class="bodymap" id="mapFront"></svg><svg class="bodymap" id="mapBack"></svg></div><div><h2>Your muscles this week</h2><p id="muscleText"></p><button class="line" id="muscleMore">See how they grow</button></div></div>
+      <h2 class="more">Your details</h2>
+      <div class="white rows"><button class="text" id="myBody">My BMI</button><button class="text" id="scaleOn" hidden>Show my weight</button><button class="text" id="inOut"></button></div>
+      <h2 class="more">Settings</h2>
+      <div class="white rows"><button class="text" id="flat"></button></div>
+      <h2 class="more">Privacy and safety</h2>
+      <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If Sarvam can't be reached during a workout, your browser listens and speaks instead, and it may send your voice to its maker, such as Google or Apple. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
     </div>
-    <details class="white" id="myWeek"><summary>Change my week</summary><div class="pills" id="dayPills" role="radiogroup" aria-label="Which day"></div><div class="plans" id="dayPlans" role="radiogroup" aria-label="Workout for that day"></div></details>
-    <a class="button card" href="/physio.html"><i class="pic" data-prop="clipboard"></i><b>Physio plans</b> For physiotherapists: build a plan and follow it live</a>
-    <p class="small">Josh uses your microphone only during calls, talks, walks and workouts. Your voice goes to Sarvam AI to be understood, and this app doesn't save it. On walks your phone's motion sensor counts steps, and that stays on your phone. If Sarvam can't be reached during a workout, your browser listens and speaks instead, and it may send your voice to its maker, such as Google or Apple. If you're pregnant, injured or have a health condition, check with a doctor first.</p>
+    <nav class="tabs" id="tabs" aria-label="Sections"><button type="button" data-tab="tabToday" aria-current="true"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.5V6.5M16 2.5V6.5"/></svg><span>Today</span></button><button type="button" data-tab="tabWorkouts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 12h19M6 7v10M18 7v10M9 9.5v5M15 9.5v5"/></svg><span>Workouts</span></button><button type="button" data-tab="tabCoach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5h16v11h-9l-4.5 4v-4H4z"/></svg><span>Coach</span></button><button type="button" data-tab="tabMe"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.6 4-6.5 8-6.5s7.4 1.9 8 6.5"/></svg><span>Me</span></button></nav>
   </div>
 </section>
 
