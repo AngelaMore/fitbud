@@ -62,6 +62,7 @@ With the camera on, Josh counts what you do and talks about it as it happens. At
 - **The picture stays on the device.** [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) runs in the browser (`public/watch-worker.js`) and gives 33 joints. `public/reps.js` counts from those, and `public/coach.js` picks what Josh says. Only the count goes to the server, so that he can answer questions about it.
 - The model and its code are in `public/vendor/pose` (17 MB, about 9 MB to download, once). It is version 0.10.35 on purpose: version 1.5.0 sends usage figures to Google.
 - **Not yet tried on many real people.** It was tuned on made-up bodies and on FitBud's own 3D figure. Floor moves and dark rooms will be the hardest. The limits are at the top of `RULES` in `public/reps.js`, and a physiotherapist hasn't checked them or the posture lines.
+- **The camera button** beside the microphone turns the camera on and off during a workout. The choice is remembered. If the browser blocks the camera, the app says so.
 - Without a camera he follows the clock: halfway, ten seconds left, more than half done, the last five minutes. "Motivate me" and "How many reps?" work any time.
 
 ## 3D

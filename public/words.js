@@ -146,6 +146,7 @@ export const WORDS = {
   'Start with Josh, 20 min': ['जोश के साथ शुरू करें, 20 मिनट', 'जोशसोबत सुरू करा, 20 मिनिटे'],
 
   // Camera check
+  'Camera': ['कैमरा', 'कॅमेरा'],
   'Camera check': ['कैमरा जाँच', 'कॅमेरा तपासणी'],
   'Prop your phone up and step back': ['फ़ोन टिकाकर रखें और पीछे हटें', 'फोन टेकवून ठेवा आणि मागे सरका'],
   'Turn on the camera': ['कैमरा चालू करें', 'कॅमेरा सुरू करा'],
