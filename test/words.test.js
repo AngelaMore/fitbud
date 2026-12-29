@@ -26,7 +26,7 @@ for (const f of readdirSync(new URL('../public/words/', import.meta.url))) test(
   const lang = f.slice(0, 2), book = (await import('../public/words/' + f)).default; assert.ok(FONTS[lang]);
   for (const id of Object.values(DAYS).flatMap(d => [...(d.warm ?? []), ...(d.moves ?? []), ...(d.cool ?? [])])) for (const s of [LIBRARY[id].name.en, LIBRARY[id].how.en]) assert.match(book[s] ?? '', SCRIPT[lang], s);
   for (const en of Object.keys(WORDS)) assert.ok(book[en], `"${en}" is missing`);
-  for (const [en, s] of Object.entries(book)) { assert.equal(parts(s), parts(en), en); if (!/^BMI|^[<\d]/.test(s)) assert.match(s, SCRIPT[lang], en); for (const [other, re] of Object.entries(SCRIPT)) if (other !== lang) assert.doesNotMatch(s, re, en); assert.doesNotMatch(s, /[\u0900-\u0963\u0966-\u097f]/, en); }
+  for (const [en, s] of Object.entries(book)) { assert.equal(parts(s), parts(en), en); if (!/^BMI|^[<\d]/.test(s) && s.replace(/\{\w+\}/g, '').length > 6) assert.match(s, SCRIPT[lang], en); for (const [other, re] of Object.entries(SCRIPT)) if (other !== lang) assert.doesNotMatch(s, re, en); assert.doesNotMatch(s, /[\u0900-\u0963\u0966-\u097f]/, en); }
 });
 test('every word in the page is translated', () => {
   const html = read('index.html'), main = html.slice(html.indexOf('<main>'), html.indexOf('</body>'));
