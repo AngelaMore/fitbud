@@ -6,28 +6,31 @@ import { WORDS } from '../public/words.js';
 import { LINES } from '../public/lines.js';
 import { CHAT, chatLine } from '../public/chat-lines.js';
 import { LIBRARY } from '../public/library.js';
-import { DAYS, WEEKDAYS } from '../public/routines.js';
+import { DAYS, SHORT, WEEKDAYS } from '../public/routines.js';
+import { GROWTH, MUSCLES } from '../public/muscles.js';
 import { GOALS } from '../public/goals.js';
 import { firstLang, t } from '../public/i18n.js';
 import { isCrisis, parseCommand } from '../public/commands.js';
 
 const read = f => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'), DEVA = /[\u0900-\u097f]/, parts = s => (s.match(/\{\w+\}/g) ?? []).sort().join();
 const has = (key, where) => assert.ok(Object.hasOwn(WORDS, key), `${where}: "${key}" is missing from words.js`);
-const SAME = new Set(['FitBud', 'Fit', 'Bud', '0', '1', '3', '15:00']); // names and numbers
+const SAME = new Set(['FitBud', 'Fit', 'Bud', '0', '1', '3', '15:00', 'i']); // names and numbers
 
 test('every translation is complete', () => {
   for (const [en, both] of Object.entries(WORDS)) { assert.equal(both.length, 2, en); for (const s of both) { assert.match(s, DEVA, en); assert.equal(parts(s), parts(en), en); } }
 });
 test('every word in the page is translated', () => {
-  const html = read('index.html'), main = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));
+  const html = read('index.html'), main = html.slice(html.indexOf('<main>'), html.indexOf('</body>'));
   for (const [, s] of main.matchAll(/(?:aria-label|placeholder|title)="([^"]+)"/g)) has(s, 'index.html');
   for (const x of main.replace(/<svg[\s\S]*?<\/svg>/g, '').split(/<[^>]*>/)) { const s = x.trim().replace(/\s+/g, ' '); if (s && !SAME.has(s)) has(s, 'index.html'); }
 });
 test('every word the app puts on the screen is translated', () => {
-  for (const f of ['app.js', 'start.js', 'goals.js', 'easier.js', 'josh.js']) for (const call of read(f).matchAll(/\b(?:t|ears|named|bad)\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g))
+  for (const f of ['app.js', 'calendar.js', 'start.js', 'goals.js', 'easier.js', 'josh.js']) for (const call of read(f).matchAll(/\b(?:t|ears|named|bad)\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g))
     for (const [, a, b] of call[1].matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)) { const s = (a ?? b).replace(/\\'/g, "'"); if (/^[A-Z{]\S* |^[A-Z][a-z]+\b.*[a-z.!?]$/.test(s)) has(s, f); }
   for (const d of Object.values(DAYS)) { has(d.name, 'days'); }
   for (const [id, d] of Object.entries(DAYS)) if (id !== 'rest') has((GOALS[id] ?? d).name.toLowerCase(), 'start button');
+  for (const s of [...Object.values(SHORT), ...GROWTH.flat(), ...Object.values(MUSCLES).flatMap(m => [m.name, m.does, m.grow])]) has(s, 'calendar');
+  for (const s of ["Saved. You're losing", 'Saved. This is under', 'Saved. Weight moves'].map(s => Object.keys(WORDS).find(k => k.startsWith(s)))) assert.ok(read('calendar.js').includes(s), s);
   for (const w of WEEKDAYS) { has(w, 'week'); has(w.slice(0, 3), 'week'); }
   for (const g of Object.values(GOALS)) for (const s of [g.name, g.short, g.title, g.note]) has(s, 'goals');
   for (const [, s] of read('easier.js').match(/const NAMES = \{[\s\S]*?\};/)[0].matchAll(/: '([^']+)'/g)) has(s, 'easier.js');

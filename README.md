@@ -20,9 +20,9 @@ The first pages come in this order:
 1. **Opening:** get started, log in, or try without an account.
 2. **Step 1:** name, email and a password. The account carries your details, streak, week and goal to another phone.
 3. **Step 2:** gender, weight and height (cm or feet). Your BMI, the range it falls in and the healthy weight for your height show on the same page as you type. The ranges are the ones for Indian adults, 18 and over: healthy from 18.5, overweight from 23, obese from 25.
-4. **Home:** the exercise of the day first, then your week and everything else.
+4. **Home:** the calendar first, then the exercise of the day and everything else.
 
-"Pick a goal" on the home screen offers weight loss, weight gain or general fitness, and Josh suggests one from the BMI. Each goal has 10 exercises: two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every day but the rest day.
+"Pick a goal" on the home screen offers weight loss, weight gain or general fitness, and Josh suggests one from the BMI. Each goal has 10 exercises: two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every other day, with other muscles or a stretch in between, and keeps your rest days.
 
 Step 2 can be skipped. Before the first workout there's a camera check: the camera is only a mirror, so you can check your own form. The picture never leaves the device, and **Josh can't see it or count reps**.
 
@@ -56,6 +56,17 @@ Josh, the exercises, the big numbers, the walk and the things that float around 
 ## Daily routines
 
 Each weekday has its own workout: chest, legs, abs, back, full body, stretch or rest. You can also pick a cardio day or one of the three goal workouts (`public/goals.js`). The moves for each goal are general guidance and have not been checked by a physiotherapist. Workouts take 15 to 20 minutes with rests, and `public/routines.js` enforces the 20-minute cap. Change any day under "Change my week". "Quick abs day" is the original ten minutes. Planned rest days don't break a streak.
+
+## Calendar, muscles and rest
+
+The home screen opens on a calendar. Each coming day shows its workout, and "Weight" shows the target for each day instead. Tap a day to see which exercises were done and when, and to add an exercise or a body weight by hand.
+
+- **The log** (`public/log.js`): workouts and walks with Josh are saved by themselves. An exercise is saved once half of one set is done. Entries say whether they came from the timer, the camera or by hand.
+- **Target weight:** a straight line from today's weight to the target, at half a kilo a week down or a quarter up. It never goes under the healthy range for the height, and there is none for anyone known to be under 18. A first target is suggested from the BMI and goal. The reminder to weigh in comes once a week, and "Hide weight" removes all of it.
+- **Muscles** (`public/muscles.js`): each move shows the muscles it works. The info button pauses the clock and shows the rest of the body, the day each muscle is due, and how muscles grow, with sources.
+- **Not too much:** no muscle is worked hard two days running. If a changed week does that, the home screen offers to space it out. A second full workout in a day, or one for muscles worked hard yesterday, gets a warning first. The first three workouts have two rounds instead of three. "Sore or in pain?" tells soreness from a strain.
+
+The muscles and advice are general information, and a physiotherapist or doctor should check them.
 
 ## Bad days and walks
 
@@ -134,7 +145,7 @@ The week picker, progress ring, pop-up messages, fold-out, listening badges, loa
 
 ## Privacy
 
-The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak and week stay in your browser, and also on this server if you make an account: it keeps your email, name, gender, height, weight, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Without an account, your gender, height and weight never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
+The microphone is on only during calls, talks, walks and workouts. Your name stays in your browser and is sent only for Josh to say; lines with a name in them are not kept on the server. The camera picture never leaves the device. If the backup voice is used, your browser may send your speech to its maker, such as Google or Apple. What you tell Josh on a bad day or a walk goes to Sarvam to be answered, stays in this server's memory only until you hang up, and is not logged. Step counting happens on the phone. Audio goes through this server to Sarvam and is not saved by this app. Your streak, week, workout log and weights stay in your browser, and also on this server if you make an account: it keeps your email, name, gender, height, weights, target weight, workout log, streak, week, goal, language and call time, and your password only as a salted scrypt hash. Without an account, your gender, height, weights and workout log never leave the device. Emails are not checked, and there is no way to reset a forgotten password yet. Physio plans and progress are kept on this server until the physio deletes that person. Exercise text a physio writes is sent to Sarvam to be spoken, and the audio is kept in `data/voice`, so it should never contain personal details.
 
 ## Tests
 

@@ -1,9 +1,11 @@
 import './door.js';
 import { Session, streakOf, dayKey } from './workout.js';
-import { DAYS, WEEKDAYS, cleanWeek, dayFor, goalWeek, minutes, pastDates, routine } from './routines.js';
+import { DAYS, FIRST, WEEKDAYS, cleanWeek, dayFor, goalWeek, minutes, pastDates, routine, tooMuch } from './routines.js';
+import { mountCalendar, workingLine } from './calendar.js';
+import { joinLogs, shift } from './log.js';
 import { CHAT, cleanName } from './chat-lines.js';
 import { easyName, moveName } from './easier.js';
-import { coach, firstLang, monthName, onLang, screen, setCoach, setScreen, t } from './i18n.js';
+import { coach, firstLang, onLang, screen, setCoach, setScreen, t } from './i18n.js';
 import { COACHES } from './coaches.js';
 import { parseCommand } from './commands.js';
 import { mountAvatar } from './avatar.js';
@@ -28,7 +30,7 @@ const store = {
 };
 let account = null;
 let lang = firstLang(store.get('lang')), days = store.get('days', []), voice, session, timer, lastIdx, lastLeft, pushes = 0, wake, ringer, call = 0;
-const fig = mountFigure($('workFig')), walkFig = mountFigure($('walkFig')); walkFig.set('march');
+const fig = mountFigure($('workFig'), { muscles: true }), walkFig = mountFigure($('walkFig')); walkFig.set('march');
 const avatar = mountAvatar($('face'), $('caption'), $('sub'), () => voice?.level() ?? 0);
 const me = () => ({ name: store.get('name', '') });
 // Two sentences, for with and without a name, because a name sits in a different place in each language.
@@ -50,29 +52,13 @@ const visible = id => !$(id).hidden;
 
 // The longest run of days so far, ending on any day that was done.
 const best = () => Math.max(0, ...days.slice(-400).map(k => { const [y, m, d] = k.split('-').map(Number); return streakOf(days, new Date(y, m - 1, d, 12), d => rested.includes(dayKey(d)) || dayFor(week, d) === 'rest'); }));
-let month = 0; // 0 is this month, -1 the one before
-function drawMonth() {
-  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + month, 1, 12), many = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), rows = [];
-  $('monthName').textContent = monthName(first); $('monthOn').disabled = month >= 0; $('monthBack').disabled = month <= -24;
-  for (let d = 1 - (first.getDay() + 6) % 7; d <= many;) {
-    const row = document.createElement('tr');
-    for (let i = 0; i < 7; i++, d++) {
-      const cell = row.insertCell(); if (d < 1 || d > many) continue;
-      const day = new Date(first.getFullYear(), first.getMonth(), d, 12), k = dayKey(day), did = days.includes(k), is = k === dayKey();
-      const dot = document.createElement('span'); dot.className = (did ? 'on ' : '') + (is ? 'today' : ''); dot.textContent = d; cell.append(dot); if (is) cell.setAttribute('aria-current', 'date');
-      if (did) { const say = document.createElement('span'); say.className = 'unseen'; say.textContent = t(', done'); cell.append(say); }
-    }
-    rows.push(row);
-  }
-  $('monthBody').replaceChildren(...rows);
-}
+// The first few workouts have two rounds instead of three, so that nobody starts with too much.
+const todays = (id, kind) => routine(id, kind, days.length < FIRST);
 const shortDay = w => t(w.slice(0, 3)); // cutting a Hindi word short would break its letters
-onLang(() => $('monthDays').replaceChildren(...WEEKDAYS.map(w => { const th = document.createElement('th'); th.scope = 'col'; th.abbr = t(w); th.textContent = shortDay(w); return th; })));
-$('monthBack').onclick = () => { month--; drawMonth(); }; $('monthOn').onclick = () => { month++; drawMonth(); };
 
 function home() {
   stopAll(); show('home');
-  const n = streak(), today = days.includes(dayKey()), id = todayId(), steps = routine(id, demo ? 'demo' : 'full'), resting = dayFor(week) === 'rest';
+  const n = streak(), today = days.includes(dayKey()), id = todayId(), steps = todays(id, demo ? 'demo' : 'full'), resting = dayFor(week) === 'rest';
   setBig($('streak'), n);
   $('streakText').textContent = t(n === 1 ? 'day in a row' : n ? 'days in a row' : 'Start your streak today');
   $('ready').textContent = today ? named('Nice work!', 'Nice work, {name}!') : resting ? named('Easy day. Josh is around.', 'Easy day, {name}. Josh is around.') : named('Ready to move with Josh?', 'Ready to move with Josh, {name}?');
@@ -83,15 +69,10 @@ function home() {
   $('planLink').hidden = !store.get('plan');
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   let doneThisWeek = 0;
-  $('week').replaceChildren(...WEEKDAYS.map(shortDay).map(name => {
-    const box = document.createElement('div'), i = document.createElement('i'), k = dayKey(d);
-    i.className = (days.includes(k) ? 'on ' : dayFor(week, d) === 'rest' ? 'off ' : '') + (k === dayKey() ? 'today' : '');
-    if (k === dayKey()) box.className = 'now'; if (days.includes(k)) doneThisWeek++;
-    box.append(i, name); d.setDate(d.getDate() + 1); return box;
-  }));
+  for (let i = 0; i < 7; i++) { if (days.includes(dayKey(d))) doneThisWeek++; d.setDate(d.getDate() + 1); }
   $('statWeek').textContent = `${doneThisWeek}/${week.filter(d => d !== 'rest').length}`; $('statBest').textContent = Math.max(n, best()); $('statDays').textContent = days.length;
   $('tip').textContent = t(today ? 'Your streak is safe until tomorrow.' : resting ? "Rest days don't break your streak." : n ? "Do today's workout to keep your streak. Three minutes counts." : 'One workout starts your streak. Three minutes counts.');
-  drawMonth();
+  calendar.draw();
   $('lang').value = lang; $('myName').value = me().name; $('callTime').value = store.get('time', '19:00');
   const goal = GOALS[store.get('goal')]; $('goMovesTitle').textContent = t(goal ? 'My 10 exercises' : 'Pick a goal'); $('goMovesText').textContent = goal ? t('{goal}, 20 min', { goal: t(goal.name) }) : t('Get 10 exercises for it');
   $('inOut').textContent = t(account?.email ? 'Log out' : 'Log in');
@@ -99,7 +80,7 @@ function home() {
 
 // One choice for the screens and for Josh. In eight languages only his voice changes, and the list says so.
 onLang(() => {
-  for (const box of [$('lang'), $('meetLang')]) {
+  for (const box of [$('hiLang'), $('lang'), $('meetLang')]) {
     box.replaceChildren(...[['App and Josh', SCREEN], ["Only Josh's voice", Object.keys(LANGS).filter(id => !SCREEN.includes(id))]].map(([label, ids]) => {
       const group = document.createElement('optgroup'); group.label = t(label);
       group.append(...ids.map(id => { const o = new Option(LANGS[id][1], id); o.lang = id === 'od' ? 'or' : id; return o; })); return group;
@@ -165,6 +146,7 @@ const ears = (text, vals) => { earsSay = text; setEars(['ears', 'callEars', 'ven
 // In most languages their words come back in English, which would look odd in the middle of a Marathi page.
 const earsHeard = text => screen() !== 'en' && translated(lang) ? ears('Heard you.') : ears('Heard: "{text}"', { text });
 function stopAll() {
+  saveWork(); $('muscleSheet').close();
   clearInterval(timer); clearInterval(ringer); timer = null; session = null; call++; stopWalk(); cameraOff();
   voice?.hush(); voice?.deafen(); voice = null; wake?.release().catch(() => {}); wake = null;
 }
@@ -173,20 +155,38 @@ let doing = 'quick'; // the workout of this session, which isn't always today's
 async function begin(kind, id = todayId()) {
   doing = id;
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
-  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = skips = 0; eased = new Set(); restLine = null; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
-  session = new Session(routine(doing, demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false); if (store.get('cam') === 'on') cameraOn($('mirror'));
+  show('work'); ears(''); lastIdx = -1; lastLeft = null; pushes = rests = skips = 0; saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
+  session = new Session(todays(doing, demo ? 'demo' : kind)); fig.set(session.steps[0].move); paused(false); if (store.get('cam') === 'on') cameraOn($('mirror'));
   timer = setInterval(tick, 100); tick();
   await v.open(); v.say(demo ? 'start_routine' : kind === 'short' ? 'start_short' : doing === 'quick' ? 'start' : 'start_routine'); v.listen('workout');
   for (const id of new Set([...session.steps.map(s => s.move), 'push1', 'push2', 'push3', 'done'])) v.load(id).catch(() => {});
   navigator.wakeLock?.request('screen').then(w => { if (session) wake = w; else w.release(); }).catch(() => {});
 }
 
+// What was really done, for the calendar: seconds spent on each step, and what the camera counted, if it was on.
+let run = '', spent = new Map(), counted = {}, heldFor = {}, lastTick = null;
+const countReps = (move, n) => { counted[move] = (counted[move] ?? 0) + n; }, countHold = (move, secs) => { heldFor[move] = (heldFor[move] ?? 0) + secs; };
+function clockIn(p) {
+  const now = performance.now(), gap = lastTick === null ? 0 : Math.min(2000, now - lastTick); lastTick = session.paused === null && !p.countIn && !p.done ? now : null;
+  if (lastTick === null || session.steps[p.idx].move === 'rest' || !session.steps[p.idx].round) return;
+  const had = spent.get(p.idx) ?? { ms: 0, at: new Date() }; had.ms += gap; spent.set(p.idx, had);
+}
+// Saves this workout to the calendar. Saving twice is fine: each move has one entry in each workout. Half a set or more counts as a set.
+function saveWork() {
+  if (!session || !spent.size) return; const moves = new Map();
+  for (const [i, { ms, at }] of spent) { const s = session.steps[i]; if (ms < s.secs * 500) continue; const e = moves.get(s.move) ?? { at, sets: 0, secs: 0 }; e.sets++; e.secs += Math.round(ms / 1000); if (at < e.at) e.at = at; moves.set(s.move, e); }
+  for (const move of [...Object.keys(counted), ...Object.keys(heldFor)]) if (!moves.has(move) && (counted[move] > 0 || heldFor[move] > 0)) moves.set(move, { at: new Date(), sets: 1, secs: 0 });
+  if (moves.size) store.set('log', joinLogs(store.get('log', []), [...moves].map(([move, e]) => ({ id: `${run}-${move}`, day: dayKey(e.at), at: hm(e.at), move, sets: e.sets, reps: counted[move], secs: heldFor[move] ?? e.secs, by: move in counted || move in heldFor ? 'camera' : 'timer' }))));
+}
+const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+addEventListener('pagehide', saveWork);
+
 function tick() {
-  const p = session.pos(), steps = session.steps, s = steps[p.idx], isRest = s.move === 'rest';
+  const p = session.pos(), steps = session.steps, s = steps[p.idx], isRest = s.move === 'rest'; clockIn(p);
   if (p.done) return finish();
   const held = session.paused !== null; $('work').dataset.look = held ? 'paused' : isRest ? 'rest' : '';
   setBars($('bars'), progress(steps, p)); setBig($('count'), p.countIn || p.left);
-  if (p.countIn) { $('move').textContent = t(held ? 'Paused' : 'Get ready'); $('round').textContent = nameOf(s.move); $('moveNo').textContent = ''; return; }
+  if (p.countIn) { $('move').textContent = t(held ? 'Paused' : 'Get ready'); $('round').textContent = nameOf(s.move); $('moveNo').textContent = ''; showWorks(s.move); return; }
   const after = steps[p.idx + 1], name = isRest && after ? t('Rest, then {move}', { move: nameOf(after.move).toLowerCase() }) : nameOf(s.move);
   $('move').textContent = held ? t('Paused: {move}', { move: name.toLowerCase() }) : name;
   if (p.idx !== lastIdx) {
@@ -194,7 +194,7 @@ function tick() {
     const next = steps[p.idx + 1], rounds = Math.max(...steps.map(x => x.round || 0)), moves = Math.max(...steps.map(x => x.n || 0));
     $('round').textContent = s.set ? t('Move {n} of {all}', { n: s.n, all: moves }) : s.round ? t('Round {n} of {all}', { n: s.round, all: rounds }) : t(p.idx ? 'Stretch' : 'Warm-up');
     $('moveNo').textContent = s.set ? t(', set {n} of {all}', { n: s.set, all: s.sets }) : s.n ? t(', move {n} of {all}', { n: s.n, all: moves }) : '';
-    fig.set(figOf(isRest && next ? next.move : s.move));
+    fig.set(figOf(isRest && next ? next.move : s.move)); showWorks(isRest && next ? next.move : s.move, isRest);
     voice.beep(true); tellServer();
     // Rests are for a word between friends, unless they are already talking.
     const line = isRest ? performance.now() - lastTalk > 8000 ? restLine ?? restTalk(s) : 'rest' : s.set > 1 ? 'set_next' : eased.has(s.move) ? 'easy_' + s.move : s.move, lead = skipped; skipped = null; restLine = null;
@@ -207,6 +207,15 @@ function tick() {
     if (s.round && !isRest && s.secs >= 25 && p.left === Math.floor(s.secs / 2) && !voice.talking() && performance.now() - lastTalk > 6000) voice.say(['halfway', 'push1', 'push2', 'push3'][pushes++ % 4]);
   }
 }
+
+// The muscles of this move, or of the next one during a rest. The clock waits while someone reads about them.
+let shownWorks = '', waiting = null;
+function showWorks(move, isNext) {
+  const now = screen() + move + !!isNext; if (shownWorks === now) return; shownWorks = now; const line = workingLine(move, isNext); $('works').hidden = !line; if (!line) return;
+  $('worksText').textContent = line; $('works').dataset.move = move; calendar.mini($('workMap'), move);
+}
+$('works').onclick = () => { if (session?.pause()) { waiting = session; tick(); paused(true); tellServer(); } calendar.openMuscles($('works').dataset.move); };
+$('muscleSheet').addEventListener('close', () => { const s = waiting; waiting = null; if (s && s === session && session.resume()) { tick(); paused(false); tellServer(); } });
 
 // Josh waits for the end of his own answer before the next cue, unless the move has changed again by then.
 // lead is a quick word before it, such as after a skip.
@@ -310,7 +319,11 @@ $('camGo').onclick = async () => {
 $('camSkip').onclick = () => { store.set('cam', 'off'); cameraOff(); begin(camKind, camDay); };
 $('camCheck').onclick = () => camCheck('full');
 // The check comes once, before the first workout started by hand. Answering Josh's call goes straight in.
-const go = (kind, id) => store.get('cam') ? begin(kind, id) : camCheck(kind, id);
+// A full workout for muscles that are still recovering gets a word of care first.
+const go = (kind, id) => {
+  const ready = (k, i) => store.get('cam') ? begin(k, i) : camCheck(k, i), t = dayKey(), much = kind === 'full' && !demo && tooMuch(id ?? todayId(), calendar.on(t), calendar.on(shift(t, -1)));
+  much ? calendar.warn(much, () => ready('full', 'stretch'), () => ready(kind, id)) : ready(kind, id);
+};
 
 $('myName').onchange = () => { store.set('name', cleanName($('myName').value)); home(); if (me().name) toast(t('Josh will call you {name}.', me())); };
 
@@ -344,12 +357,13 @@ function act(action) {
 function paused(on) { $('pause').textContent = t(on ? 'Resume' : 'Pause'); const q = $('quickPause'); q.dataset.say = on ? "I'm ready" : 'Pause'; q.textContent = t(q.dataset.say); $('next').disabled = on; fig.freeze(on); }
 
 function finish() {
-  clearInterval(timer); timer = null; session = null; paused(false); voice.deafen(); cameraOff();
+  saveWork(); $('muscleSheet').close(); clearInterval(timer); timer = null; session = null; paused(false); voice.deafen(); cameraOff();
   celebrate('done');
 }
+const finished = day => { if (!days.includes(day)) { days.push(day); days.sort(); store.set('days', days); } };
 // Workouts and walks end here alike. A day counts once, however much is done in it.
 function celebrate(line) {
-  if (!days.includes(dayKey())) { days.push(dayKey()); store.set('days', days); }
+  finished(dayKey());
   const n = streak(); setBig($('doneStreak'), n); $('doneText').textContent = t(n === 1 ? 'day. The streak starts here.' : 'days in a row');
   show('done'); voice.say(line);
 }
@@ -394,7 +408,7 @@ async function startWalk() {
 }
 function stopWalk() { removeEventListener('devicemotion', motion); motion = null; walk = null; }
 function walkTick() {
-  const p = walk.pos(); if (p.done) { stopWalk(); clearInterval(timer); timer = null; wake?.release().catch(() => {}); wake = null; voice.deafen(); return celebrate('walk_done'); }
+  const p = walk.pos(); if (p.done) { const at = new Date(); store.set('log', joinLogs(store.get('log', []), [{ id: 'k' + at.getTime().toString(36), day: dayKey(at), at: hm(at), name: 'Walk with Josh', secs: demo ? 60 : WALK_SECS, by: 'timer' }])); stopWalk(); clearInterval(timer); timer = null; wake?.release().catch(() => {}); wake = null; voice.deafen(); return celebrate('walk_done'); }
   $('walkLeft').textContent = clockText(p.left); setBars($('walkBar'), [p.part]);
   $('walk').dataset.look = { walking: '', paused: 'paused' }[p.state] ?? 'rest';
   $('walkSteps').textContent = walk.tracking ? t('About {n} steps', { n: walk.steps }) : t('Not counting steps');
@@ -433,7 +447,7 @@ function callLook(look) {
 }
 function ring() {
   if (!visible('home')) return;
-  show('ring'); callLook('calling'); $('callState').textContent = t('is calling you'); ears(''); setCaption([$('callCaption')], t('{what}, {min} minutes. No equipment.', { what: t(DAYS[todayId()].name), min: minutes(routine(todayId())) }));
+  show('ring'); callLook('calling'); $('callState').textContent = t('is calling you'); ears(''); setCaption([$('callCaption')], t('{what}, {min} minutes. No equipment.', { what: t(DAYS[todayId()].name), min: minutes(todays(todayId(), 'full')) }));
   const v = makeVoice(); let rings = 0; v.open().catch(() => {});
   const buzz = () => { if (++rings > 10) return home(); v.beep(true); setTimeout(() => v.beep(false), 220); navigator.vibrate?.([300, 200, 300]); };
   buzz(); ringer = setInterval(buzz, 2500);
@@ -472,6 +486,9 @@ setInterval(() => {
 // Everything kept in this browser, read again after someone logs in or out.
 function reread() { lang = firstLang(store.get('lang')); setScreen(lang); setCoach(store.get('coach')); days = store.get('days', []); week = cleanWeek(store.get('week')); rested = store.get('rested', []); setPlan(week[editing]); }
 account = mountAccount(store, () => { reread(); if (visible('home')) home(); });
+const calendar = mountCalendar({ store, days: () => days, week: () => week, setWeek: w => { week = w; store.set('week', week); setPlan(week[editing]); }, finished, home: () => { if (visible('home')) home(); }, toast, start: () => go('full'),
+  editWeek: i => { $('myWeek').open = true; editing = i; setDay(i); setPlan(week[i]); $('myWeek').scrollIntoView({ block: 'center' }); $('myWeek').querySelector('summary').focus({ preventScroll: true }); } });
+$('sore').onclick = () => calendar.sore(() => begin('full', 'stretch'));
 const start = mountStart({ store, account, show, home, toast, reread, lang: v => { if (v) speakIn(v); return lang; }, go: id => go('full', id), pick: goal => { store.set('goal', goal); week = goalWeek(goal, week); store.set('week', week); setPlan(week[editing]); } });
 $('goMoves').onclick = () => GOALS[store.get('goal')] ? start.moves() : start.goal(); $('myBody').onclick = start.about;
 // Moving 3D pictures use more battery, and some people would rather not have them.
