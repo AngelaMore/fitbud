@@ -26,7 +26,7 @@ try {
     await p.click(`[data-tab=${tab}]`); for (const id of [...ids, 'lang']) assert.ok(await p.isVisible('#' + id), id); assert.equal(await p.locator('.tab:not([hidden])').count(), 1); assert.equal(await p.getAttribute('#tabs [aria-current]', 'data-tab'), tab);
   }
   await p.click('[data-tab=tabToday]');
-  assert.equal(await p.locator('#monthBody [aria-current=date]').count(), 1); await p.click('#monthBack'); assert.equal(await p.locator('#monthBody [aria-current=date]').count(), 0);
+  assert.equal(await p.locator('#monthBody [aria-current=date]').count(), 1); await p.click('#monthMore'); await p.click('#monthBack'); assert.equal(await p.locator('#monthBody [aria-current=date]').count(), 0);
   step = 'saved to the account'; const day = await p.evaluate(() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); });
   await p.evaluate(d => { localStorage['josh.days'] = JSON.stringify([d]); }, day); await p.reload(); await on(p, 'home'); await p.waitForTimeout(800);
   const kept = await p.evaluate(async () => (await fetch('/api/account')).json()); assert.deepEqual(kept.data.days, [day]); assert.equal(kept.data.goal, 'gain'); assert.deepEqual(kept.data.body, { gender: 'female', height: 165, weight: 68 }); assert.equal(kept.data.name, 'Asha');

@@ -1,5 +1,7 @@
 // The screens in Malayalam: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'മുഴുവൻ മാസം',
+  'Show one week': 'ഒരു ആഴ്ച കാണിക്കുക',
   'Josh calls. You move.': 'ജോഷ് വിളിക്കും. നിങ്ങൾ വ്യായാമം ചെയ്യും.',
   'Your streak grows.': 'നിങ്ങളുടെ സ്ട്രീക്ക് വളരും.',
   'Get started': 'തുടങ്ങാം',

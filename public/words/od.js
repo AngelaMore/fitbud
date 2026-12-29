@@ -1,5 +1,7 @@
 // The screens in Odia: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'ପୂରା ମାସ',
+  'Show one week': 'ଗୋଟିଏ ସପ୍ତାହ ଦେଖାନ୍ତୁ',
   'Josh calls. You move.': 'ଜୋଶ କଲ୍ କରିବେ। ଆପଣ ବ୍ୟାୟାମ କରିବେ।',
   'Your streak grows.': 'ଆପଣଙ୍କ ଷ୍ଟ୍ରିକ୍ ବଢ଼ିବ।',
   'Get started': 'ଆରମ୍ଭ କରନ୍ତୁ',

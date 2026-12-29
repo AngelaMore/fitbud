@@ -1,6 +1,8 @@
 // Every word on the screens, as 'English': ['Hindi', 'Marathi']. Edit freely. Keep the parts in {braces}: the app fills them in.
 // The Hindi and Marathi are written by hand and should be checked by someone who grew up with each language.
 export const WORDS = {
+  'Full month': ['पूरा महीना', 'पूर्ण महिना'],
+  'Show one week': ['सिर्फ़ एक हफ़्ता दिखाएँ', 'फक्त एक आठवडा दाखवा'],
   // The four sections of home, and the headings in them
   'Sections': ['हिस्से', 'विभाग'],
   'Today': ['आज', 'आज'],

@@ -1,5 +1,7 @@
 // The screens in Gujarati: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'આખો મહિનો',
+  'Show one week': 'એક અઠવાડિયું બતાવો',
   'Sections': 'વિભાગો',
   'Today': 'આજે',
   'Coach': 'કોચ',

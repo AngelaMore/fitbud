@@ -1,5 +1,7 @@
 // The screens in Kannada: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'ಪೂರ್ಣ ತಿಂಗಳು',
+  'Show one week': 'ಒಂದು ವಾರ ತೋರಿಸಿ',
   'Josh calls. You move.': 'ಜೋಶ್ ಕರೆ ಮಾಡುತ್ತಾರೆ. ನೀವು ವ್ಯಾಯಾಮ ಮಾಡುತ್ತೀರಿ.',
   'Your streak grows.': 'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಬೆಳೆಯುತ್ತದೆ.',
   'Get started': 'ಶುರು ಮಾಡಿ',

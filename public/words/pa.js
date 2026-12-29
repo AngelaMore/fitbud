@@ -1,5 +1,7 @@
 // The screens in Punjabi: 'English': 'translation'. Keep the parts in {braces}. A native speaker should check these.
 export default {
+  'Full month': 'ਪੂਰਾ ਮਹੀਨਾ',
+  'Show one week': 'ਇੱਕ ਹਫ਼ਤਾ ਦਿਖਾਓ',
   'Sections': 'ਹਿੱਸੇ',
   'Today': 'ਅੱਜ',
   'Coach': 'ਕੋਚ',
