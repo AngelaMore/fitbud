@@ -60,3 +60,12 @@ test('Marathi orders work with the backup ears', () => {
   assert.equal(parseCommand('थांबू नका'), null); assert.equal(parseCommand('आज पाऊस पडतोय'), null);
   for (const s of ['मला जगायचं नाही', 'मला मरायचंय', 'जीव द्यावासा वाटतो']) assert.ok(isCrisis(s), s); for (const s of ['मी दमलो', 'जीव दमला', 'आज मजा आली']) assert.ok(!isCrisis(s), s);
 });
+
+test('dates and lists are in Odia too, which Chrome has no words of its own for', async () => {
+  const { dateText, listOf, ready, setScreen } = await import('../public/i18n.js');
+  await ready('od'); // before there is a page, so that no font is asked for
+  globalThis.document = { documentElement: {}, body: { querySelectorAll: () => [] }, createTreeWalker: () => ({ nextNode: () => null }) }; globalThis.NodeFilter = { SHOW_TEXT: 4 };
+  try { setScreen('od'); } finally { delete globalThis.document; delete globalThis.NodeFilter; }
+  assert.equal(dateText(new Date(2026, 11, 29), { weekday: 'long', day: 'numeric', month: 'long' }), 'ମଙ୍ଗଳବାର, 29 ଡିସେମ୍ବର');
+  assert.equal(listOf(['a', 'b', 'c']), 'a, b ଓ c'); assert.equal(listOf(['a']), 'a');
+});

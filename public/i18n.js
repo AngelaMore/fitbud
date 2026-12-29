@@ -25,8 +25,11 @@ export function t(text, vals) {
 }
 // Dates and lists in the screen's language. The digits stay 0 to 9, like every other number in the app.
 const place = () => at === 'en' ? 'en-GB' : `${code(at)}-IN-u-nu-latn`;
-export const dateText = (date, how) => date.toLocaleDateString(place(), how);
-export const listOf = words => new Intl.ListFormat(place()).format(words);
+// Chrome has no Odia dates or lists of its own, and would show them in English.
+const MONTHS = 'ଜାନୁଆରୀ ଫେବୃଆରୀ ମାର୍ଚ୍ଚ ଅପ୍ରେଲ ମଇ ଜୁନ ଜୁଲାଇ ଅଗଷ୍ଟ ସେପ୍ଟେମ୍ବର ଅକ୍ଟୋବର ନଭେମ୍ବର ଡିସେମ୍ବର'.split(' '), DAYS = 'ରବିବାର ସୋମବାର ମଙ୍ଗଳବାର ବୁଧବାର ଗୁରୁବାର ଶୁକ୍ରବାର ଶନିବାର'.split(' ');
+export const dateText = (date, how) => at !== 'od' ? date.toLocaleDateString(place(), how)
+  : [how.weekday && `${DAYS[date.getDay()]},`, how.day && date.getDate(), how.month && MONTHS[date.getMonth()], how.year && date.getFullYear()].filter(Boolean).join(' ');
+export const listOf = words => at !== 'od' ? new Intl.ListFormat(place()).format(words) : [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' ଓ ');
 
 // The language of someone who hasn't chosen yet: their phone's, if FitBud has it, or else English.
 export function firstLang(chosen, phone = globalThis.navigator?.languages ?? []) {
