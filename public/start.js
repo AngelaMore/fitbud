@@ -116,7 +116,7 @@ export function mountStart({ store, account, show, home, toast, reread, lang, go
   $('goalSkip').onclick = () => { store.set('met', true); home(); };
 
   // ---- The ten exercises ----
-  const fig = mountFigure($('movesFig')); let turn;
+  const fig = mountFigure($('movesFig'), { muscles: true }); let turn;
   function moves() {
     const id = store.get('goal'), g = GOALS[id]; if (!g) return goal();
     $('movesTitle').textContent = g.title; $('movesNote').textContent = g.note;

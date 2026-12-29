@@ -25,6 +25,9 @@ button.works{justify-content:flex-start;align-self:flex-start;max-width:100%;gap
 @media(min-width:900px) and (min-height:700px) and (orientation:landscape){.date b{font-size:19px}.date span{font-size:13px}button.date{min-height:52px}}
 @media(min-width:600px) and (min-height:760px){.works .bodymap{width:52px;height:112px}button.works{font-size:22px;border-radius:24px;padding:8px 18px 8px 12px;gap:16px}}
 
+/* The muscles on the moving figure. His shirt goes darker, so that the light shows on it. */
+.glow{stroke-linecap:round;stroke:var(--blue)}.glow.main{stroke:#2f9bff;filter:drop-shadow(0 0 5px #4aa6ff)}.glow.also{stroke:#6f9fd2}.lit .top{stroke:#173f73}
+
 /* Sheets: they rise from the bottom on a phone and sit in the middle on anything wider */
 dialog.slip{width:min(100%,560px);max-width:none;max-height:min(88dvh,860px);margin:auto auto 0;padding:20px 20px var(--low);border:0;border-radius:28px 28px 0 0;background:var(--card);color:var(--text);box-shadow:inset 0 1px 0 #ffffff24,0 -10px 60px #000c;overflow-y:auto;overscroll-behavior:contain}
 dialog.slip[open]{animation:lift .28s cubic-bezier(.2,.9,.3,1)}dialog.slip::backdrop{background:#04060bcc}
