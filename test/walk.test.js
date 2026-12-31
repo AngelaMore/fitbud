@@ -59,3 +59,12 @@ test('if Sarvam fails, Josh still answers and still offers the walk', async () =
   const log = console.error; console.error = () => {}; const { t, of } = talk(() => { throw new Error('down'); }); t.began = Date.now() - 100000; t.heard('hello'); await wait(60); console.error = log; assert.equal(of('reply_failed')[0].offer, true);
 });
 test('answers are capped', async () => { const { t, of } = talk(); t.count = 40; t.heard('hi there'); await wait(60); assert.equal(of('reply').length, 0); assert.equal(of('talked_out').length, 1); });
+
+// In the letters of the other eight languages, without waiting for a translation.
+const CRY = ['நான் சாக விரும்புகிறேன்', 'எனக்கு சாகணும் போல இருக்கு', 'எனக்கு வாழப் பிடிக்கலை', 'ఆత్మహత్య చేసుకోవాలని ఉంది', 'నాకు చనిపోవాలని ఉంది', 'నాకు బతకాలని లేదు', 'ನಾನು ಸಾಯಬೇಕು', 'ನನಗೆ ಬದುಕಲು ಇಷ್ಟವಿಲ್ಲ', 'എനിക്ക് മരിക്കണം', 'എനിക്ക് മരിക്കാന്\u200d തോന്നുന്നു', 'എനിക്ക് ജീവിക്കണ്ട', 'আমি মরতে চাই', 'আমি আর বাঁচতে চাই না', 'મારે મરવું છે', 'મારે જીવવું નથી', 'ਮੈਂ ਮਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ', 'ਮੈਂ ਖ਼ੁਦਕੁਸ਼ੀ ਕਰਨਾ ਚਾਹੁੰਦੀ ਹਾਂ', 'ਮੈਂ ਹੋਰ ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦਾ', 'ମୁଁ ମରିବାକୁ ଚାହୁଁଛି', 'ମୋର ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ'];
+const FINE = ['எனக்கு ரொம்ப சோர்வா இருக்கு', 'இன்னும் எவ்வளவு நேரம்', 'నాకు చాలా అలసటగా ఉంది', 'నేను బరువు తగ్గాలి', 'ನನಗೆ ತುಂಬಾ ಸುಸ್ತಾಗಿದೆ', 'ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ಬೇಕು', 'എനിക്ക് വല്ലാത്ത ക്ഷീണം', 'എനിക്ക് വിശ്രമിക്കണം', 'আমি খুব ক্লান্ত', 'আমি জল খেতে চাই', 'હું બહુ થાકી ગયો', 'મારે આરામ કરવો છે', 'ਮੈਂ ਬਹੁਤ ਥੱਕ ਗਿਆ', 'ਮੈਂ ਪਾਣੀ ਪੀਣਾ ਹੈ', 'ମୁଁ ବହୁତ ଥକି ଗଲି', 'ମୁଁ ପାଣି ପିଇବାକୁ ଚାହୁଁଛି'];
+for (const s of CRY) test(`"${s}" brings up the helpline`, () => assert.ok(isCrisis(s)));
+for (const s of FINE) test(`"${s}" does not`, () => assert.ok(!isCrisis(s)));
+test('nothing on the screens sounds like a cry for help', async () => {
+  for (const l of ['bn', 'gu', 'kn', 'ml', 'od', 'pa', 'ta', 'te']) for (const s of Object.values((await import(`../public/words/${l}.js`)).default)) assert.ok(!isCrisis(s), s);
+});

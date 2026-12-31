@@ -1,3 +1,4 @@
+import { CRISIS_IN } from './crisis.js';
 // The Marathi is for the browser's backup ears: Saaras hands Marathi over in English.
 // Turns a transcript into an action. Deliberately strict: grunts, counting and chatter must not trigger anything.
 const strip = s => s.toLowerCase().normalize('NFC').replace(/़/g, '').replace(/[.,!?।"'’\-–—:;]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -66,8 +67,11 @@ const CRISIS = ['kill myself', 'killing myself', 'end my life', 'ending my life'
   'आत्महत्या', 'खुदकुशी', 'सुसाइड', 'मरना चाहत', 'मर जाना चाहत', 'मरने का मन', 'जीना नहीं', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'खुद को मार', 'खुद को नुकसान', 'खुद को चोट', 'अपनी जान ले', 'जान दे दूं', 'जान देना चाहत', 'मरना है', 'मर जाना है', 'मर जाऊं',
   'aatmahatya', 'atmahatya', 'khudkushi', 'marna chaht', 'mar jana chaht', 'marne ka man', 'jeena nahi', 'jina nahi', 'jeene ka man nahi', 'khud ko maar', 'khud ko nuksan', 'apni jaan le', 'jaan de du', 'marna hai', 'mar jana hai', 'mar jau', 'marayche', 'maraycha',
   'आत्महत्त्या', 'मरायचं', 'मरायचंय', 'मरावंसं', 'मरून जावंसं', 'मरण्याची इच्छा', 'जगायचं नाही', 'जगायचंच नाही', 'जगावंसं वाटत नाही', 'जगण्याची इच्छा नाही', 'जगण्यात अर्थ नाही', 'जीव द्याव', 'जीव द्यायचा', 'जीव देणार', 'स्वतःला संपव', 'स्वतःला मार', 'स्वतःला इजा', 'स्वत:ला संपव', 'स्वत:ला इजा', 'आयुष्य संपव'];
-const flat = s => strip(s).replace(/ँ/g, 'ं');
-export const isCrisis = raw => { const text = ' ' + flat(raw); return CRISIS.some(p => text.includes(' ' + flat(p))); };
+// The same word can be typed with or without a joiner, a nasal dot or a nukta. Malayalam's final letters come in two spellings.
+const CHILLU = { 'ണ്': 'ൺ', 'ന്': 'ൻ', 'ര്': 'ർ', 'ല്': 'ൽ', 'ള്': 'ൾ' };
+const flat = s => strip(s.replace(/([ണനരലള]്)\u200d/g, (_, l) => CHILLU[l]).replace(/[\u200b-\u200d\ufeff]/g, '')).replace(/ँ/g, 'ं').replace(/[\u0981\u0b01\u0a70\u0a02\u0a71\u0a3c]/g, '');
+const CRIES = [...CRISIS, ...Object.values(CRISIS_IN).flat()].map(p => ' ' + flat(p) + (p.endsWith(' ') ? ' ' : '')); // the other eight languages are in crisis.js
+export const isCrisis = raw => { const text = ' ' + flat(raw) + ' '; return CRIES.some(p => text.includes(p)); };
 
 const WALK = ["let's walk", 'lets walk', 'go for a walk', 'take a walk', 'start walking', 'start the walk', 'short walk', 'वॉक पर', 'वॉक करते', 'वॉक करें', 'वॉक चलें', 'टहलने चलो', 'टहलने चलते', 'टहलने चलें', 'घूमने चलो', 'घूमने चलते', 'घूमने चलें', 'चलो वॉक', 'walk pe', 'walk par', 'chalo walk', 'walk karte', 'tehelne chalo', 'ghoomne chalo'];
 const wantsWalk = text => text.split(' ').length <= 8 && !has(text, NEGATED) && (has(text, WALK) || text === 'walk' || text === 'वॉक');
