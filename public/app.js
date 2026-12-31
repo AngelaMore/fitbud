@@ -19,7 +19,7 @@ import { mountAccount } from './account.js';
 import { mountStart, picture } from './start.js';
 import { GOALS } from './goals.js';
 import { Coach, GAP } from './coach.js';
-import { Reps, counts, holds, inView, steps as inSteps } from './reps.js';
+import { Reps, counts, holds, inView, steps as inSteps, target } from './reps.js';
 import { Watcher } from './watch.js';
 import { StepCounter, WALK_SECS, Walk, clockText } from './walk.js';
 
@@ -156,7 +156,7 @@ let doing = 'quick'; // the workout of this session, which isn't always today's
 async function begin(kind, id = todayId()) {
   doing = id;
   const v = makeVoice(); v.turns = false; clearInterval(ringer); clearInterval(timer);
-  show('work'); ears(''); lastIdx = -1; lastLeft = null; rests = skips = 0; endSet(); saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; hurtNow = false; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
+  show('work'); ears(''); lastIdx = -1; lastLeft = null; rests = skips = 0; endSet(); saveWork(); run = 'w' + Date.now().toString(36); spent = new Map(); counted = {}; heldFor = {}; lastTick = null; eased = new Set(); restLine = null; hurtNow = false; goal = null; spare = SPARE; micLook(true); face('idle'); lastTalk = lastAsked = -Infinity;
   session = new Session(todays(doing, demo ? 'demo' : kind)); pacer = new Coach(session.steps); coachAt = -Infinity; totals = {}; fig.set(session.steps[0].move); paused(false);
   if (store.get('cam') === 'on') watchMe();
   timer = setInterval(tick, 100); tick();
@@ -176,20 +176,36 @@ function clockIn(p) {
 // Saves this workout to the calendar. Saving twice is fine: each move has one entry in each workout. Half a set or more counts as a set.
 function saveWork() {
   if (!session || !spent.size) return; const moves = new Map();
-  for (const [i, { ms, at }] of spent) { const s = session.steps[i]; if (ms < s.secs * 500) continue; const e = moves.get(s.move) ?? { at, sets: 0, secs: 0 }; e.sets++; e.secs += Math.round(ms / 1000); if (at < e.at) e.at = at; moves.set(s.move, e); }
+  for (const [i, { ms, at, full }] of spent) { const s = session.steps[i]; if (ms < s.secs * 500 && !full) continue; const e = moves.get(s.move) ?? { at, sets: 0, secs: 0 }; e.sets++; e.secs += Math.round(ms / 1000); if (at < e.at) e.at = at; moves.set(s.move, e); }
   for (const move of [...Object.keys(counted), ...Object.keys(heldFor)]) if (!moves.has(move) && (counted[move] > 0 || heldFor[move] > 0)) moves.set(move, { at: new Date(), sets: 1, secs: 0 });
   if (moves.size) store.set('log', joinLogs(store.get('log', []), [...moves].map(([move, e]) => ({ id: `${run}-${move}`, day: dayKey(e.at), at: hm(e.at), move, sets: e.sets, reps: counted[move], secs: heldFor[move] ?? e.secs, by: move in counted || move in heldFor ? 'camera' : 'timer' }))));
 }
 const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 addEventListener('pagehide', () => { endSet(); saveWork(); });
 
+// With the camera on, a set of a move he can count ends at a number of reps, and the clock only shows how long it took.
+// The clock takes over again when that would keep someone at it for too long: hurt, tired, stopped, out of the picture, or far over the planned time.
+const LOST = 15000, STUCK = 25000, LONGEST = 2.5, SPARE = 6 * 60; // milliseconds, milliseconds, times the plan, and extra seconds in a whole workout
+let goal = null, spare = SPARE;
+function steer() {
+  const p = session.pos(), s = session.steps[p.idx], now = performance.now();
+  if (p.idx !== lastIdx) goal = null;
+  if (session.paused !== null || p.countIn || p.done || p.idx !== lastIdx || !set) return p;
+  const n = target(s.move, s.secs, eased.has(s.move)), over = p.into - s.secs;
+  const on = n && camera && set.met && now - set.seenAt < LOST && !pacer.hurt && !pacer.tired && over < Math.min(spare, s.secs * (LONGEST - 1)) && !(p.over && now - set.doneAt > STUCK);
+  if (on && set.count < n) { goal = n; session.open = p.idx; return p; }
+  if (on) finishSet(p); else if (goal) { goal = null; if (p.over) spare -= over; session.close(); }
+  return session.pos();
+}
+function finishSet(p) { const had = spent.get(p.idx); if (had) had.full = true; if (p.over) spare -= p.into - session.steps[p.idx].secs; goal = null; session.end(p.idx); }
+
 function tick() {
-  const p = session.pos(), steps = session.steps, s = steps[p.idx], isRest = s.move === 'rest'; clockIn(p);
+  const p = steer(), steps = session.steps, s = steps[p.idx], isRest = s.move === 'rest'; clockIn(p);
   if (p.done) return finish();
   const held = session.paused !== null; $('work').dataset.look = held ? 'paused' : isRest ? 'rest' : '';
-  setBars($('bars'), progress(steps, p)); setBig($('count'), p.countIn || p.left);
+  setBars($('bars'), progress(steps, goal ? { ...p, left: s.secs * (1 - set.count / goal) } : p)); setBig($('count'), p.countIn || (goal ? set.count : p.left)); $('count').classList.toggle('reps', Boolean(goal)); if (goal) drawTally();
   if (p.countIn) { $('move').textContent = t(held ? 'Paused' : 'Get ready'); $('round').textContent = nameOf(s.move); $('moveNo').textContent = ''; showWorks(s.move); return; }
-  const after = steps[p.idx + 1], name = isRest && after ? t('Rest, then {move}', { move: nameOf(after.move).toLowerCase() }) : nameOf(s.move);
+  const after = steps[p.idx + 1], name = isRest && after ? t('Rest, then {move}', { move: nameOf(after.move).toLowerCase() }) : nameOf(s.move) + (goal ? ` × ${goal}` : '');
   $('move').textContent = held ? t('Paused: {move}', { move: name.toLowerCase() }) : name;
   if (p.idx !== lastIdx) {
     endSet(); lastIdx = p.idx; lastLeft = null; pacer.begin(p.idx); coachAt = performance.now(); set = isRest ? null : new Reps(s.move, eased.has(s.move), performance.now()); drawTally();
@@ -204,19 +220,21 @@ function tick() {
   }
   if (p.left !== lastLeft && session.paused === null) {
     lastLeft = p.left;
-    if (p.left <= 3) voice.beep(false);
-    if (after?.move === 'rest' && !(steps[p.idx + 2]?.round > s.round) && p.left === Math.min(6, s.secs - 1)) { restLine = restTalk(after); voice.prepare(restLine, me()); }
+    if (p.left <= 3 && !goal) voice.beep(false);
+  }
+  if (session.paused === null) {
+    if (!restLine && after?.move === 'rest' && !(steps[p.idx + 2]?.round > s.round) && (goal ? goal - set.count <= 2 : p.left === Math.min(6, s.secs - 1))) { restLine = restTalk(after); voice.prepare(restLine, me()); }
   }
   // What the coach picks is said only into a silence: never over a cue, an answer or someone who is talking.
   const now = performance.now();
   if (!isRest && session.paused === null && !voice.talking() && now > voice.replying && now - lastTalk > 6000 && now - coachAt > GAP) {
-    const line = pacer.next({ left: p.left, now, set: seeing(now) ? set : null, eased: eased.has(s.move) });
+    const line = pacer.next({ left: p.left, now, set: seeing(now) ? set : null, eased: eased.has(s.move), ...(goal ? { goal, into: p.into } : {}) });
     if (line) { coachAt = now; voice.say(line); }
   }
 }
 
 // What the camera sees. watch.js finds the joints, reps.js counts, coach.js decides what Josh says about it.
-const WATCHED = ['count_1', 'count_5', 'count_10', 'back_on', 'nudge_still', 'nudge_wrong', 'see_lost', 'safe_slow'];
+const WATCHED = ['goal_3', 'count_1', 'count_5', 'count_10', 'back_on', 'nudge_still', 'nudge_wrong', 'see_lost', 'safe_slow'];
 let watcher = null, pacer = null, coachAt = 0, set = null, setOf = null, bodyAt = -Infinity, totals = {};
 const eyes = () => watcher ??= new Watcher({ body: seen, state: s => { if (visible('cam')) camWords(); if (s === 'failed') drawTally(); } });
 const seeing = now => now - bodyAt < 2500;
@@ -229,8 +247,12 @@ function seen(body, now) {
   drawTally();
 }
 function drawTally() {
+  if (goal && set) { // the big number is the count, so the time goes here
+    const { into } = session.pos(); $('eye').classList.toggle('lost', !set.seen); $('tally').hidden = false; $('tally').className = 'time';
+    $('tallyNo').textContent = `${Math.floor(into / 60)}:${String(into % 60).padStart(2, '0')}`; $('tallyWhat').textContent = set.seen ? '' : t('Step back'); return;
+  }
   const on = Boolean(set) && seeing(performance.now()), hold = on && holds(set.move), no = !on ? '' : hold ? Math.floor(set.held / 1000) : counts(set.move) ? set.count : '';
-  $('eye').classList.toggle('lost', on && !set.seen); $('tally').hidden = !on || (no === '' && set.seen); $('tallyNo').textContent = no;
+  $('eye').classList.toggle('lost', on && !set.seen); $('tally').className = ''; $('tally').hidden = !on || (no === '' && set.seen); $('tallyNo').textContent = no;
   $('tallyWhat').textContent = !on ? '' : t(!set.seen ? 'Step back' : hold ? 'seconds' : inSteps(set.move) ? 'steps' : 'reps');
 }
 // Every set ends here once: by the clock, by a skip, or because the workout stopped.
@@ -264,7 +286,7 @@ function showWorks(move, isNext) {
   $('worksText').textContent = line; $('works').dataset.move = move; calendar.mini($('workMap'), move);
 }
 $('works').onclick = () => { if (session?.pause()) { waiting = session; tick(); paused(true); tellServer(); } calendar.openMuscles($('works').dataset.move); };
-$('muscleSheet').addEventListener('close', () => { const s = waiting; waiting = null; if (s && s === session && session.resume()) { tick(); paused(false); tellServer(); } });
+$('muscleSheet').addEventListener('close', () => { const s = waiting; waiting = null; if (s && s === session && session.resume()) { set?.again(performance.now()); tick(); paused(false); tellServer(); } });
 
 // Josh waits for the end of his own answer before the next cue, unless the move has changed again by then.
 // lead is a quick word before it, such as after a skip.
@@ -275,6 +297,7 @@ async function cue(line, lead) {
   if (lead && !(await v.tell(lead)) || !session || v !== voice || at !== lastIdx) return;
   if (line.startsWith('ask')) lastAsked = performance.now() + 3000;
   const done = await (CHAT[line] ? v.tell(line, me()) : v.say(line)), step = session?.steps[at];
+  if (done && goal && v === voice && at === lastIdx && session.paused === null && performance.now() - lastTalk > 3000) { coachAt = performance.now(); if (!(await v.tell('goal', { secs: goal }))) return; }
   // Then how to hold themselves, at every start, unless the move has changed or they have begun to talk.
   if (!done || v !== voice || at !== lastIdx || !step || step.move === 'rest' || step.secs < 20 || session.paused !== null || performance.now() - lastTalk < 3000) return;
   coachAt = performance.now(); v.say('form_' + step.move);
@@ -410,7 +433,7 @@ function tellServer() {
   if (walk) return voice.send({ t: 'walk', minutesLeft: Math.ceil(walk.pos().left / 60) });
   if (!session) return;
   const p = session.pos(), later = session.steps.slice(p.idx + 1);
-  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, reps: seeing(performance.now()) && set && counts(set.move) ? set.count : null, ...me(), movesLeft: session.steps[p.idx].set ? new Set(later.filter(s => s.n > session.steps[p.idx].n).map(s => s.n)).size : later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
+  voice.send({ t: 'move', move: session.steps[p.idx].move, easier: eased.has(session.steps[p.idx].move), paused: session.paused !== null, reps: seeing(performance.now()) && set && counts(set.move) ? set.count : null, goal, ...me(), movesLeft: session.steps[p.idx].set ? new Set(later.filter(s => s.n > session.steps[p.idx].n).map(s => s.n)).size : later.filter(s => s.move !== 'rest').length, minutesLeft: Math.ceil((p.left + later.reduce((a, s) => a + s.secs, 0)) / 60) });
 }
 
 let hurtNow = false, cheers = 0;
@@ -419,7 +442,10 @@ function act(action) {
   const p = session.pos(), move = session.steps[p.idx].move;
   if (action === 'pause' && session.pause()) { pacer.paused++; tick(); voice.tell('break', me(), true); paused(true); tellServer(); }
   if (action === 'resume' && session.resume()) { set?.again(performance.now()); hurtNow ? voice.say('hurt_back') : voice.tell('back', me(), true); hurtNow = false; paused(false); tellServer(); }
+  // After half of the reps or more, "next" means that this set is done: the rest comes, and a count that missed a few can't hold anyone.
+  if (action === 'next' && goal && set.count >= goal / 2 && session.paused === null) { finishSet(p); return tick(); }
   if (action === 'next' && session.paused === null && !p.countIn) { if (session.next()) { skipped = 'skip' + (skips++ % 2 + 1); tick(); } else voice.say('last_move'); }
+  if (action === 'time' && goal && session.paused === null) return voice.tell('goal_left', { ...me(), secs: goal - set.count }, true);
   if (action === 'time') voice.tell(session.paused !== null ? 'time_paused' : move === 'rest' ? 'time_rest' : 'time', { ...me(), secs: p.left }, true);
   if (action === 'whatnext') { const n = session.steps.slice(session.pos().idx + 1).find(s => s.move !== 'rest' && !(s.set && s.n === session.steps[session.pos().idx].n)); voice.say(n ? 'upnext_' + n.move : 'last_move'); }
   if (action === 'easier') ease();

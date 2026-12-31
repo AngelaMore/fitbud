@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Reps, busy, counts, holds, inView } from '../public/reps.js';
+import { Reps, busy, counts, holds, inView, target } from '../public/reps.js';
 import { Coach } from '../public/coach.js';
+import { Session } from '../public/workout.js';
 import { DAYS, routine } from '../public/routines.js';
 import { LINES } from '../public/lines.js';
 import { parseCommand } from '../commands.js';
@@ -52,3 +53,20 @@ test('every line the coach can say exists in both languages and is short', () =>
   for (const m of new Set(Object.values(DAYS).flatMap(d => d.moves ?? []))) if (counts(m) || holds(m)) assert.ok(LINES['fix_' + m], m); for (const d of Object.values(DAYS)) for (const m of [...(d.warm ?? []), ...(d.moves ?? []), ...(d.cool ?? [])]) assert.ok(LINES['form_' + m], `no posture for ${m}`); assert.ok(busy('deadbug') && !busy('cobra'));
 });
 for (const [said, want] of [['Motivate me', 'cheer'], ['Josh motivate me', 'cheer'], ['मुझे मोटिवेट करो', 'cheer'], ['How many reps', 'reps'], ['कितने हुए', 'reps'], ['Josh how many are left', 'ask']]) test(`"${said}" means ${want}`, () => assert.equal(parseCommand(said)?.action, want));
+
+test('a set has a number to reach, lower for the easier version', () => {
+  assert.equal(target('squats', 40), 15); assert.equal(target('squats', 60), 20); assert.equal(target('squats', 45, true), 10); assert.equal(target('plank', 40), null); assert.equal(target('cobra', 30), null);
+  for (const id of Object.keys(DAYS)) if (id !== 'rest') for (const s of routine(id)) if (counts(s.move)) for (const e of [false, true]) { const n = target(s.move, s.secs, e); assert.ok(n >= 3 && n <= 60, `${s.move} ${n}`); }
+});
+test('an open step waits, and hands over to the next one when it ends or closes', () => {
+  let now = 0; const steps = [{ move: 'squats', secs: 40 }, { move: 'rest', secs: 15 }, { move: 'plank', secs: 40 }], s = new Session(steps, () => now), at = () => { const p = s.pos(); return [p.idx, p.left]; };
+  s.open = 0; now = 74000; assert.deepEqual(at(), [0, 0]); assert.equal(s.pos().into, 70); assert.ok(s.pos().over); s.pause(); now += 60000; s.resume(); assert.equal(s.pos().into, 70);
+  s.end(); assert.deepEqual(at(), [1, 15]); now += 15000; assert.deepEqual(at(), [2, 40]);
+  s.open = 2; now += 10000; s.close(); assert.deepEqual(at(), [2, 30], 'closed in time, the clock goes on'); s.open = 2; now += 60000; s.close(); assert.ok(s.pos().done);
+  now = 0; const early = new Session(steps, () => now); now = 14000; early.open = 0; early.end(); assert.deepEqual([early.pos().idx, early.pos().left], [1, 15], 'done early, the rest comes early');
+});
+test('with a number to reach he counts down the end, and keeps slowing down people who hurry', () => {
+  const play = each => { const c = new Coach([{ move: 'squats', secs: 40, round: 1 }, { move: 'rest', secs: 15, round: 1 }, { move: 'plank', secs: 600, round: 1 }]), s = new Reps('squats'), said = []; let last = 0;
+    for (let t = 0; t < 90000 && s.count < 15; t += 90) { s.see(seen(POSES.squats((1 - Math.cos(t / each * 2 * Math.PI)) / 2), { yaw: 45 }), t); if (t - last > 5000) { const l = c.next({ left: Math.max(0, 40 - t / 1000), into: t / 1000, now: t, set: s, goal: 15 }); if (l) { said.push(l); last = t; } } } return said; };
+  const calm = play(3200); assert.ok(calm.includes('goal_3'), calm.join()); assert.ok(!calm.some(l => /last10|nudge|safe/.test(l)), calm.join()); assert.ok(play(1000).filter(l => l === 'safe_slow').length >= 1);
+});

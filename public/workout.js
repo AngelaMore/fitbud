@@ -23,26 +23,29 @@ function bySets({ moves, sets, work, rest }) {
 // Works from the clock rather than counting ticks, so a phone that slows down in the background still ends on time.
 export class Session {
   constructor(steps, clock = () => performance.now()) {
-    this.steps = steps; this.clock = clock; this.idx = 0; this.at = clock() + 4000; this.paused = null;
+    this.steps = steps; this.clock = clock; this.idx = 0; this.at = clock() + 4000; this.paused = null; this.open = null;
   }
   pos() {
     let ms = (this.paused ?? this.clock()) - this.at;
     if (ms < 0) return { idx: this.idx, countIn: Math.ceil(-ms / 1000), left: this.steps[this.idx].secs, done: false };
     for (let i = this.idx; i < this.steps.length; i++) {
-      const len = this.steps[i].secs * 1000;
-      if (ms < len) return { idx: i, countIn: 0, left: Math.ceil((len - ms) / 1000), done: false };
+      const len = this.steps[i].secs * 1000, into = Math.floor(ms / 1000);
+      if (ms < len || this.open === i) return { idx: i, countIn: 0, left: Math.max(0, Math.ceil((len - ms) / 1000)), into, over: ms >= len, done: false };
       ms -= len;
     }
     return { idx: this.steps.length - 1, countIn: 0, left: 0, done: true };
   }
   pause() { if (this.paused !== null || this.pos().done) return false; this.paused = this.clock(); return true; }
   resume() { if (this.paused === null) return false; this.at += this.clock() - this.paused; this.paused = null; return true; }
+  // A step that is open waits for reps, not for the clock. Closing it hands it back to the clock: if its time is up, the next step starts now.
+  close() { const p = this.pos(); this.open = null; if (p.over) this.end(p.idx); }
+  end(i = this.pos().idx) { this.open = null; const last = i + 1 >= this.steps.length; this.idx = last ? i : i + 1; this.at = this.clock() - (last ? this.steps[i].secs * 1000 : 0); }
   next() {
     const p = this.pos(); if (this.paused !== null || p.countIn || p.done) return false;
     const here = this.steps[p.idx];
     let i = p.idx + 1; while (this.steps[i]?.move === 'rest' || here.set && here.move !== 'rest' && this.steps[i]?.n === here.n) i++; // skipping an exercise skips all its sets
     if (i >= this.steps.length) return false;
-    this.idx = i; this.at = this.clock(); return true;
+    this.idx = i; this.at = this.clock(); this.open = null; return true;
   }
 }
 

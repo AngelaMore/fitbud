@@ -12,12 +12,18 @@ export class Coach {
   first(line, where = this.told) { return where.has(line) ? null : (where.add(line), line); }
 
   // set is what the camera sees of this exercise (Reps in reps.js), or null without a camera.
-  next({ left, now, set = null, eased = false }) {
-    const s = this.step, into = s.secs - left;
+  // goal is how many reps end the set, if the reps decide and not the clock. into is how long it has taken so far.
+  next({ left, now, set = null, eased = false, goal = null, into = this.step.secs - left }) {
+    const s = this.step, more = goal && set ? goal - set.count : null;
     if (s.move === 'rest' || this.hurt) return null;
-    const seen = set && this.watched({ into, left, now, set });
+    const seen = set && this.watched({ into, left: goal ? Infinity : left, now, set, goal });
     if (seen?.line) return seen.line;
     if (seen?.hush || this.tired) return null;
+    if (goal) {
+      if (goal >= 8 && more === 3 && !steps(s.move) && this.first('goal_3')) return 'goal_3';
+      if (goal >= 8 && set.count >= goal / 2 && more > 3 && !this.told.has('mid')) { this.told.add('mid'); return this.middle(left, eased); }
+      return null;
+    }
     // Praise at half time and near the end is for people who are really moving, as far as he can tell.
     if (s.secs >= 25 && left <= Math.floor(s.secs / 2) && left > Math.floor(s.secs / 2) - 4 && !this.told.has('mid')) { this.told.add('mid'); return this.middle(left, eased); }
     if (s.secs >= 35 && left <= 10 && left >= 9 && busy(s.move)) return this.first('last10');
@@ -33,17 +39,18 @@ export class Coach {
     return ['halfway', ...PUSH][this.pushes++ % 4];
   }
 
-  watched({ into, left, now, set }) {
+  watched({ into, left, now, set, goal }) {
     const s = this.step, late = into >= (FLOOR.has(s.move) ? 14 : 9), nudge = line => { this.nudges++; this.nudgedAt = now; this.waiting = true; return { line }; };
     if (now - set.seenAt > 5000) return into >= 7 && this.lost < 3 && this.first('lost') ? (this.lost++, { line: 'see_lost' }) : { hush: true };
     if (this.waiting && (set.doneAt > this.nudgedAt)) { this.waiting = false; if (this.first('back_on')) return { line: 'back_on' }; }
-    if (set.rushing && this.first('safe_slow')) return { line: 'safe_slow' };
+    // A number to reach makes people hurry, so then he says it more than once.
+    if (set.rushing && (this.first('safe_slow') || goal && now - this.slowAt > 12000)) { this.slowAt = now; return { line: 'safe_slow' }; }
     if (set.tiring && !this.tired) { this.tired = true; return { line: 'safe_tired' }; }
     if (this.tired) return { hush: true };
 
     if (set.count > this.mark) {
       const at = (steps(s.move) ? STEP_MARKS : MARKS).findLast(m => m <= set.count && m > this.mark && set.count - m < (steps(s.move) ? 6 : 2)); this.mark = set.count;
-      if (at) return { line: 'count_' + at };
+      if (at && !(goal && goal - set.count <= 3)) return { line: 'count_' + at };
     }
     if (holds(s.move)) { const at = [30, 20, 10].find(m => set.held >= m * 1000); if (at && set.inIt && this.first('hold_' + at)) { for (const m of [10, 20]) if (m < at) this.told.add('hold_' + m); return { line: 'hold_' + at }; } }
 

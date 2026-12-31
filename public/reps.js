@@ -42,6 +42,13 @@ const RULES = {
 };
 RULES.widepushups = RULES.pushups;
 export const counts = move => Object.hasOwn(RULES, move) && !RULES[move].hold, holds = move => Boolean(RULES[move]?.hold), steps = move => Boolean(RULES[move]?.steps);
+// How many make a set, with a camera: about as many as fit in the planned time at a calm pace, and a third fewer of the easier version.
+// Seconds for each one. General guidance: a physiotherapist hasn't checked it.
+const PACE = { squats: 3, reverselunges: 4, jumpingjacks: 1.6, highknees: 0.8, march: 1, sidebends: 2.5, pushups: 4, widepushups: 4, climbers: 1, crunches: 3, bridge: 4 };
+export function target(move, secs, easier = false) {
+  if (!counts(move)) return null;
+  const n = secs / PACE[move] * (easier ? 2 / 3 : 1); return Math.max(3, n < 9 ? Math.round(n) : Math.round(n / 5) * 5);
+}
 // Moves he can't count, but where standing still means that someone has stopped. In the stretches, still is right.
 const BUSY = new Set(['armcircles', 'shouldertaps', 'deadbug', 'heeltaps', 'calfraises', 'superman', 'birddog', 'floorangels']);
 export const busy = move => counts(move) || BUSY.has(move);
@@ -53,7 +60,7 @@ export const inView = (body, need = [LS, LH, LK, LA]) => Boolean(body) && need.e
 export class Reps {
   constructor(move, easier = false, now = 0) {
     this.move = move; this.rule = RULES[move]; this.easier = easier; this.count = 0; this.held = 0; this.short = 0; this.times = []; this.sides = [0, 0].map(() => ({ peak: 0, open: false }));
-    this.seenAt = this.movedAt = this.doneAt = this.shortAt = now; this.seen = false; this.last = null; this.kept = {}; this.best = {}; this.ready = false;
+    this.seenAt = this.movedAt = this.doneAt = this.shortAt = now; this.seen = false; this.last = null; this.kept = {}; this.best = {}; this.met = false;
   }
   // After a pause, the wait starts over.
   again(now) { this.seenAt = this.movedAt = this.doneAt = this.shortAt = now; this.last = null; this.at = now; this.times = []; for (const s of this.sides) { s.open = false; s.peak = 0; } }
@@ -63,7 +70,7 @@ export class Reps {
   see(body, now) {
     this.seen = inView(body, this.rule?.need);
     if (!this.seen) { this.last = null; this.inIt = false; this.at = now; return null; }
-    this.seenAt = now; this.stir(body, now);
+    this.seenAt = now; this.met = true; this.stir(body, now);
     if (!this.rule) return null;
     const m = measure(body), k = 0.6; for (const [key, v] of Object.entries(m)) { const w = this.best[key]; if (typeof v === 'number') m[key] = w === undefined ? v : w + (v - w) * k; else if (Array.isArray(v)) m[key] = v.map((x, i) => w ? w[i] + (x - w[i]) * k : x); }
     this.best = m; m.height = (m.stand / this.most('leg', m.leg) + m.standFlat / Math.max(0.01, this.most('flat', m.standFlat))) / 2;
