@@ -14,8 +14,8 @@ import { Plans } from '../plans.js';
 
 // ---- Daily routines ----
 const kinds = Object.keys(DAYS).filter(d => d !== 'rest');
-for (const d of kinds) test(`${DAYS[d].name} fits in 20 minutes, rests included`, () => {
-  const secs = length(routine(d)); assert.ok(secs <= CAP, `${secs}`); if (d !== 'quick') assert.ok(secs >= 15 * 60, `${secs}`);
+for (const d of kinds) test(`${DAYS[d].name} lasts as long as its button says`, () => {
+  const secs = length(routine(d)); assert.equal(secs, d === 'quick' ? 600 : CAP);
   assert.equal(length(routine(d, 'short')), 180); assert.ok(length(routine(d, 'demo')) < 90);
 });
 test('a routine that is too long is cut down to the cap', () => {

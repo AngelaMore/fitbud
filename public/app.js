@@ -55,7 +55,7 @@ const visible = id => !$(id).hidden;
 
 // The longest run of days so far, ending on any day that was done.
 const best = () => Math.max(0, ...days.slice(-400).map(k => { const [y, m, d] = k.split('-').map(Number); return streakOf(days, new Date(y, m - 1, d, 12), d => rested.includes(dayKey(d)) || dayFor(week, d) === 'rest'); }));
-// The first few workouts have two rounds instead of three, so that nobody starts with too much.
+// The first few workouts have shorter sets and longer rests, so that nobody starts with too much.
 const todays = (id, kind) => routine(id, kind, days.length < FIRST);
 const shortDay = w => t(w.slice(0, 3)); // cutting a Hindi word short would break its letters
 
@@ -70,16 +70,15 @@ function home() {
   setBig($('streak'), n);
   $('streakText').textContent = t(n === 1 ? 'day in a row' : n ? 'days in a row' : 'Start your streak today');
   $('ready').textContent = today ? named('Nice work!', 'Nice work, {name}!') : resting ? named('Easy day. Josh is around.', 'Easy day, {name}. Josh is around.') : named('Ready to move with Josh?', 'Ready to move with Josh, {name}?');
-  $('todayTitle').textContent = t(today ? 'Done for today' : DAYS[dayFor(week)].name);
+  $('todayTitle').textContent = t(DAYS[dayFor(week)].name);
   $('todayText').textContent = today ? t('Josh is proud. Go again if you like.') : resting ? t('Your streak is safe. Stretch if you feel like it.') : DAYS[id].sets ? t('{n} exercises, {sets} sets of each. No equipment.', { n: DAYS[id].moves.length, sets: DAYS[id].sets }) : t('{moves}. No equipment.', { moves: DAYS[id].moves.map(moveName).join(', ') });
   $('todayPic').replaceChildren(picture(steps.find(s => s.move !== 'rest' && !['march', 'armcircles', 'sidebends'].includes(s.move)).move));
-  $('goFull').textContent = resting ? t('Start a stretch, {min} min', { min: minutes(steps) }) : t('Start {what}, {min} min', { what: t((GOALS[id] ?? DAYS[id]).name.toLowerCase()), min: minutes(steps) });
+  $('goFull').textContent = t('Start {min} minutes', { min: minutes(steps) });
   $('planLink').hidden = !store.get('plan');
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   let doneThisWeek = 0;
   for (let i = 0; i < 7; i++) { if (days.includes(dayKey(d))) doneThisWeek++; d.setDate(d.getDate() + 1); }
   $('statWeek').textContent = `${doneThisWeek}/${week.filter(d => d !== 'rest').length}`; $('statBest').textContent = Math.max(n, best()); $('statDays').textContent = days.length;
-  $('tip').textContent = t(today ? 'Your streak is safe until tomorrow.' : resting ? "Rest days don't break your streak." : n ? "Do today's workout to keep your streak. Three minutes counts." : 'One workout starts your streak. Three minutes counts.');
   calendar.draw();
   $('lang').value = lang; $('myName').value = me().name; $('callTime').value = store.get('time', '19:00');
   const goal = GOALS[store.get('goal')]; $('goMovesTitle').textContent = t(goal ? 'My 10 exercises' : 'Pick a goal'); $('goMovesText').textContent = goal ? t('{goal}, 20 min', { goal: t(goal.name) }) : t('Get 10 exercises for it');

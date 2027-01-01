@@ -1,7 +1,7 @@
 // The calendar's rules: muscles, rest between hard days, the log, and target weights.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAYS, SHORT, WEEK, clashes, hardOn, length, nextFor, routine, spaceOut, tooMuch } from '../public/routines.js';
+import { DAYS, SHORT, WEEK, clashes, hardOn, length, nextFor, routine, tooMuch } from '../public/routines.js';
 import { MUSCLES, SIDES, WORKS, bodyMap, setsFor, sideOf } from '../public/muscles.js';
 import { aimDay, aimOn, aimRange, cleanEntry, joinLogs, suggestAim, tooFast, weighDue } from '../public/log.js';
 import { bmiOf } from '../public/goals.js';
@@ -15,8 +15,6 @@ test('every move in every workout has its muscles, and every muscle is drawn', (
 test('no muscle works hard two days running', () => {
   assert.deepEqual(hardOn('legs'), ['quads', 'glutes']); assert.deepEqual(hardOn('chest'), ['chest']); assert.deepEqual(hardOn('stretch'), []); assert.deepEqual(hardOn('rest'), []);
   assert.deepEqual(clashes(WEEK), []); assert.deepEqual(clashes(['legs', 'full', 'rest', 'rest', 'rest', 'rest', 'cardio']).map(c => [c.before, c.day]), [[6, 0], [0, 1]]);
-  for (const id of Object.keys(DAYS)) { const w = spaceOut(Array(7).fill(id)); assert.deepEqual(clashes(w), [], w.join()); assert.equal(w.includes('rest'), id === 'rest'); }
-  const mixed = ['legs', 'cardio', 'loss', 'gain', 'rest', 'abs', 'quick']; assert.equal(spaceOut(mixed)[4], 'rest'); assert.deepEqual(clashes(spaceOut(mixed)), []); assert.deepEqual(spaceOut(WEEK), WEEK);
 });
 test('Josh asks before a second workout, or the same muscles again', () => {
   const legs = [{ move: 'squats', sets: 3 }, { move: 'reverselunges', sets: 3 }];
@@ -25,7 +23,7 @@ test('Josh asks before a second workout, or the same muscles again', () => {
 });
 test('sets are added up, with half a set for helping', () => { const n = setsFor([{ move: 'squats', sets: 3 }, { move: 'cobra', sets: 3 }, { name: 'Curls', sets: 3 }]); assert.equal(n.quads, 3); assert.equal(n.hamstrings, 1.5); assert.equal(n.abs, 0); assert.equal(n.biceps, 0); });
 test('the next day for a muscle', () => { const mon = new Date(2026, 11, 28); assert.deepEqual(nextFor('quads', WEEK, mon), { away: 1, id: 'legs' }); assert.deepEqual(nextFor('chest', WEEK, new Date(2026, 11, 29)), { away: 3, id: 'full' }); assert.equal(nextFor('biceps', WEEK, mon), null); });
-test('the first workouts are shorter', () => { assert.ok(length(routine('legs', 'full', true)) < length(routine('legs'))); assert.equal(length(routine('loss', 'full', true)), length(routine('loss'))); });
+test('the first workouts are as long, with less work and more rest', () => { const work = s => length(s.filter(x => x.move !== 'rest')); for (const id of ['legs', 'stretch']) { assert.equal(length(routine(id, 'full', true)), length(routine(id))); assert.ok(work(routine(id, 'full', true)) < work(routine(id))); } assert.equal(length(routine('loss', 'full', true)), length(routine('loss'))); });
 test('only real entries get into the log', () => {
   assert.equal(cleanEntry({ id: 'x', day: '2026-12-29' }), null); assert.equal(cleanEntry({ id: 'x y', day: '2026-12-29', name: 'a' }), null); assert.equal(cleanEntry({ id: 'x', day: 'today', name: 'a' }), null);
   assert.deepEqual(cleanEntry({ id: 'x', day: '2026-12-29', at: '25:00', name: ' <b>Rows</b> ', sets: -1, reps: NaN, kg: 7.46, by: 'x', more: 1 }), { id: 'x', day: '2026-12-29', name: 'b Rows /b', kg: 7.5, by: 'hand' });
