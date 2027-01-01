@@ -4,15 +4,15 @@ import { setsFor, worksOf } from './muscles.js';
 
 export const CAP = 20 * 60; // no daily routine may run longer than this, rests included
 const warm = ['march', 'armcircles'];
-// What each kind of day holds. work and rest are seconds.
+// What each kind of day holds. work, rest and ends are seconds; ends is for each warm-up and cool-down move. Every kind but quick lasts exactly 20 minutes.
 export const DAYS = {
-  chest: { name: 'Chest day', warm, moves: ['pushups', 'shouldertaps', 'widepushups', 'floorangels', 'plank'], rounds: 3, work: 40, rest: 15, cool: ['cobra', 'catcow', 'childspose'] },
-  legs: { name: 'Leg day', warm, moves: ['squats', 'reverselunges', 'bridge', 'calfraises', 'squathold'], rounds: 3, work: 40, rest: 15, cool: ['hipflexor', 'kneestochest', 'childspose'] },
-  abs: { name: 'Abs day', warm: ['march', 'sidebends'], moves: ['deadbug', 'crunches', 'heeltaps', 'plank', 'climbers'], rounds: 3, work: 40, rest: 15, cool: ['cobra', 'kneestochest', 'childspose'] },
-  back: { name: 'Back day', warm, moves: ['superman', 'birddog', 'bridge', 'floorangels', 'plank'], rounds: 3, work: 40, rest: 15, cool: ['catcow', 'kneestochest', 'childspose'] },
-  full: { name: 'Full body day', warm, moves: ['squats', 'pushups', 'bridge', 'climbers', 'superman'], rounds: 3, work: 40, rest: 15, cool: ['hipflexor', 'cobra', 'childspose'] },
-  cardio: { name: 'Cardio day', warm, moves: ['jumpingjacks', 'squats', 'highknees', 'climbers', 'reverselunges'], rounds: 3, work: 40, rest: 15, cool: ['hipflexor', 'kneestochest', 'childspose'] },
-  stretch: { name: 'Stretch day', warm, moves: ['catcow', 'hipflexor', 'cobra', 'kneestochest', 'sidebends'], rounds: 3, work: 45, rest: 10, cool: ['childspose'] },
+  chest: { name: 'Chest day', warm, moves: ['pushups', 'shouldertaps', 'widepushups', 'floorangels', 'plank'], rounds: 3, work: 45, rest: 20, ends: 45, cool: ['cobra', 'catcow', 'childspose'] },
+  legs: { name: 'Leg day', warm, moves: ['squats', 'reverselunges', 'bridge', 'calfraises', 'squathold'], rounds: 3, work: 45, rest: 20, ends: 45, cool: ['hipflexor', 'kneestochest', 'childspose'] },
+  abs: { name: 'Abs day', warm: ['march', 'sidebends'], moves: ['deadbug', 'crunches', 'heeltaps', 'plank', 'climbers'], rounds: 3, work: 45, rest: 20, ends: 45, cool: ['cobra', 'kneestochest', 'childspose'] },
+  back: { name: 'Back day', warm, moves: ['superman', 'birddog', 'bridge', 'floorangels', 'plank'], rounds: 3, work: 45, rest: 20, ends: 45, cool: ['catcow', 'kneestochest', 'childspose'] },
+  full: { name: 'Full body day', warm, moves: ['squats', 'pushups', 'bridge', 'climbers', 'superman'], rounds: 3, work: 45, rest: 20, ends: 45, cool: ['hipflexor', 'cobra', 'childspose'] },
+  cardio: { name: 'Cardio day', warm, moves: ['jumpingjacks', 'squats', 'highknees', 'climbers', 'reverselunges'], rounds: 3, work: 45, rest: 20, ends: 45, cool: ['hipflexor', 'kneestochest', 'childspose'] },
+  stretch: { name: 'Stretch day', warm, moves: ['catcow', 'hipflexor', 'cobra', 'kneestochest', 'sidebends'], rounds: 3, work: 60, rest: 10, ends: 50, cool: ['childspose'] },
   quick: { name: 'Quick abs day', ...ABS },
   ...Object.fromEntries(Object.entries(GOALS).map(([id, { title, moves, sets, work, rest }]) => [id, { name: title, moves, sets, work, rest }])),
   rest: { name: 'Rest day' }
@@ -29,12 +29,6 @@ const BETWEEN = { loss: ['chest', 'back', 'stretch'], gain: ['abs', 'back', 'str
 export function goalWeek(goal, week) {
   const days = week.some(d => d !== 'rest') ? week : WEEK, first = Math.max(0, days.indexOf('rest')), out = [...days]; let n = 0;
   for (let i = 0; i < 7; i++) { const at = (first + i) % 7; if (days[at] === 'rest') { n = 0; continue; } out[at] = n === 6 ? 'stretch' : n % 2 ? BETWEEN[goal][(n - 1) / 2] : goal; n++; }
-  return out;
-}
-// Changes only the days that clash, each to the first kind that suits both of its neighbours.
-export function spaceOut(week) {
-  const out = [...week];
-  for (const { day } of clashes(week)) if (both(out[(day + 6) % 7], out[day]).length) out[day] = ['chest', 'legs', 'abs', 'back', 'stretch'].find(id => !out.includes(id) && !both(out[(day + 6) % 7], id).length && !both(id, out[(day + 1) % 7]).length) ?? 'stretch';
   return out;
 }
 // The next day that works a muscle, from today on: { away, id }, or nothing.
@@ -66,9 +60,9 @@ export function fitDay(day, cap = CAP) {
   }
   return d;
 }
-// gentle: two rounds instead of three, for someone's first workouts.
+// gentle: 15 seconds less work and 15 more of rest in every set, for someone's first workouts. The length stays the same.
 export const FIRST = 3;
-export const routine = (id, kind = 'full', gentle = false) => buildSteps(kind, fitDay(gentle && DAYS[id].rounds > 2 ? { ...DAYS[id], rounds: 2 } : DAYS[id]));
+export const routine = (id, kind = 'full', gentle = false) => { const d = DAYS[id]; return buildSteps(kind, fitDay(gentle && d.rounds > 2 ? { ...d, work: d.work - 15, rest: d.rest + 15 } : d)); };
 
 const mondayFirst = d => (d.getDay() + 6) % 7;
 export const cleanWeek = w => WEEK.map((d, i) => Array.isArray(w) && Object.hasOwn(DAYS, w[i] ?? '') ? w[i] : d);

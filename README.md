@@ -20,7 +20,7 @@ The first pages come in this order:
 1. **Opening:** get started, log in, or try without an account.
 2. **Step 1:** name, email and a password. The account carries your details, streak, week and goal to another phone.
 3. **Step 2:** gender, weight and height (cm or feet). Your BMI, the range it falls in and the healthy weight for your height show on the same page as you type. The ranges are the ones for Indian adults, 18 and over: healthy from 18.5, overweight from 23, obese from 25.
-4. **Home:** the calendar first, then the exercise of the day and everything else.
+4. **Home:** your streak and the calendar first, then the exercise of the day, with two buttons: start 20 minutes or start 3 minutes.
 
 "Pick a goal" on the home screen offers weight loss, weight gain or general fitness, and Josh suggests one from the BMI. Each goal has 10 exercises: two sets of 45 seconds each with 15 seconds of rest, exactly 20 minutes. Picking a goal puts its workout on every other day, with other muscles or a stretch in between, and keeps your rest days.
 
@@ -88,7 +88,7 @@ The home screen opens on a calendar. Each coming day shows its workout, and "Wei
 - **The log** (`public/log.js`): workouts and walks with Josh are saved by themselves. An exercise is saved once half of one set is done. Entries say whether they came from the timer, the camera or by hand.
 - **Target weight:** a straight line from today's weight to the target, at half a kilo a week down or a quarter up. It never goes under the healthy range for the height, and there is none for anyone known to be under 18. A first target is suggested from the BMI and goal. The reminder to weigh in comes once a week, and "Hide weight" removes all of it.
 - **Muscles** (`public/muscles.js`): each move shows the muscles it works. The info button pauses the clock and shows the rest of the body, the day each muscle is due, and how muscles grow, with sources.
-- **Not too much:** no muscle is worked hard two days running. If a changed week does that, the home screen offers to space it out. A second full workout in a day, or one for muscles worked hard yesterday, gets a warning first. The first three workouts have two rounds instead of three. "Sore or in pain?" tells soreness from a strain.
+- **Not too much:** no muscle is worked hard two days running in the weeks FitBud sets up. A second full workout in a day, or one for muscles worked hard yesterday, gets a warning first. The first three workouts have shorter sets and longer rests. "Sore or in pain?" tells soreness from a strain.
 
 The muscles and advice are general information, and a physiotherapist or doctor should check them.
 

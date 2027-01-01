@@ -22,7 +22,7 @@ try {
   await p.click('#next'); await t.until(p, 'move', '^Push-ups'); await p.click('#quit'); await on(p, 'home');
   step = 'home'; assert.match(await text(p, 'goMoves'), /My 10 exercises/); 
   // Every feature is in one of the four sections, and only that section shows.
-  for (const [tab, ids] of [['tabToday', ['monthBody', 'goFull', 'goShort', 'tip']], ['tabWorkouts', ['goMoves', 'goWalk', 'camCheck', 'myWeek', 'sore', 'physio']], ['tabCoach', ['coaches', 'talk', 'callNow', 'badDay', 'callTime', 'myName']], ['tabMe', ['statWeek', 'muscleMore', 'myBody', 'inOut', 'flat']]]) {
+  for (const [tab, ids] of [['tabToday', ['monthBody', 'goFull', 'goShort']], ['tabWorkouts', ['goMoves', 'goWalk', 'camCheck', 'myWeek', 'sore', 'physio']], ['tabCoach', ['coaches', 'talk', 'callNow', 'badDay', 'callTime', 'myName']], ['tabMe', ['statWeek', 'muscleMore', 'myBody', 'inOut', 'flat']]]) {
     await p.click(`[data-tab=${tab}]`); for (const id of [...ids, 'lang']) assert.ok(await p.isVisible('#' + id), id); assert.equal(await p.locator('.tab:not([hidden])').count(), 1); assert.equal(await p.getAttribute('#tabs [aria-current]', 'data-tab'), tab);
   }
   await p.click('[data-tab=tabToday]');

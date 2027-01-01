@@ -1,5 +1,5 @@
 // The calendar on the home screen, the sheet that opens for each day, the muscles, and the advice against overdoing it.
-import { DAYS, SHORT, WEEKDAYS, clashes, dayFor, hardOn, nextFor, spaceOut } from './routines.js';
+import { DAYS, SHORT, WEEKDAYS, dayFor, hardOn, nextFor } from './routines.js';
 import { LIBRARY } from './library.js';
 import { moveName } from './easier.js';
 import { dateText, onLang, t } from './i18n.js';
@@ -189,11 +189,9 @@ export function mountCalendar({ store, days, week, setWeek, finished, home, toas
   function drawHome() {
     drawMonth();
     $('weighNudge').hidden = !weighing() || !weighDue(scale(), aim(), store.get('snoozed'), today()); $('scaleOn').hidden = weighing();
-    const clash = clashes(week())[0]; $('clash').hidden = !clash; if (clash) $('clashText').textContent = t('{day} and {next} both work your {muscles} hard. A day off in between helps them grow and avoids strains.', { day: t(WEEKDAYS[clash.before]), next: t(WEEKDAYS[clash.day]), muscles: nameList(clash.muscles) });
     const had = setsFor(lastWeek()), level = id => had[id] >= WEEK_SETS / 2 ? 'main' : had[id] > 0 ? 'also' : '', none = Object.keys(MUSCLES).filter(id => !had[id] && nextFor(id, week()));
     draw($('mapFront'), 'front', level); draw($('mapBack'), 'back', level);
     $('muscleText').textContent = none.length === 0 ? t('Every muscle in your plan has had some work in the last 7 days.') : none.length > 8 ? t('Your muscles light up here as you work them.') : t('Not worked in the last 7 days: {muscles}.', { muscles: nameList(none) });
   }
-  $('spaceOut').onclick = () => { setWeek(spaceOut(week())); home(); toast(t('Your week now has a day off between hard days.')); };
   return { draw: drawHome, openDay, openMuscles, warn, sore, on, mini: (svg, move) => { const w = worksOf(move); if (w) draw(svg, sideOf(w), id => w.main.includes(id) ? 'main' : w.also.includes(id) ? 'also' : ''); } };
 }

@@ -7,10 +7,10 @@ export function buildSteps(kind = 'full', day = ABS) {
   const steps = [];
   const add = (move, secs, round, n) => steps.push({ move, secs, round, n });
   const t = { full: day, short: { rounds: 1, work: 25, rest: 5 }, demo: { rounds: 1, work: 8, rest: 4 } }[kind];
-  if (kind === 'full') for (const m of day.warm) add(m, 30); else add(day.warm[0], kind === 'short' ? 20 : 6);
+  if (kind === 'full') for (const m of day.warm) add(m, day.ends ?? 30); else add(day.warm[0], kind === 'short' ? 20 : 6);
   for (let round = 1; round <= t.rounds; round++)
     (kind === 'full' ? day.moves : day.moves.slice(0, 5)).forEach((move, i) => { add(move, t.work, round, i + 1); add('rest', t.rest, round, i + 1); });
-  if (kind === 'full') for (const m of day.cool) add(m, 30); else add(day.cool.at(-1), kind === 'short' ? 10 : 5);
+  if (kind === 'full') for (const m of day.cool) add(m, day.ends ?? 30); else add(day.cool.at(-1), kind === 'short' ? 10 : 5);
   return steps;
 }
 
