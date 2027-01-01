@@ -67,12 +67,11 @@ With the camera on, Josh counts what you do and talks about it as it happens. At
 
 ## 3D
 
-Josh, the exercises, the big numbers, the walk and the things that float around them are drawn with [Three.js](https://threejs.org) in `public/scene3d.js`; every pose is in `public/body3d.js`, and the coaches' bodies, hair and faces are in `public/human.js`. The exercises come from the same two drawings per move as before, in `public/figure.js`, so a new move there gets its 3D version by itself.
+Josh, the exercises, the big numbers, the walk and the things that float around them are drawn with [Three.js](https://threejs.org) in `public/scene3d.js`; his body and every pose are in `public/body3d.js`. The exercises come from the same two drawings per move as before, in `public/figure.js`, so a new move there gets its 3D version by itself.
 
 - **The flat drawings are still there.** They carry the labels for screen readers, and they show when 3D can't: no graphics chip, high-contrast colours, data saver, very little memory, or a phone that turns out too slow (it first draws less sharply, then goes flat). "Turn off 3D" on the home screen does the same.
-- **The coaches' bodies.** `public/josh.bin` and `public/her.bin` hold the shapes, with a skin picture and a bump picture next to each. A coach is about 1 MB, comes after the page works, and is fetched only when chosen. The flat drawing stays until then, and for good if a file can't be fetched. `data-coach` on the page (`josh` or `her`) picks the body, and a `coach` event swaps it.
-- **Where the bodies come from.** `tools/josh/build.py` makes them from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, body and face shapes, rig and eye picture, and the masks for lips, eyelids and nails from [MPFB](https://github.com/makehumancommunity/mpfb2). Those assets are released under CC0. The skin pictures, clothes, shoes and hair are made by the scripts here. No real person was copied.
-- **Working muscles light up** on the moving body, from the `data-main` and `data-also` lists on the exercise drawing.
+- **Shanti is a drawing.** The 3D body is Josh's, so with Shanti chosen her own drawing (`public/josh.js`) and the flat exercise figure show instead.
+- **Working muscles light up** on Josh's 3D body and on the flat figure, from the `data-main` and `data-also` lists on the exercise drawing.
 - **Movement:** loose things come to rest after five seconds until you touch the page, and nothing sways if the device asks for reduced motion. Text, forms and buttons are ordinary page elements.
 - `public/vendor/three.js` holds only the parts in `tools/three-entry.js`, which says how to rebuild it. It is about 150 KB to download, and comes after the page works.
 - Computers without a graphics chip stay flat. Add `?3d` to see 3D there anyway, slowly.
